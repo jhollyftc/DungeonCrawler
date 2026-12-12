@@ -101,6 +101,7 @@ namespace DungeonGen
 
         DungeonVisualizer vis;
         PlayerRoomTracker tracker;
+        bool triedTracker;
         DungeonGenerator cachedGen;      // identity of the dungeon this map describes
 
         readonly HashSet<int> exploredRooms = new HashSet<int>();
@@ -173,7 +174,12 @@ namespace DungeonGen
             // in fact sampling the camera while this sampled the player. PlayerRoomTracker
             // is now the single source; it is frame-stamped, so reading it here is correct
             // regardless of script execution order.
-            if (tracker == null) tracker = vis.GetComponent<PlayerRoomTracker>();
+            // LATCH THE ATTEMPT, NOT JUST THE RESULT (§12) — the result form retries every
+            // frame on a miss, and a failed GetComponent builds its null-error string. One
+            // attempt suffices because PlayerRoomTracker SELF-INSTALLS from the visualizer's
+            // Awake, so every Awake has run before this first executes; `ResetForNewDungeon`
+            // clears the latch so a regenerate re-resolves it.
+            if (!triedTracker) { triedTracker = true; tracker = vis.GetComponent<PlayerRoomTracker>(); }
             if (tracker == null || !tracker.HasPlayer) return;
             tracker.Refresh();
             Vector3Int cell = tracker.CurrentCell;
@@ -194,6 +200,7 @@ namespace DungeonGen
         void ResetForNewDungeon()
         {
             cachedGen = vis.Generator;
+            triedTracker = false;   // the player and its tracker are rebuilt with the dungeon
             exploredRooms.Clear();
             exploredCells.Clear();
             BuildConnectorSets();

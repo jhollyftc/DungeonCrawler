@@ -49,9 +49,13 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7511558181221131132, guid: b61d4fa9889d47546a5633c85da12b12, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: b61d4fa9889d47546a5633c85da12b12, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 0a20d0600759e9641ad6fc8fb1b69cf4, type: 2}
+      objectReference: {fileID: 2100000, guid: e81ea1d530715e748911bd38adbfcd89, type: 2}
     - target: {fileID: 919132149155446097, guid: b61d4fa9889d47546a5633c85da12b12, type: 3}
       propertyPath: m_Name
       value: AlchemyTable

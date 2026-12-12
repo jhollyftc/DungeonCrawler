@@ -15,7 +15,7 @@ MonoBehaviour:
   entries:
   - label: 
     prefabs:
-    - {fileID: 919132149155446097, guid: e9a17474b19a1d74d86c798a8621787a, type: 3}
+    - {fileID: 9011683791565464465, guid: ea2680668b9ec0d4c80b9c762fd14afa, type: 3}
     anchor: 1
     tier: 0
     featurePositionMode: 0
@@ -40,6 +40,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0
     mountHeight: 0
     mountHeightJitter: 0
@@ -76,6 +79,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0
     mountHeight: 0
     mountHeightJitter: 0
@@ -112,6 +118,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 1
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0
     mountHeight: 0
     mountHeightJitter: 0
@@ -149,6 +158,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.05
     mountHeight: 0
     mountHeightJitter: 0
@@ -186,6 +198,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 1
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.35
     mountHeight: 0
     mountHeightJitter: 0
@@ -222,6 +237,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.35
     mountHeight: 0
     mountHeightJitter: 0
@@ -258,6 +276,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.35
     mountHeight: 0
     mountHeightJitter: 0
@@ -295,6 +316,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.35
     mountHeight: 0
     mountHeightJitter: 0

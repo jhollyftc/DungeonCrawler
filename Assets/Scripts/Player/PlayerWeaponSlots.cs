@@ -109,10 +109,16 @@ namespace DungeonGen
         {
             if (CurrentMelee == null || CurrentMelee.moveSpeedMultiplier >= 1f) return;
             if (loadout != null && loadout.Current != PlayerLoadout.Slot.Melee) return;
-            if (controller == null) controller = GetComponentInParent<FirstPersonController>();
+            // LATCH THE ATTEMPT, NOT JUST THE RESULT. `if (x == null) x = GetComponent()`
+            // caches SUCCESS and never failure, so a viewmodel that is not under the player
+            // rig would retry every frame forever — and a failed GetComponent builds its
+            // null-error string, which §12 measured as the single largest source of garbage
+            // in the frame. One retry is enough: the rig is assembled by Awake.
+            if (!triedController) { triedController = true; controller = GetComponentInParent<FirstPersonController>(); }
             if (controller != null) controller.RequestMoveScale(CurrentMelee.moveSpeedMultiplier);
         }
         FirstPersonController controller;
+        bool triedController;
 
         void Awake()
         {

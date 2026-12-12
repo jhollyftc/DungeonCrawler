@@ -132,6 +132,7 @@ Material:
     - _ReceiveShadows: 1
     - _RimAmount: 0
     - _RimThreshold: 0.357
+    - _ShadowSoftness: 0.7
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecPower: 29.5
@@ -147,7 +148,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.6698113, g: 0.6698113, b: 0.6698113, a: 1}
     - _Color: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
-    - _EmissionColor: {r: 3.764782, g: 2.759526, b: 0, a: 0}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 0}
     - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
     - _RimColor: {r: 0, g: 0.9528302, b: 0.5860986, a: 1}
     - _ShadowTint: {r: 0.3962264, g: 0.3962264, b: 0.3962264, a: 1}

@@ -40,6 +40,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 1
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -51,7 +54,7 @@ MonoBehaviour:
     allowCenter: 0
   - label: Chains
     prefabs:
-    - {fileID: 919132149155446097, guid: e9a17474b19a1d74d86c798a8621787a, type: 3}
+    - {fileID: 9011683791565464465, guid: ea2680668b9ec0d4c80b9c762fd14afa, type: 3}
     anchor: 1
     tier: 0
     featurePositionMode: 1
@@ -76,6 +79,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.5
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -113,6 +119,88 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.5
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Rubble
+    prefabs:
+    - {fileID: 919132149155446097, guid: 186bd0098e0ea1a4fb0333b20d1544a8, type: 3}
+    anchor: 0
+    tier: 0
+    featurePositionMode: 1
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 4
+    featureYaw: 0
+    hostLabel: 
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 0
+    chancePerCell: 0.216
+    maxPerRoom: 0
+    preferredZones: -1
+    facing: 0
+    yawRange: {x: 0, y: 180}
+    subCellJitter: 1
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.5
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Rubble
+    prefabs:
+    - {fileID: 919132149155446097, guid: 1297603cc58f97b4f9eaf3dd4b57a7ac, type: 3}
+    - {fileID: 919132149155446097, guid: 2bba699ace2ac254fa82d837a32bfdd0, type: 3}
+    anchor: 0
+    tier: 0
+    featurePositionMode: 1
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 4
+    featureYaw: 0
+    hostLabel: 
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 0
+    chancePerCell: 1
+    maxPerRoom: 0
+    preferredZones: -1
+    facing: 0
+    yawRange: {x: 0, y: 180}
+    subCellJitter: 1
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 1
+    itemsPerCell: {x: 3, y: 5}
+    clearanceRadius: 0.3
+    packingAttempts: 6
     wallGap: 0.5
     mountHeight: 2.2
     mountHeightJitter: 0

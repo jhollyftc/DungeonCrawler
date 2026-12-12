@@ -1,0 +1,737 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &82088283243057954
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3821891973599305144}
+  - component: {fileID: 3234943597982201645}
+  m_Layer: 0
+  m_Name: Socket_Dishware (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3821891973599305144
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82088283243057954}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: -0.00353, y: 0.0009, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &3234943597982201645
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82088283243057954}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 5887754035478353919, guid: 25b26ee882b29c447bb1d1e833359b65, type: 3}
+  - {fileID: 6421097901070465646, guid: fd068f4b4db45f54b8d4347fe33eb3f0, type: 3}
+  childTier: 3
+  fillChance: 0.524
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &654805809009107398
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2618927176403968522}
+  - component: {fileID: 1275183040730110041}
+  m_Layer: 0
+  m_Name: Socket_Dishware (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2618927176403968522
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654805809009107398}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: 0.00458, y: -0.00039, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &1275183040730110041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 654805809009107398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 5887754035478353919, guid: 25b26ee882b29c447bb1d1e833359b65, type: 3}
+  - {fileID: 6421097901070465646, guid: fd068f4b4db45f54b8d4347fe33eb3f0, type: 3}
+  childTier: 3
+  fillChance: 0.524
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &688177874143999889
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2420214451529658238}
+  - component: {fileID: 7593750976516395141}
+  m_Layer: 0
+  m_Name: Socket_Chair_04
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2420214451529658238
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688177874143999889}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5370123, y: 0.4600194, z: 0.46001944, w: 0.5370123}
+  m_LocalPosition: {x: 0.00217, y: 0.01209, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 171.169, y: -90, z: -90}
+--- !u!114 &7593750976516395141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 688177874143999889}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 2466494913561431473, guid: ea16df3bfd77f4a47a52293116c7bc4b, type: 3}
+  childTier: 3
+  fillChance: 0.75
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &1989365510187985778
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1130601208941765035}
+  - component: {fileID: 7666558917177901462}
+  m_Layer: 0
+  m_Name: Socket_Chair_01
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1130601208941765035
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1989365510187985778}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: -0.00081, y: -0.01093, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &7666558917177901462
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1989365510187985778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 2466494913561431473, guid: ea16df3bfd77f4a47a52293116c7bc4b, type: 3}
+  childTier: 3
+  fillChance: 0.75
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &4953227516072716987
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6155669667574220483}
+  - component: {fileID: 9028317258445937174}
+  m_Layer: 0
+  m_Name: Socket_Candle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6155669667574220483
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4953227516072716987}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: 0.00035, y: 0, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &9028317258445937174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4953227516072716987}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 919132149155446097, guid: 59ea3f5ceb0af2a47a433fc1368dd12e, type: 3}
+  childTier: 0
+  fillChance: 0.673
+  yawJitter: 180
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 1
+  tintMaterial: {fileID: 2100000, guid: e81ea1d530715e748911bd38adbfcd89, type: 2}
+  tintIntensity: 25
+--- !u!1 &5198581223523965157
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8367850450456720731}
+  - component: {fileID: 127718029826793586}
+  m_Layer: 0
+  m_Name: Socket_Cup (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8367850450456720731
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5198581223523965157}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: 0.00244, y: 0.00274, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &127718029826793586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5198581223523965157}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 6024735331904383948, guid: a8cb3941bf7c1444a9b071afc295e715, type: 3}
+  - {fileID: 4302482333068560109, guid: cf6ad46939b2cb34e9d4ae98cb9b538f, type: 3}
+  - {fileID: 7543268940551920187, guid: c23ded685ce0e3147b60e49303589f18, type: 3}
+  - {fileID: 452042194511091349, guid: ca13d0e0ae7bf844b930768ae18accec, type: 3}
+  childTier: 3
+  fillChance: 0.524
+  yawJitter: 180
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &6855180484578632087
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7458061150480242238}
+  - component: {fileID: 605916179211081020}
+  m_Layer: 0
+  m_Name: Socket_Dishware
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7458061150480242238
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6855180484578632087}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: 0.00185, y: -0.00363, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &605916179211081020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6855180484578632087}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 5887754035478353919, guid: 25b26ee882b29c447bb1d1e833359b65, type: 3}
+  - {fileID: 6421097901070465646, guid: fd068f4b4db45f54b8d4347fe33eb3f0, type: 3}
+  childTier: 3
+  fillChance: 0.524
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &6876278281694282697
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3159787123401716205}
+  - component: {fileID: 8393218096726734702}
+  m_Layer: 0
+  m_Name: Socket_Chair_03
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3159787123401716205
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6876278281694282697}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.09384244, y: -0.7008521, z: -0.7008521, w: -0.09384244}
+  m_LocalPosition: {x: -0.0101, y: 0.0017, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: -105.253, y: -90, z: -90}
+--- !u!114 &8393218096726734702
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6876278281694282697}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 2466494913561431473, guid: ea16df3bfd77f4a47a52293116c7bc4b, type: 3}
+  childTier: 3
+  fillChance: 0.75
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &7492239431614438666
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4689720221699679096}
+  - component: {fileID: 6144607925584728824}
+  m_Layer: 0
+  m_Name: Socket_Cup
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4689720221699679096
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7492239431614438666}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.5, y: -0.5, z: -0.5, w: 0.5}
+  m_LocalPosition: {x: -0.00129, y: -0.00273, z: 0.00886}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: -90}
+--- !u!114 &6144607925584728824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7492239431614438666}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 6024735331904383948, guid: a8cb3941bf7c1444a9b071afc295e715, type: 3}
+  - {fileID: 4302482333068560109, guid: cf6ad46939b2cb34e9d4ae98cb9b538f, type: 3}
+  - {fileID: 7543268940551920187, guid: c23ded685ce0e3147b60e49303589f18, type: 3}
+  - {fileID: 452042194511091349, guid: ca13d0e0ae7bf844b930768ae18accec, type: 3}
+  childTier: 3
+  fillChance: 0.524
+  yawJitter: 180
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1 &8136810732239192567
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3581595537549331311}
+  - component: {fileID: 9085936338114426745}
+  m_Layer: 0
+  m_Name: Socket_Chair_02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3581595537549331311
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8136810732239192567}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.6904447, y: 0.15259784, z: 0.15259784, w: 0.6904447}
+  m_LocalPosition: {x: 0.01216, y: 0.00158, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 826780624829464872}
+  m_LocalEulerAnglesHint: {x: 65.074, y: 90, z: 90}
+--- !u!114 &9085936338114426745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8136810732239192567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fce7272022644341875a1a2d762aab3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSocket
+  childPrefabs:
+  - {fileID: 2466494913561431473, guid: ea16df3bfd77f4a47a52293116c7bc4b, type: 3}
+  childTier: 3
+  fillChance: 0.75
+  yawJitter: 5
+  positionJitter: 0.05
+  countsAsTorch: 0
+  tintToRoomPalette: 0
+  tintMaterial: {fileID: 0}
+  tintIntensity: 0
+--- !u!1001 &933346715214259907
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071067
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      propertyPath: m_Name
+      value: Table_square_prefab
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1130601208941765035}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3581595537549331311}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3159787123401716205}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2420214451529658238}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7458061150480242238}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2618927176403968522}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3821891973599305144}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4689720221699679096}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8367850450456720731}
+    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6155669667574220483}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2717172835686795299}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1673120096942904517}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1499193430968400195}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8770906322874807966}
+  m_SourcePrefab: {fileID: 100100000, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+--- !u!1 &14214716382682002 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+  m_PrefabInstance: {fileID: 933346715214259907}
+  m_PrefabAsset: {fileID: 0}
+--- !u!54 &2717172835686795299
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14214716382682002}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &1673120096942904517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14214716382682002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fe5123c3be6569418668e13e27f9ae5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PushableProp
+  pushMultiplier: 0.2
+  maxPushSpeed: 1
+  pushAtContactPoint: 1
+  maxDepenetrationVelocity: 0.5
+--- !u!114 &1499193430968400195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14214716382682002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ea6e79a15e84b4a84f7b400d7b5ed8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Surface
+  type: 3
+--- !u!65 &8770906322874807966
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 14214716382682002}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.0146731585, y: 0.014700163, z: 0.008935087}
+  m_Center: {x: -0.0000053404365, y: -0.000001755077, z: 0.0044675437}
+--- !u!4 &826780624829464872 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 536614aac78221f41bb6592e1d4a463f, type: 3}
+  m_PrefabInstance: {fileID: 933346715214259907}
+  m_PrefabAsset: {fileID: 0}

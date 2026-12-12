@@ -52,6 +52,7 @@ namespace DungeonGen
         [Range(0f, 2f)] public float tintBrightness = 0.9f;
 
         DungeonVisualizer vis;
+        PlayerRoomTracker tracker;
         Transform player;
         Renderer systemRenderer;
         MaterialPropertyBlock block;
@@ -81,12 +82,19 @@ namespace DungeonGen
         {
             if (!Application.isPlaying || system == null) return;
 
-            if (player == null)
-            {
-                var fpc = FindObjectOfType<FirstPersonController>();
-                if (fpc == null) return;
-                player = fpc.transform;
-            }
+            // ASK THE TRACKER, NEVER SEARCH THE SCENE. This used to call FindObjectOfType
+            // EVERY LateUpdate for as long as `player` was null — a full scene scan per frame
+            // before the player spawns, and again after every regenerate until it re-found
+            // them. `PlayerRoomTracker` is already the ONE answer to "where is the player"
+            // (§10b), self-installs on the visualizer, and re-finds across a regenerate by
+            // watching the generator instance — so reading it is both cheaper and the only
+            // way this cannot disagree with the fog colour and the room readout about which
+            // player it is following.
+            if (tracker == null && vis != null) tracker = vis.GetComponent<PlayerRoomTracker>();
+            if (tracker == null) return;
+            tracker.Refresh();   // frame-stamped, so free when something already asked
+            player = tracker.player;
+            if (player == null) return;
 
             PlaceEmitter();
             if (tintFromFogColor) ApplyTint();

@@ -4802,6 +4802,21 @@ Cosmetic-first; combat is far off ("get the world together first").
   might not be on the visualizer, where the tracker self-installs. When they differed, `tracker`
   stayed null, `Update` returned on the next line, and **reverb silently never ran**. §12's
   "default whose failure is indistinguishable from correct wiring", in audio.
+  **RE-RUN LATER, THE SAME SCAN FOUND THREE MORE THAT THE FIRST PASS MISSED** —
+  `PlayerWeaponSlots`, `DungeonMapper`, and `GroundFog` doing its own per-frame
+  `FindObjectOfType` for the player. Worth knowing that a pattern sweep is not one-and-done:
+  the rule was already written down here and three sites still shipped with it afterwards,
+  because the fix was applied to the sites that showed up in a profile rather than to every
+  site matching the shape. **The grep is the pass, not the profile.** A latch that is cleared
+  on regenerate (`DungeonMapper.triedTracker` in `ResetForNewDungeon`) is the form to copy when
+  the dependency is rebuilt with the dungeon.
+  **`GroundFog` WAS ALSO A SECOND ANSWER TO A QUESTION THAT HAS ONE OWNER.** It cached its own
+  player transform and re-found it by scanning the scene, duplicating what `PlayerRoomTracker`
+  exists to be (§10b) — so the fog could in principle follow a different player than the room
+  readout and the fog colour, which is the exact drift that note was written to prevent. The
+  per-frame scan only ran while the reference was null (before the player spawns, and after a
+  regenerate until re-found), so this is **not** a steady-state frametime win; it is one fewer
+  copy of a shared answer, and one fewer deprecated API.
 - **`Renderer.sharedMaterials` ALLOCATES A COPY OF THE ARRAY ON EVERY ACCESS.** `NpcFace` read it
   twice per eye slot per NPC per frame — once to bounds-check `.Length`, once while re-resolving —
   and its comment called the method "cheap once correct (an index compare)", which was the wrong

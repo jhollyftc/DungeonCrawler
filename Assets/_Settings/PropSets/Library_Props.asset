@@ -17,7 +17,7 @@ MonoBehaviour:
     prefabs:
     - {fileID: 7279145288024505586, guid: 20e2a5cb1a1d776429cf1a12807c85e5, type: 3}
     anchor: 0
-    tier: 3
+    tier: 1
     featurePositionMode: 0
     featureWallSide: 0
     featureSpot: 0
@@ -40,6 +40,9 @@ MonoBehaviour:
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.1
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -81,6 +84,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0.85
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -117,6 +123,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 1
     sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 0
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -125,6 +134,45 @@ MonoBehaviour:
     snapToCeilingWall: 0
     avoidEntranceCell: 0
     minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Study Desk
+    prefabs:
+    - {fileID: 8502429168080633503, guid: 0e3f79c6fa7249b408d8f0312f507394, type: 3}
+    anchor: 3
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 1
+    tintMaterial: {fileID: 2100000, guid: e81ea1d530715e748911bd38adbfcd89, type: 2}
+    tintIntensity: 25
+    guaranteed: 0
+    count: 4
+    chancePerCell: 1
+    maxPerRoom: 0
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: 0, y: 180}
+    subCellJitter: 0
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 1
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 1
+    gridStride: 2
+    snapToCeilingWall: 1
+    avoidEntranceCell: 0
+    minRoomHeightCells: 2
     allowCenter: 0
   - label: Alchemy Table
     prefabs:
@@ -139,9 +187,9 @@ MonoBehaviour:
     hostLabel: 
     chancePerHost: 0.6
     minSpacing: 0
-    tintToRoomPalette: 0
-    tintMaterial: {fileID: 0}
-    tintIntensity: 1
+    tintToRoomPalette: 1
+    tintMaterial: {fileID: 2100000, guid: e81ea1d530715e748911bd38adbfcd89, type: 2}
+    tintIntensity: 25
     guaranteed: 0
     count: 1
     chancePerCell: 0.444
@@ -153,6 +201,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 1
     mountHeight: 2.2
     mountHeightJitter: 0
@@ -189,6 +240,9 @@ MonoBehaviour:
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
     wallGap: 1
     mountHeight: 2.2
     mountHeightJitter: 0

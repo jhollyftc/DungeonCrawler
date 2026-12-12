@@ -51,8 +51,8 @@ MonoBehaviour:
   fillChance: 1
   yawJitter: 0
   positionJitter: 0
-  countsAsTorch: 1
-  tintToRoomPalette: 1
+  countsAsTorch: 0
+  tintToRoomPalette: 0
   tintMaterial: {fileID: 0}
   tintIntensity: 5
 --- !u!1001 &6543684842971602183

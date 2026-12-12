@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5911252ec7954394c8dcd712ab08c8d6, type: 3}
   m_Name: RoomStyle
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RoomStyle
-  defaultTorchColor: {r: 4.830116, g: 4.9056606, b: 0.62477756, a: 1}
+  defaultTorchColor: {r: 4.90566, g: 3.9397507, b: 0.6421022, a: 1}
   defaultIntensityScale: 1
   defaultFogIntensity: 2
   defaultSpacingScale: 1.5
@@ -58,7 +58,7 @@ MonoBehaviour:
     fogIntensity: 1
     spacingScale: 1.5
   - type: 6
-    torchColor: {r: 2.7936502, g: 24, b: 0, a: 1}
+    torchColor: {r: 22.749731, g: 14.888567, b: 9.171358, a: 1}
     intensityScale: 5
     fogIntensity: 1
     spacingScale: 1.5
@@ -518,15 +518,15 @@ MonoBehaviour:
   - type: 4
     props: {fileID: 11400000, guid: 4f3a1a894028cfc4083cc3e4a602ecd7, type: 2}
   - type: 6
-    props: {fileID: 11400000, guid: 4f3a1a894028cfc4083cc3e4a602ecd7, type: 2}
+    props: {fileID: 11400000, guid: cf28ee18b52e8464f807847dcf5c8068, type: 2}
   - type: 11
     props: {fileID: 11400000, guid: f354cd966c32116459dc8bcfa167748d, type: 2}
   - type: 10
     props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
   - type: 12
-    props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
+    props: {fileID: 11400000, guid: 7baf508e4b5de554994d915a5fdd26e8, type: 2}
   - type: 13
-    props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
+    props: {fileID: 11400000, guid: d6d4124d8db5f6c4eaea29db794409b8, type: 2}
   - type: 14
     props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
   - type: 0
