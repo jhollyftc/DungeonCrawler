@@ -15,13 +15,9 @@ MonoBehaviour:
   ambientBaseLayer: {fileID: 8300000, guid: 67a83247ccda9cb4d9c58d39379f4cee, type: 3}
   ambientRoomLayer: {fileID: 0}
   oneShotPool:
-  - {fileID: 8300000, guid: 2174658275ee61e44ab629fe005097a1, type: 3}
-  - {fileID: 8300000, guid: b262063310ffd924da4761502d67e22d, type: 3}
-  - {fileID: 8300000, guid: 92e8c807c754a1c49a6286b17a2da9b0, type: 3}
-  - {fileID: 8300000, guid: 7def720ac5c0bc94199bbe6a4877ea48, type: 3}
-  - {fileID: 8300000, guid: 96a0c1453bf1a164e893c09cc5bae0dc, type: 3}
-  - {fileID: 8300000, guid: 034d0b42a2dd8db448015a790ad0cecb, type: 3}
-  - {fileID: 8300000, guid: 49eba15f23470cc4282845b44507a87c, type: 3}
+  - {fileID: 8300000, guid: 5ae6696e4aa1cfc469e114ad6b61662d, type: 3}
+  - {fileID: 8300000, guid: add96fb571c098148ac71f71fd5b8530, type: 3}
+  - {fileID: 8300000, guid: fd292486c3a15a84eb2fac173fcbd09d, type: 3}
   oneShotIntervalRange: {x: 5, y: 10}
   oneShotSpatial:
     spatialBlend: 1

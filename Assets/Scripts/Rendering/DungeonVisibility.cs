@@ -58,6 +58,7 @@ namespace DungeonGen
         public int maxSteps = 14;
 
         public int VisibleCells { get; private set; }
+        public bool FailedOpen { get; private set; }
         public int TotalCells => stamp.Length;
 
         static readonly Vector3Int[] Steps =
@@ -128,7 +129,8 @@ namespace DungeonGen
             // so crawling through a tube floods properly from inside it instead of giving up and
             // drawing the whole dungeon. Worth knowing, because this fallback firing constantly
             // was masking the bug — from inside a bore everything looked correct.
-            if (!gen.Grid.InBounds(start) || !IsOpen(start))
+            FailedOpen = !gen.Grid.InBounds(start) || !IsOpen(start);
+            if (FailedOpen)
             {
                 MarkAll();
                 return;

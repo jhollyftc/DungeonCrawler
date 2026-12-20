@@ -452,7 +452,7 @@ namespace DungeonGen
         }
 
         /// <summary>Full ragdoll death — stay limp, no blend back. The killing blow's impulse throws it. Owns its own linger + sink + destroy.</summary>
-        public void Die(Vector3 point, Vector3 impulse)
+        public void Die(Vector3 point, Vector3 impulse, bool fromCollapse = false)
         {
             if (!HasRagdoll) return;
             if (routine != null) StopCoroutine(routine);
@@ -460,7 +460,21 @@ namespace DungeonGen
             blending = false;
 
             EnterPhysics(fullBody: true, gravity: true);   // a corpse collapses whole, under gravity
+            if (fromCollapse)
+            {
+                // Carry the tipping motion into physics while the feet trail.
+                Vector3 drift = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(impulse, Vector3.up) * 0.15f, 1.35f);
+                foreach (var part in bodies)
+                {
+                    float height = transform.InverseTransformPoint(part.worldCenterOfMass).y;
+                    part.linearVelocity = Vector3.down * 0.4f + drift * Mathf.InverseLerp(0.18f, 0.82f, height);
+                    part.angularVelocity = Vector3.zero;
+                }
+                StartCoroutine(SettleCollapse());
+            }
             ApplyForce(point, impulse * deathForceScale);  // deathForceScale, NOT forceScale — see its tooltip
+            if (TryGetComponent<SkeletonBreakup>(out var breakup) && breakup.isActiveAndEnabled)
+                breakup.Release(point, impulse);
 
             if (playerWalksThroughCorpse)
             {
@@ -472,6 +486,29 @@ namespace DungeonGen
             }
 
             StartCoroutine(DeathRoutine());
+        }
+
+        IEnumerator SettleCollapse()
+        {
+            // Joint correction against planted feet can lift the entire rig.
+            // Remove only upward centre-of-mass drift during the handoff,
+            // retaining relative limb motion and the horizontal reaction.
+            var step = new WaitForFixedUpdate();
+            float end = Time.fixedTime + 0.25f;
+            while (Time.fixedTime < end)
+            {
+                yield return step;
+                float momentum = 0, mass = 0;
+                foreach (var part in bodies)
+                {
+                    if (part.isKinematic) yield break;
+                    momentum += part.mass * part.linearVelocity.y;
+                    mass += part.mass;
+                }
+                if (momentum <= 0) continue;
+                Vector3 lift = Vector3.up * (momentum / mass);
+                foreach (var part in bodies) part.linearVelocity -= lift;
+            }
         }
 
         IEnumerator DeathRoutine()

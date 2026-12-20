@@ -215,11 +215,11 @@ namespace DungeonGen
             var grid = gen.Grid;
             bool Open(Vector3Int p) => grid.InBounds(p) && grid[p] != CellType.Empty;
 
-            var featureStream = new HashStream(Vector3Int.zero, saltBase + FeatureOffset);
-            var wallStream = new HashStream(Vector3Int.zero, saltBase + WallOffset);
-            var scatterStream = new HashStream(Vector3Int.zero, saltBase + ScatterOffset);
-            var ceilingStream = new HashStream(Vector3Int.zero, saltBase + CeilingOffset);
-            var variantStream = new HashStream(Vector3Int.zero, saltBase + VariantOffset);
+            var featureStream = new HashStream(Vector3Int.zero, gen.DecorSalt(saltBase + FeatureOffset));
+            var wallStream = new HashStream(Vector3Int.zero, gen.DecorSalt(saltBase + WallOffset));
+            var scatterStream = new HashStream(Vector3Int.zero, gen.DecorSalt(saltBase + ScatterOffset));
+            var ceilingStream = new HashStream(Vector3Int.zero, gen.DecorSalt(saltBase + CeilingOffset));
+            var variantStream = new HashStream(Vector3Int.zero, gen.DecorSalt(saltBase + VariantOffset));
 
             GameObject Pick(PropSet.PropEntry e, HashStream s) =>
                 (e.prefabs == null || e.prefabs.Length == 0) ? null : e.prefabs[s.Next() % e.prefabs.Length];

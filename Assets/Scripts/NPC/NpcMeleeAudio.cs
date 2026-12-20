@@ -87,6 +87,7 @@ namespace DungeonGen
 
         void HandleSwingStart()
         {
+            if (melee.PoseDriven) return;
             if (whooshFromAnimationEvent) return;       // the clip will call AnimationWhoosh
             CancelInvoke(nameof(PlayWhoosh));
             Invoke(nameof(PlayWhoosh), Mathf.Max(0f, whooshDelay));
@@ -103,8 +104,13 @@ namespace DungeonGen
         /// </summary>
         public void AnimationWhoosh()
         {
-            if (!whooshFromAnimationEvent) return;
+            if (!whooshFromAnimationEvent || melee.PoseDriven) return;
             PlayWhoosh();
+        }
+
+        internal void PoseWhoosh()
+        {
+            if (isActiveAndEnabled && melee.PoseDriven) PlayWhoosh();
         }
 
         void PlayWhoosh()

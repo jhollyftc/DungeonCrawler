@@ -86,6 +86,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32bf094bdc393544aa2d616e3db710bd, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8698652341349639358}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 32bf094bdc393544aa2d616e3db710bd, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6082202033286492835}
   m_SourcePrefab: {fileID: 100100000, guid: 32bf094bdc393544aa2d616e3db710bd, type: 3}
 --- !u!1 &4968651907047470406 stripped
 GameObject:
@@ -127,3 +130,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Surface
   type: 7
+--- !u!114 &6082202033286492835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4968651907047470406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92549541ac48b1b49906226e5d1efd7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.CrawlwayDetail
+  source: {fileID: -6703201673436342370, guid: 88fb6774b7b49aa49b399f19b72df0cf, type: 3}
+  distant: {fileID: 4300000, guid: 6a60b695949d529499ce3ed7a59b0834, type: 2}
+  distance: 9

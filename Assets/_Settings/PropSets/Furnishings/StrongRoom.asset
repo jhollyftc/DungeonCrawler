@@ -1,0 +1,235 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4513e280b80619d4e86cb1fe07bbf2c4, type: 3}
+  m_Name: StrongRoom
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
+  entries:
+  - label: 
+    prefabs:
+    - {fileID: 6030789269779412111, guid: 82f79d5c05277a84fa11157c42ca45d7, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 3
+    tier: 3
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 5
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 0
+    chancePerCell: 1
+    maxPerRoom: 0
+    preferredZones: 1
+    facing: 0
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Cabinets
+    prefabs:
+    - {fileID: 1549839761264291060, guid: a7646f00d157e6441b1cb69998b8a115, type: 3}
+    - {fileID: 5332266532162713577, guid: 2966efaea79da95478b98e3887cef087, type: 3}
+    - {fileID: 7552949713593458139, guid: 5ebecc41f55b0b44a90cf8d7e6b0922e, type: 3}
+    - {fileID: 5987522684047226288, guid: a7846756d08ba7b4b980383401230063, type: 3}
+    varyModels: 1
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 1
+    chancePerCell: 0.31
+    maxPerRoom: 2
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.08
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.76
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Stores
+    prefabs:
+    - {fileID: 5303839078398742450, guid: 0eae33d049b66fe4d9c0bf877c83e696, type: 3}
+    - {fileID: 8353293912660726988, guid: be079b6f3c66f3245912373f611d044b, type: 3}
+    - {fileID: 770781564227773506, guid: be6ab91c9e150d2409ec98984007747a, type: 3}
+    varyModels: 1
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 3
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 1
+    chancePerCell: 0.2
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.08
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 1.26
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Cobwebs
+    prefabs:
+    - {fileID: 919132149155446097, guid: e073a4d06a281954db3ad6019b5b0cdc, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 1
+    tier: 0
+    featurePositionMode: 1
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 4
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 0
+    chancePerCell: 0.2
+    maxPerRoom: 4
+    preferredZones: -1
+    facing: 0
+    yawRange: {x: 45, y: 45}
+    subCellJitter: 0
+    snapToWall: 1
+    snapToInsideCorner: 1
+    sharesTile: 1
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Knight
+    prefabs:
+    - {fileID: 5802508829567625113, guid: 608a14d252019d94ebd4c4b65172823b, type: 3}
+    varyModels: 0
+    wallRun: 1
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 1
+    chancePerCell: 0.42
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.04
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.96
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0

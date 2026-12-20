@@ -1826,6 +1826,7 @@ namespace DungeonGen
             {
                 if (haveTube)
                 {
+                    var portals = new CrawlwayPortals(cw, parent.position, cellSize);
                     foreach (var cell in cw.Cells)
                     {
                         // PIECE AND YAW BOTH COME FROM THE NEIGHBOUR MASK, which is what replaced
@@ -1889,7 +1890,8 @@ namespace DungeonGen
                         // rule there and not here.
                         bool moves = prefab.GetComponentInChildren<CrawlwayGrate>(true) != null;
                         GameObject placedTube = PlaceOne(prefab, pos, rot,
-                            moves ? PropTier.FullGameObject : PropTier.StaticCollider);
+                            moves ? PropTier.FullGameObject : PropTier.StaticCollider,
+                            new CrawlwayPortals.Tile(portals, cell));
 
                         // A cover has no meaningful "outward" — it comes straight up — but the
                         // field still seeds SlideFallback's first cast, so point it somewhere
@@ -1997,12 +1999,13 @@ namespace DungeonGen
                 return 1;
             }
 
-            GameObject PlaceOne(GameObject prefab, Vector3 pos, Quaternion rot, PropTier tier)
+            GameObject PlaceOne(GameObject prefab, Vector3 pos, Quaternion rot, PropTier tier,
+                                CrawlwayPortals.Tile tile = null)
             {
                 if (instancer != null && tier != PropTier.FullGameObject)
                 {
                     PropInstancer.PlaceProps(instancer, prefab,
-                        new[] { new PropPlacement { position = pos, rotation = rot } },
+                        new[] { new PropPlacement { position = pos, rotation = rot, crawlway = tile } },
                         tier, cellSize, root.transform);
                     return null;   // mesh went to the instancer; there is no GameObject to hand back
                 }

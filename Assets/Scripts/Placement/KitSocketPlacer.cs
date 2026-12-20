@@ -40,7 +40,7 @@ namespace DungeonGen
             root.transform.SetParent(parent, false);
             if (sites == null || sites.Count == 0) return root;
 
-            var stream = new HashStream(Vector3Int.zero, SocketSalt);
+            var stream = new HashStream(Vector3Int.zero, gen.DecorSalt(SocketSalt));
             // One source for the flame property name, shared with TorchPlacer so an authored
             // sconce and a computed one cannot tint through different property paths.
             string flameProp = torches != null ? torches.flameColorProperty : "Color";

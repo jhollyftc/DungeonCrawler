@@ -22,8 +22,9 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public class NpcHitReactions : MonoBehaviour
     {
+        public DroppedGearImpact.Bank droppedGear;
         [Header("Stagger")]
-        [Tooltip("Seconds of stagger after a hit: movement crawls and attacks are suppressed. The player's reward window for landing a hit.")]
+        [Tooltip("Short interruption from a thrown object. Weapon attacks stagger through poise instead.")]
         public float staggerDuration = 0.4f;
         [Tooltip("Movement multiplier while staggered.")]
         [Range(0f, 1f)] public float staggerSpeedMultiplier = 0.15f;
@@ -69,6 +70,8 @@ namespace DungeonGen
         NpcBoneReaction boneReaction;
         NpcFlinch flinch;
         NpcRagdollReaction ragdoll;
+        GoblinBodyLanguage goblin;
+        SkeletonBodyLanguage skeleton;
         Poise poise;
         Coroutine stagger;
 
@@ -83,7 +86,14 @@ namespace DungeonGen
             boneReaction = GetComponent<NpcBoneReaction>();
             flinch = GetComponent<NpcFlinch>();
             ragdoll = GetComponent<NpcRagdollReaction>();
+            goblin = GetComponent<GoblinBodyLanguage>();
+            skeleton = GetComponent<SkeletonBodyLanguage>();
             poise = GetComponent<Poise>();
+            if (!poise && (goblin || skeleton))
+            {
+                poise = gameObject.AddComponent<Poise>();
+                poise.breakResistance = poiseBreakStagger + 1.15f;
+            }
         }
 
         // Directional flinch preferred; plain spring is the fallback if no NpcFlinch.
@@ -110,6 +120,18 @@ namespace DungeonGen
         void HandleDamaged(DamageInfo info)
         {
             if (health.IsDead) return;
+            if (senses != null && info.instigator != null)
+                senses.ForceAlert(info.instigator.transform.position, awarenessOnHit);
+            if (health.LastOutcome == DamageOutcome.Blocked || health.LastOutcome == DamageOutcome.Parried)
+            {
+                if (skeleton && skeleton.CanReact && stagger == null) skeleton.React(info, false);
+                return;
+            }
+            if (info.amount <= 0 || stagger != null) return;
+            // A flinch should read without sliding the attacker out of reach
+            // or overwriting an attack that is already in motion.
+            bool trading = melee && melee.IsSwinging;
+            bool light = info.type == DamageType.Melee && info.poiseDamage < 38;
 
             // Living hits: the directional spring FLINCH by default; the blended
             // ragdoll only if opted in (useRagdollForReactions) and enabled. A
@@ -127,18 +149,25 @@ namespace DungeonGen
                     // ballistic arc — a body blow, not an ice-slide.
                     Vector3 flat = new Vector3(info.direction.x, 0f, info.direction.z).normalized;
                     float pop = info.type == DamageType.Thrown ? thrownVerticalPop : 0f;
-                    body.AddImpulse(flat * info.impulse * (1f - pop) + Vector3.up * info.impulse * pop);
+                    float scale = light ? (trading ? .09f : .28f) : 1f;
+                    body.AddImpulse(flat * info.impulse * (1f - pop)*scale + Vector3.up * info.impulse * pop);
                 }
 
-                Flinch(info.point, info.direction * info.impulse);
+                if (trading && light) Flinch(info.point, info.direction * (info.impulse*.24f));
+                else if (goblin != null && goblin.CanReact)
+                {
+                    if (health.Current > 0) goblin.React(info, false, false);
+                }
+                else if (skeleton && skeleton.CanReact)
+                {
+                    if (health.Current > 0) skeleton.React(info, false);
+                }
+                else Flinch(info.point, info.direction * info.impulse);
 
-                if (stagger != null) StopCoroutine(stagger);
-                stagger = StartCoroutine(Stagger(staggerDuration + info.impulse * staggerPerImpulse));
+                if ((!poise || info.type == DamageType.Thrown) && (!poise || !poise.Resisting))
+                    stagger = StartCoroutine(Stagger(Mathf.Min(.55f,staggerDuration + info.impulse * staggerPerImpulse)));
             }
 
-            // Being hit is impossible to miss: full alert toward whoever did it.
-            if (senses != null && info.instigator != null)
-                senses.ForceAlert(info.instigator.transform.position, awarenessOnHit);
         }
 
         /// <summary>
@@ -151,7 +180,9 @@ namespace DungeonGen
         {
             if (health.IsDead) return;
 
-            Flinch(info.point, info.direction * (info.impulse * poiseBreakFlinchScale));
+            if (goblin != null && goblin.CanReact) goblin.React(info, true, false);
+            else if (skeleton && skeleton.CanReact) skeleton.React(info, true);
+            else Flinch(info.point, info.direction * (info.impulse * poiseBreakFlinchScale));
 
             if (stagger != null) StopCoroutine(stagger);
             stagger = StartCoroutine(Stagger(poiseBreakStagger));
@@ -160,7 +191,11 @@ namespace DungeonGen
         IEnumerator Stagger(float duration)
         {
             body.SpeedMultiplier = staggerSpeedMultiplier;
-            if (melee != null) melee.Suppressed = true;
+            if (melee != null)
+            {
+                melee.Suppressed = true;
+                if (melee.IsSwinging) melee.CancelSwing();
+            }
             yield return new WaitForSeconds(duration);
             body.SpeedMultiplier = 1f;
             if (melee != null) melee.Suppressed = false;
@@ -179,6 +214,7 @@ namespace DungeonGen
             if (body.Agent != null) body.Agent.enabled = false;
             body.enabled = false;
             if (body.Controller != null) body.Controller.enabled = false;
+            DropEquipment(info);
 
             // MUST disable before ragdoll.Die() takes the bones over: NpcFlinch's
             // LateUpdate keeps forcibly overwriting bone.localRotation on a timer
@@ -203,13 +239,114 @@ namespace DungeonGen
             // anyway left the body half-ragdolled and stuck).
             if (ragdoll != null && ragdoll.isActiveAndEnabled && ragdoll.HasRagdoll)
             {
-                ragdoll.Die(info.point, info.direction * (info.impulse + 3f));  // a little extra so a killing tap still topples
+                Vector3 impulse = info.direction * (info.impulse + 3f);
+                if (!useRagdollForReactions && ((goblin && goblin.CanReact) || (skeleton && skeleton.CanReact)))
+                    StartCoroutine(Collapse(info, impulse));
+                else ragdoll.Die(info.point, impulse);
                 return;
             }
 
             bool animated = animDriver != null && animDriver.TriggerDeath();
             Flinch(info.point, info.direction * (info.impulse * 1.5f));
             StartCoroutine(animated ? Despawn() : ToppleAndDespawn(info));
+        }
+
+        void DropEquipment(DamageInfo blow)
+        {
+            // Goblin variants are nested inside the mace socket. Release only
+            // the selected mesh, never the whole hierarchy of alternatives.
+            if (goblin && TryGetComponent<RandomMeshSelector>(out var selector) && selector.meshObjects != null)
+            {
+                foreach (var item in selector.meshObjects)
+                    if (item && item.TryGetComponent<MeshRenderer>(out var mesh) && mesh.enabled)
+                        Release(mesh, blow);
+                return;
+            }
+
+            if (!TryGetComponent<SkeletonGuard>(out _)) return;
+            foreach (var mesh in GetComponentsInChildren<MeshRenderer>())
+                if (mesh.enabled && mesh.transform.parent &&
+                    mesh.transform.parent.name.EndsWith("Hand", System.StringComparison.Ordinal))
+                    Release(mesh, blow);
+        }
+
+        void Release(MeshRenderer mesh, DamageInfo blow)
+        {
+            var item = mesh.gameObject;
+            if (!item.activeInHierarchy) return;
+            var grip = item.transform;
+            var hand = grip.parent;
+            while (hand.parent && !hand.name.EndsWith("Hand", System.StringComparison.Ordinal))
+                hand = hand.parent;
+            float side = hand.name.EndsWith("LeftHand", System.StringComparison.Ordinal) ? -1 : 1;
+            Vector3 palm = grip.InverseTransformPoint(hand.position);
+            grip.SetParent(null, true);
+            item.layer = LayerMask.NameToLayer("Props");
+
+            // Keep the original mesh pivot and FBX scale. Use a slightly
+            // inset box with enough thickness for a blade to settle reliably.
+            var box = item.AddComponent<BoxCollider>();
+            var bounds = mesh.localBounds;
+            box.center = bounds.center;
+            var size = bounds.size * .94f;
+            for (int axis = 0; axis < 3; axis++)
+                size[axis] = Mathf.Max(size[axis], .038f / Mathf.Abs(grip.lossyScale[axis]));
+            box.excludeLayers = LayerMask.GetMask("NPC", "Player", "Projectile");
+            Vector3 massCenter = bounds.center;
+            // A single head-width box would leave the handle hovering.
+            if (mesh.name == "mace_spiked" || mesh.name == "Hammer")
+            {
+                int axis = size.x > size.y ? 0 : 1;
+                if (size.z > size[axis]) axis = 2;
+                var center = bounds.center;
+                float sign = Mathf.Sign(center[axis] - palm[axis]);
+                if (mesh.name == "mace_spiked")
+                {
+                    var head = item.AddComponent<SphereCollider>();
+                    head.radius = .46f * Mathf.Max(size[(axis+1)%3], size[(axis+2)%3]);
+                    center[axis] += sign * (.5f * size[axis] - head.radius);
+                    head.center = center;
+                    head.excludeLayers = box.excludeLayers;
+                }
+                else
+                {
+                    var head = item.AddComponent<BoxCollider>();
+                    var headSize = size;
+                    headSize[axis] *= .18f;
+                    center[axis] += sign * size[axis] * .41f;
+                    head.center = center;
+                    head.size = headSize;
+                    head.excludeLayers = box.excludeLayers;
+                }
+                massCenter = Vector3.Lerp(bounds.center, center, .52f);
+                for (int i = 0; i < 3; i++)
+                    if (i != axis) size[i] = .06f / Mathf.Abs(grip.lossyScale[i]);
+            }
+            box.size = size;
+            var rb = item.AddComponent<Rigidbody>();
+            rb.centerOfMass = Vector3.Scale(massCenter, grip.lossyScale);
+            rb.mass = mesh.name == "Shield" ? 3.5f : 1.8f;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            rb.maxDepenetrationVelocity = 2;
+            rb.angularDamping = .65f;
+            rb.linearVelocity = transform.right * (side * .72f) + Vector3.up * .32f
+                + blow.direction.normalized * Mathf.Clamp(blow.impulse * .09f, .2f, 1.5f);
+            rb.angularVelocity = (transform.forward * side + transform.right * .6f) * (5f / rb.mass);
+            item.AddComponent<DebrisCleanup>().lifetime = corpseLinger + sinkTime;
+            if (droppedGear != null && droppedGear.surfaces)
+                item.AddComponent<DroppedGearImpact>().Configure(droppedGear, mesh.name);
+        }
+
+        IEnumerator Collapse(DamageInfo info, Vector3 impulse)
+        {
+            bool bones = skeleton && skeleton.CanReact;
+            float lead = bones ? skeleton.BeginCollapse(info) : goblin.React(info, true, true);
+            yield return new WaitForSeconds(lead);
+            if (bones && skeleton) skeleton.ReleaseToPhysics();
+            else if (goblin != null) goblin.ReleaseToPhysics();
+            if (ragdoll != null && ragdoll.isActiveAndEnabled) ragdoll.Die(info.point, impulse, fromCollapse: true);
+            else yield return ToppleAndDespawn(info);
         }
 
         IEnumerator Despawn()

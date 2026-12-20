@@ -210,6 +210,8 @@ namespace DungeonGen
             // Gone as far as the player is concerned, this frame.
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false;
             foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            // Open the path now, even if a break sound keeps this object alive.
+            if (TryGetComponent<UnityEngine.AI.NavMeshObstacle>(out var obstacle)) obstacle.enabled = false;
 
             // Inert: no more collisions (colliders off), and don't let an invisible body
             // fall through the world in the meantime.
@@ -272,7 +274,7 @@ namespace DungeonGen
             for (int i = 0; i < extraBreakBursts; i++)
             {
                 Vector3 p = transform.position + Random.insideUnitSphere * breakBurstSpread;
-                SurfaceImpact.Spawn(surfaceLibrary, surface, p, Random.onUnitSphere);
+                SurfaceImpact.Spawn(surfaceLibrary, surface, p, Random.onUnitSphere, playSfx:false);
             }
         }
 
@@ -293,6 +295,8 @@ namespace DungeonGen
             // scale is already correct for its own meshes, and forcing the intact prop's
             // lossyScale onto it double-applies whenever the two share a convention.
             GameObject debris = Instantiate(fracturedPrefab, transform.position, rot);
+            if (!debris.TryGetComponent<Surface>(out _) && TryGetComponent<Surface>(out var sourceSurface))
+                debris.AddComponent<Surface>().type=sourceSurface.type;
             EnsureConvexColliders(debris);
 
             // Burst away from the blow. Falls back to the prop's own centre when the
@@ -311,23 +315,58 @@ namespace DungeonGen
             // IMPACT break info.direction points at the surface just struck, so adding it to
             // a barrel already flying into a wall would kick the debris back into the wall.
             float lastSpeed = lastVelocity.magnitude;
+            float chop = info.DownwardStrike * Mathf.Clamp01(info.impulse / 8f);
             if (inheritBlowSpeed > 0f && info.direction.sqrMagnitude > 1e-4f)
             {
                 float blowWeight = 1f - Mathf.Clamp01(lastSpeed / Mathf.Max(0.01f, inheritBlowFadeSpeed));
-                inheritV += info.direction.normalized * (inheritBlowSpeed * blowWeight);
+                var transfer = info.direction.normalized;
+                // A downward blow splits the prop against the floor. Keep the
+                // forward carry but redirect the vertical speed into the split.
+                transfer.y *= 1-chop;
+                inheritV += transfer * (inheritBlowSpeed * blowWeight);
             }
 
             Vector3 inheritW = lastAngularVelocity * inheritAngularVelocity;
             Vector3 sourceCom = body != null ? body.worldCenterOfMass : transform.position;
 
-            foreach (var rb in debris.GetComponentsInChildren<Rigidbody>())
+            // A fractured model may use a centre pivot where the intact prop
+            // uses its base. Keep the assembly together and clear the floor
+            // before physics starts (CCD cannot recover a piece born below it).
+            var chunks = debris.GetComponentsInChildren<Rigidbody>();
+            if (Physics.Raycast(sourceCom, Vector3.down, out var ground, 3f, 1, QueryTriggerInteraction.Ignore))
             {
+                float bottom = float.PositiveInfinity;
+                foreach (var chunk in chunks)
+                    if (chunk.TryGetComponent<Collider>(out var hull) && hull.enabled)
+                        bottom = Mathf.Min(bottom, hull.bounds.min.y);
+                float liftBy = ground.point.y + .012f - bottom;
+                if (liftBy > 0)
+                    foreach (var chunk in chunks) chunk.position += Vector3.up * liftBy;
+            }
+
+            foreach (var rb in chunks)
+            {
+                // Neighbouring convex fragments can overlap at spawn. Let
+                // them separate without launching light slivers across a room.
+                rb.maxDepenetrationVelocity = Mathf.Min(1.8f,rb.maxDepenetrationVelocity);
+                // Thin rotating boards can cross a floor triangle in one physics tick.
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 Vector3 away = rb.worldCenterOfMass - origin;
                 if (away.sqrMagnitude < 0.0001f) away = Random.onUnitSphere;
                 away.Normalize();
 
                 Vector3 dir = Vector3.Lerp(away, Vector3.up, burstUpBias).normalized;
-                rb.AddForce(dir * burstForce, ForceMode.VelocityChange);
+                var burst = dir * burstForce;
+                if (chop>0)
+                {
+                    var radial = rb.worldCenterOfMass - sourceCom;
+                    radial.y=0;
+                    float lift = Mathf.Clamp01(rb.worldCenterOfMass.y-transform.position.y);
+                    var split = radial.normalized * (1.65f+.35f*burstForce)
+                        + Vector3.up * (.55f+1.25f*lift);
+                    burst = Vector3.Lerp(burst,split,chop);
+                }
+                rb.AddForce(burst, ForceMode.VelocityChange);
                 rb.AddTorque(Random.insideUnitSphere * burstTorque, ForceMode.VelocityChange);
 
                 // Carry the parent's motion into every chunk, as the RIGID-BODY POINT

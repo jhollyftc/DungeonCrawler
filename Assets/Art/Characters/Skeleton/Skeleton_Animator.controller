@@ -35,6 +35,12 @@ AnimatorController:
   m_Name: Skeleton_Animator
   serializedVersion: 6
   m_AnimatorParameters:
+  - m_Name: Health
+    m_Type: 1
+    m_DefaultFloat: 50
+    m_DefaultInt: 0
+    m_DefaultBool: 0
+    m_Controller: {fileID: 9100000}
   - m_Name: MotionSpeed
     m_Type: 1
     m_DefaultFloat: 1
@@ -123,7 +129,7 @@ BlendTree:
     m_Motion: {fileID: -3566291897077457997, guid: 2507149dee6d8984984bda8ff593dcc5, type: 3}
     m_Threshold: 4
     m_Position: {x: 0, y: -1}
-    m_TimeScale: 1
+    m_TimeScale: 0.77
     m_CycleOffset: 0
     m_DirectBlendParameter: MotionSpeed
     m_Mirror: 0

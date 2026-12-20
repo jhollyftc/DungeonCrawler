@@ -12,80 +12,322 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5911252ec7954394c8dcd712ab08c8d6, type: 3}
   m_Name: RoomStyle
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RoomStyle
-  defaultTorchColor: {r: 4.90566, g: 3.9397507, b: 0.6421022, a: 1}
-  defaultIntensityScale: 1
-  defaultFogIntensity: 2
+  splitTileBatches: 0
+  tileDetails:
+  - source: {fileID: 437718206425680369, guid: 96858aeb387787c4db583da72faf3840, type: 3}
+    distant: {fileID: 4300000, guid: c354799e93c417748b6c5fca0e8addab, type: 2}
+    distance: 8
+  - source: {fileID: -8104442522642079412, guid: 5d5433e5d39869044ac91255b4e30a09, type: 3}
+    distant: {fileID: 4300000, guid: 336c14e868bddcc4faf2eee0cc3f76e9, type: 2}
+    distance: 8
+  - source: {fileID: 2704437264320987252, guid: 2c4856eefb46e4d49aa9ed1c58602db1, type: 3}
+    distant: {fileID: 4300000, guid: f903a18784a9c4646bb8c0c007fa6121, type: 2}
+    distance: 8
+  - source: {fileID: -241163827813742113, guid: 955b7b1742bf8534ba217b7bcac2edb9, type: 3}
+    distant: {fileID: 4300000, guid: d1ec1e98d18c3d94a9010c9c59c1f946, type: 2}
+    distance: 8
+  - source: {fileID: 3633865748600368068, guid: 9ee4c630985b9e343b257ae6b2b4cf9a, type: 3}
+    distant: {fileID: 4300000, guid: dcd59e0624c2959438b7e547bd13a850, type: 2}
+    distance: 8
+  - source: {fileID: 5792356112151776991, guid: 683c5e18ac200ad4485a7c6adc038a25, type: 3}
+    distant: {fileID: 4300000, guid: 3866101a056728f4fb9d874e785bc8f7, type: 2}
+    distance: 8
+  - source: {fileID: -1298855391680234089, guid: 78362f8b50845734b9868f3f3a0e313d, type: 3}
+    distant: {fileID: 4300000, guid: 37d20ec3b1fad574e925876dd5bdf56b, type: 2}
+    distance: 8
+  stonework:
+    enabled: 1
+    flags: {fileID: 437718206425680369, guid: 96858aeb387787c4db583da72faf3840, type: 3}
+    masonry: {fileID: 8881739461617228679, guid: acd0ff7a2f138f94582f64b0f8029500, type: 3}
+    originalFloor: {fileID: 2100000, guid: f4cc889ac689019478cee77c962c17a5, type: 2}
+    originalWall: {fileID: 2100000, guid: 89dff33a22668af429cdf5d30f1898ac, type: 2}
+    sunCourt: {fileID: 2100000, guid: fcce277b4c767ef4d8a8263646d6625e, type: 2}
+    astrolabe: {fileID: 2100000, guid: 1f218f70c79596042aad75f591ab9e3b, type: 2}
+    splitFlags: {fileID: 2100000, guid: d75e332aff08cc94f875b1deec977f93, type: 2}
+    lichen: {fileID: 2100000, guid: ed97e3f137124da439948af074282e4d, type: 2}
+    countingDays: {fileID: 2100000, guid: 4bd7534f8818677419cc5d1b9b1a7875, type: 2}
+    fault: {fileID: 2100000, guid: e99a149830a648840906a65e2a1025ce, type: 2}
+    seep: {fileID: 2100000, guid: cf2b46bbec73ce248bcc32a05095161c, type: 2}
+  detailEffects: {fileID: 2100000, guid: 07b14123ad0b1064d876e1b50c62daf2, type: 2}
+  flagHeights: {fileID: 4900000, guid: a7d3a831f44d5a140b66fa20cf904544, type: 3}
+  woundSurfaces: {fileID: 11400000, guid: de0f8577f8e57b4488fa5a3abf6818bf, type: 2}
+  architecture:
+  - source: {fileID: 8881739461617228679, guid: acd0ff7a2f138f94582f64b0f8029500, type: 3}
+    replacement: {fileID: 4300000, guid: 2161451a2b8ce614d9659c4ac01a9a33, type: 2}
+    distant: {fileID: 0}
+    material: {fileID: 2100000, guid: e99a149830a648840906a65e2a1025ce, type: 2}
+    percent: 100
+  - source: {fileID: 8881739461617228679, guid: acd0ff7a2f138f94582f64b0f8029500, type: 3}
+    replacement: {fileID: 4300000, guid: 168df5693f1efde44821d02294a02f3e, type: 2}
+    distant: {fileID: 0}
+    material: {fileID: 2100000, guid: cf2b46bbec73ce248bcc32a05095161c, type: 2}
+    percent: 48
+  - source: {fileID: 437718206425680369, guid: 96858aeb387787c4db583da72faf3840, type: 3}
+    replacement: {fileID: 4300000, guid: aa107ee7121076e4f99efa3fd99a21e4, type: 2}
+    distant: {fileID: 4300000, guid: 00d45ae22b89bbb46b80cb93410a70b7, type: 2}
+    material: {fileID: 2100000, guid: d75e332aff08cc94f875b1deec977f93, type: 2}
+    percent: 100
+  - source: {fileID: 2449216918937481561, guid: d7441c075797a874a83ca9f055aed8cd, type: 3}
+    replacement: {fileID: 4300000, guid: f351d81d14efb1f4eb4a6f9ab3d46cf2, type: 2}
+    distant: {fileID: 4300000, guid: 9bc05851b08bd284081077113ae80c2c, type: 2}
+    material: {fileID: 2100000, guid: 4aef306ca154bd5489288e5f14a1db6e, type: 2}
+    percent: 35
+  - source: {fileID: -1674268716328342803, guid: 6fac72efff514364094709f7a643b2a0, type: 3}
+    replacement: {fileID: 4300000, guid: 92f5a0287e133544fa3094ec87cbcde7, type: 2}
+    distant: {fileID: 4300000, guid: e64be851b86ed5a45a1770ec91ed81ef, type: 2}
+    material: {fileID: 2100000, guid: 4aef306ca154bd5489288e5f14a1db6e, type: 2}
+    percent: 35
+  simplifyStructureShadows: 1
+  structureDetails:
+  - source: {fileID: 1130856929895900692, guid: 098a1c17678dedd48be0622f6fdf1fc3, type: 3}
+    distant: {fileID: 4300000, guid: 3d295403b9888114a822837d28d41320, type: 2}
+    distance: 13
+  - source: {fileID: 7899260805424612334, guid: d39309ace19530c4695cf115ff3ba560, type: 3}
+    distant: {fileID: 4300000, guid: 7e13a0552e8fb7b45a3493bb9d4ab3dd, type: 2}
+    distance: 13
+  - source: {fileID: 2449216918937481561, guid: d7441c075797a874a83ca9f055aed8cd, type: 3}
+    distant: {fileID: 4300000, guid: db82613955a9b37498236dd078a7c1e6, type: 2}
+    distance: 9
+  - source: {fileID: -8686229853069449426, guid: a99d44f4e0a857f468fad7f87f524e1f, type: 3}
+    distant: {fileID: 4300000, guid: 594e60107c6cd544697ae4daae6cd4da, type: 2}
+    distance: 9
+  - source: {fileID: 3359653005306806795, guid: 09fdda83e131581439d18e635450fb1e, type: 3}
+    distant: {fileID: 4300000, guid: 50a1edd0f3b787f4bb44b35314ae1a05, type: 2}
+    distance: 9
+  - source: {fileID: -1674268716328342803, guid: 6fac72efff514364094709f7a643b2a0, type: 3}
+    distant: {fileID: 4300000, guid: 890110fd864efd44b8a0ba1139599466, type: 2}
+    distance: 9
+  - source: {fileID: -6072044538983993093, guid: f7fa65e080afa874c811842f7436d4a5, type: 3}
+    distant: {fileID: 4300000, guid: 9c4e78d0e9f80dd4495cde350652d246, type: 2}
+    distance: 9
+  propDetails:
+  - source: {fileID: 6759908885854971357, guid: 643fc8502e061e7449d83fc0f34f1abb, type: 3}
+    distant: {fileID: 4300000, guid: e827362f4f77a954d87ec92294887564, type: 2}
+    distance: 7
+  - source: {fileID: -4797471103842821512, guid: de16555ab81dd73458d8cd2218d849a8, type: 3}
+    distant: {fileID: 4300000, guid: 8279cd988ed705c4aa4f354aae906d79, type: 2}
+    distance: 7
+  - source: {fileID: -7105011725036984741, guid: 22d6de01cc9cdb34199f790cfcc91de9, type: 3}
+    distant: {fileID: 4300000, guid: 13294843ba406404897e884318c824c3, type: 2}
+    distance: 7
+  - source: {fileID: 8192171247254654669, guid: 186bd0098e0ea1a4fb0333b20d1544a8, type: 3}
+    distant: {fileID: 4300000, guid: bc529cdb1a64976469a918d2118a574a, type: 2}
+    distance: 7
+  - source: {fileID: -2902238213249817773, guid: dd92f70b08e777043845b00551f46e05, type: 3}
+    distant: {fileID: 4300000, guid: 6585f83ffa696894285c55e025e71c5b, type: 2}
+    distance: 7
+  - source: {fileID: 6453322834287471833, guid: 47234443cd95e324199fb538e398dc78, type: 3}
+    distant: {fileID: 4300000, guid: 1bf12cb468b798741911997eb0e9d413, type: 2}
+    distance: 7
+  - source: {fileID: -6772450256483330064, guid: 2b2be6df3daa8694ebe0f6aaf0da3f6f, type: 3}
+    distant: {fileID: 4300000, guid: f305a1053a435f542b01f0bf5e054067, type: 2}
+    distance: 7
+  - source: {fileID: 4248027273239737629, guid: 7cd060bcea50d8548b0a265292cf1e77, type: 3}
+    distant: {fileID: 4300000, guid: 7d4f7e7e3c8933a49ac3359545b7747e, type: 2}
+    distance: 7
+  - source: {fileID: 8293418821065556222, guid: 16a5d1a2a0cb6f945a24422c12512552, type: 3}
+    distant: {fileID: 4300000, guid: 7bb9f494b60940c418759132a238b1db, type: 2}
+    distance: 7
+  - source: {fileID: -5661963553279748457, guid: fb103af1d0b52dd468db1f37e3af0680, type: 3}
+    distant: {fileID: 4300000, guid: 93428323e7dd84a4786827df1d501606, type: 2}
+    distance: 7
+  - source: {fileID: -5049204204301148039, guid: e9a17474b19a1d74d86c798a8621787a, type: 3}
+    distant: {fileID: 4300000, guid: a29e5e74450c26f47a781de0743772e1, type: 2}
+    distance: 10
+  - source: {fileID: 4300000, guid: 08ca66255709c524b9b5b06a488035f0, type: 2}
+    distant: {fileID: 4300000, guid: ac558657b4f9e4c46982142476cd0954, type: 2}
+    distance: 7
+  - source: {fileID: 4300000, guid: f1955f693d3f12240b27f0b18b4b7d18, type: 2}
+    distant: {fileID: 4300000, guid: d5f1fefd12d517842bbeac3719378e9b, type: 2}
+    distance: 7
+  - source: {fileID: 4300000, guid: 3a1352a9d8b80244793d7f0147ef6fdc, type: 2}
+    distant: {fileID: 4300000, guid: d4e12c7ce82aea24d886a0afed981fba, type: 2}
+    distance: 10
+  - source: {fileID: 5170332264363303262, guid: b61d4fa9889d47546a5633c85da12b12, type: 3}
+    distant: {fileID: 4300000, guid: 3a10f26611b7cbf488929d2a109d7753, type: 2}
+    distance: 7
+  stories:
+  - prefab: {fileID: 203009840189621237, guid: e7e6cc8ce178ac849a448c54140a5eba, type: 3}
+    resident: 0
+    rooms: 0000000005000000
+    chance: 1
+  - prefab: {fileID: 7555085687573464472, guid: dbd635bf10ff6d94a89f2b4e88990d7d, type: 3}
+    resident: 0
+    rooms: 070000000d000000000000000e00000005000000
+    chance: 0.91
+  - prefab: {fileID: 1358937189244801987, guid: 909aafbf4fe291940bcf8866d67eda3c, type: 3}
+    resident: 0
+    rooms: 0c0000000a000000090000000b00000006000000
+    chance: 1
+  - prefab: {fileID: 5456918665135816634, guid: c4437fe78af750542add3c33cb353e26, type: 3}
+    resident: 2
+    rooms: 
+    chance: 1
+  - prefab: {fileID: 6204342792935419261, guid: cd3b7db3cf226de48925932d900f2905, type: 3}
+    resident: 4
+    rooms: 
+    chance: 1
+  - prefab: {fileID: 1505599229032509002, guid: a0a44f2cdad02bd44864d5e996fbaffc, type: 3}
+    resident: 1
+    rooms: 
+    chance: 1
+  - prefab: {fileID: 8486656101825869312, guid: b509054c13280944795a60d82e30ff79, type: 3}
+    resident: 3
+    rooms: 080000000e0000000d00000007000000
+    chance: 1
+  - prefab: {fileID: 4945281645815345517, guid: 1ff2ae1c500422140b0646512df6ec72, type: 3}
+    resident: 5
+    rooms: 
+    chance: 1
+  wallStories:
+  - prefab: {fileID: 1267656624376785704, guid: d3b63fb9f11f5e145a1c4cbd96e54794, type: 3}
+    anchor: 0
+    rooms: 
+    allowHallway: 1
+    chance: 1
+    perFloor: 1
+    footprint: {x: 1.5317852, y: 0.9932322}
+  - prefab: {fileID: 7916130050910928646, guid: 2c98bc5aeaf92f643a198dd7a586f2e3, type: 3}
+    anchor: 0
+    rooms: 
+    allowHallway: 1
+    chance: 1
+    perFloor: 6
+    footprint: {x: 1.76, y: 0.8831286}
+  - prefab: {fileID: 2632134974076659968, guid: ed3de7d399902af44adb43c9d19671e3, type: 3}
+    anchor: 1
+    rooms: 
+    allowHallway: 0
+    chance: 1
+    perFloor: 1
+    footprint: {x: 0.9992391, y: 0.54}
+  - prefab: {fileID: 4135907464020247750, guid: 58ade69262ae92744bd3a8c353a7496a, type: 3}
+    anchor: 3
+    rooms: 080000000e0000000a00000000000000
+    allowHallway: 0
+    chance: 0.82
+    perFloor: 1
+    footprint: {x: 2.06, y: 1.0872536}
+  - prefab: {fileID: 550442641022004206, guid: 6fae39bccfb7a6b4d8a85429d9391e5e, type: 3}
+    anchor: 3
+    rooms: 050000000b00000000000000
+    allowHallway: 1
+    chance: 0.82
+    perFloor: 1
+    footprint: {x: 1.6449999, y: 0.99535054}
+  - prefab: {fileID: 4594717694183065309, guid: 0ba420a805430d044b4eba25b748df30, type: 3}
+    anchor: 3
+    rooms: 050000000b0000000300000009000000
+    allowHallway: 1
+    chance: 0.82
+    perFloor: 1
+    footprint: {x: 1.8, y: 0.9591262}
+  - prefab: {fileID: 749928708258805999, guid: 9387cdfb62a50de42ba5f0d664312267, type: 3}
+    anchor: 2
+    rooms: 
+    allowHallway: 1
+    chance: 1
+    perFloor: 1
+    footprint: {x: 1.325, y: 0.87898034}
+  - prefab: {fileID: 2669586987530878759, guid: 567a016d80fc0f444867ae51c1a414a9, type: 3}
+    anchor: 3
+    rooms: 05000000000000000d000000
+    allowHallway: 1
+    chance: 0.82
+    perFloor: 1
+    footprint: {x: 2.155, y: 1.0831223}
+  wallStoryFloors:
+  - {fileID: 437718206425680369, guid: 96858aeb387787c4db583da72faf3840, type: 3}
+  - {fileID: 2704437264320987252, guid: 2c4856eefb46e4d49aa9ed1c58602db1, type: 3}
+  defaultTorchColor: {r: 5.5, g: 3.94, b: 2.26, a: 1}
+  defaultIntensityScale: 1.32
+  defaultFogTint: {r: 0.63, g: 0.81, b: 1, a: 1}
+  defaultFogIntensity: 0.77
   defaultSpacingScale: 1.5
   entries:
   - type: 1
-    torchColor: {r: 0, g: 23.968628, b: 16.967562, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 4.6, g: 18, b: 14.8, a: 1}
+    intensityScale: 4.15
+    fogTint: {r: 0.32, g: 0.91, b: 1, a: 1}
+    fogIntensity: 0.72
     spacingScale: 0.8
   - type: 2
-    torchColor: {r: 23.968628, g: 0, b: 17.574957, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 17, g: 4.6, b: 6.25, a: 1}
+    intensityScale: 4.6
+    fogTint: {r: 0.98, g: 0.4, b: 0.51, a: 1}
+    fogIntensity: 0.83
     spacingScale: 1.5
   - type: 0
-    torchColor: {r: 23.968628, g: 23.968628, b: 23.968628, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 14, g: 12.5, b: 10.7, a: 1}
+    intensityScale: 3.85
+    fogTint: {r: 0.7, g: 0.81, b: 1, a: 1}
+    fogIntensity: 0.67
     spacingScale: 1.5
   - type: 3
-    torchColor: {r: 15.849056, g: 32, b: 28.241316, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 10, g: 17, b: 16, a: 1}
+    intensityScale: 4.25
+    fogTint: {r: 0.46, g: 0.88, b: 0.81, a: 1}
+    fogIntensity: 0.76
     spacingScale: 1.5
   - type: 10
-    torchColor: {r: 5.992157, g: 5.0933337, b: 1.1984315, a: 1}
-    intensityScale: 2
-    fogIntensity: 1
+    torchColor: {r: 7, g: 5.45, b: 2.55, a: 1}
+    intensityScale: 2.8
+    fogTint: {r: 1, g: 0.77, b: 0.48, a: 1}
+    fogIntensity: 0.83
     spacingScale: 1.5
   - type: 4
-    torchColor: {r: 0, g: 0.08569849, b: 23.968628, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 8.2, g: 12.6, b: 17, a: 1}
+    intensityScale: 4.75
+    fogTint: {r: 0.46, g: 0.73, b: 1, a: 1}
+    fogIntensity: 0.74
     spacingScale: 1.5
   - type: 5
-    torchColor: {r: 23.968628, g: 9.537256, b: 0, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 17, g: 7.7, b: 3.35, a: 1}
+    intensityScale: 4.25
+    fogTint: {r: 1, g: 0.5, b: 0.31, a: 1}
+    fogIntensity: 0.83
     spacingScale: 1.5
   - type: 11
-    torchColor: {r: 23.968628, g: 14.908919, b: 10.10248, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 11.4, g: 12.9, b: 14, a: 1}
+    intensityScale: 4.05
+    fogTint: {r: 0.68, g: 0.79, b: 1, a: 1}
+    fogIntensity: 0.65
     spacingScale: 1.5
   - type: 6
-    torchColor: {r: 22.749731, g: 14.888567, b: 9.171358, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 17, g: 11, b: 6.3, a: 1}
+    intensityScale: 4.6
+    fogTint: {r: 1, g: 0.73, b: 0.54, a: 1}
+    fogIntensity: 0.72
     spacingScale: 1.5
   - type: 12
-    torchColor: {r: 23.968628, g: 15.579609, b: 9.587452, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 14, g: 10, b: 6.1, a: 1}
+    intensityScale: 3.8
+    fogTint: {r: 0.91, g: 0.8, b: 0.63, a: 1}
+    fogIntensity: 0.62
     spacingScale: 1.5
   - type: 7
-    torchColor: {r: 15.0369215, g: 16.098732, b: 23.968626, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 10, g: 12, b: 16, a: 1}
+    intensityScale: 3.75
+    fogTint: {r: 0.64, g: 0.73, b: 1, a: 1}
+    fogIntensity: 0.79
     spacingScale: 0.1
   - type: 13
-    torchColor: {r: 9.270884, g: 7.80111, b: 23.968624, a: 1}
-    intensityScale: 5
-    fogIntensity: 1
+    torchColor: {r: 8.5, g: 8.7, b: 15, a: 1}
+    intensityScale: 4
+    fogTint: {r: 0.73, g: 0.62, b: 1, a: 1}
+    fogIntensity: 0.81
     spacingScale: 1.5
   - type: 8
-    torchColor: {r: 11.984314, g: 0.5169704, b: 10.030949, a: 1}
-    intensityScale: 3
-    fogIntensity: 1
+    torchColor: {r: 12, g: 4.3, b: 8.6, a: 1}
+    intensityScale: 3.85
+    fogTint: {r: 0.87, g: 0.46, b: 0.75, a: 1}
+    fogIntensity: 0.86
     spacingScale: 1.5
   - type: 14
-    torchColor: {r: 8, g: 0, b: 0, a: 1}
-    intensityScale: 10
-    fogIntensity: 2
+    torchColor: {r: 10, g: 2.15, b: 1.6, a: 1}
+    intensityScale: 6.4
+    fogTint: {r: 1, g: 0.31, b: 0.22, a: 1}
+    fogIntensity: 0.94
     spacingScale: 1.5
   roomWalls:
   - type: 5
@@ -504,33 +746,70 @@ MonoBehaviour:
     - {fileID: 1653914997044485433, guid: 04037e0f2add6274fa63b35cc5bb8089, type: 3}
   roomProps:
   - type: 8
-    props: {fileID: 11400000, guid: a4ad4a9c6cd6db84b8bccf1e4edf45e3, type: 2}
+    props: {fileID: 11400000, guid: b4014d843438aa64d95d340fbc885fdf, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: 0dcff696b62a6ac42bd6c9c415c3f002, type: 2}
+      weight: 1
   - type: 5
-    props: {fileID: 11400000, guid: 4f3a1a894028cfc4083cc3e4a602ecd7, type: 2}
+    props: {fileID: 11400000, guid: 40b30bb3392d9dc43afe60e5bde07efe, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: 3977052ba39682a4ab781d1822922d90, type: 2}
+      weight: 4
+    - props: {fileID: 11400000, guid: 871f78f7010447e4380f4ccc94f71b1d, type: 2}
+      weight: 0.6
+    - props: {fileID: 11400000, guid: d487ecf847f0e8c4582efe8ec0d82339, type: 2}
+      weight: 0.7
   - type: 3
-    props: {fileID: 11400000, guid: a595edc14d0a4fa4bbb610c818d3bcb3, type: 2}
+    props: {fileID: 11400000, guid: 37858e4498b59f84ba3e17968eb5795b, type: 2}
+    variants: []
   - type: 7
-    props: {fileID: 11400000, guid: b2a19866151385f4f8fa1d2324392b84, type: 2}
+    props: {fileID: 11400000, guid: 2eb3d59c6748ee243b4bdef8630baa55, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: bea3a56c0a72ba34487e83e1aee6b3f3, type: 2}
+      weight: 1
   - type: 1
-    props: {fileID: 11400000, guid: cc228de8e7c1729488d96aa5c2a7afd8, type: 2}
+    props: {fileID: 11400000, guid: 3bfa250c82177024f8f238be5bb562c6, type: 2}
+    variants: []
   - type: 2
-    props: {fileID: 11400000, guid: 8c7641af40681f7448893a0e64e0ecc4, type: 2}
+    props: {fileID: 11400000, guid: 135ebf2dabe06a9428fa87c165066a87, type: 2}
+    variants: []
   - type: 4
-    props: {fileID: 11400000, guid: 4f3a1a894028cfc4083cc3e4a602ecd7, type: 2}
+    props: {fileID: 11400000, guid: a03d9d91200f4fc49a26c4742e8cac57, type: 2}
+    variants: []
   - type: 6
-    props: {fileID: 11400000, guid: cf28ee18b52e8464f807847dcf5c8068, type: 2}
+    props: {fileID: 11400000, guid: a200700d07711914caad1a963683826d, type: 2}
+    variants: []
   - type: 11
-    props: {fileID: 11400000, guid: f354cd966c32116459dc8bcfa167748d, type: 2}
+    props: {fileID: 11400000, guid: dcee2caacced01040a9d0edd7802b357, type: 2}
+    variants: []
   - type: 10
-    props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
+    props: {fileID: 11400000, guid: 486513b543229024fbb30960684a160b, type: 2}
+    variants: []
   - type: 12
-    props: {fileID: 11400000, guid: 7baf508e4b5de554994d915a5fdd26e8, type: 2}
+    props: {fileID: 11400000, guid: 701ef05c106425c45b4f671f088c0d29, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: ff96c7583288dc249a73fdb053dabebf, type: 2}
+      weight: 0.42
   - type: 13
-    props: {fileID: 11400000, guid: d6d4124d8db5f6c4eaea29db794409b8, type: 2}
+    props: {fileID: 11400000, guid: f7767846788bc2b44994a4d6ca531e8a, type: 2}
+    variants: []
   - type: 14
-    props: {fileID: 11400000, guid: 068433a7c4626834bafc83d9c5ff0414, type: 2}
+    props: {fileID: 11400000, guid: a346e4098f501f84b830e8e1b2c922c4, type: 2}
+    variants: []
   - type: 0
-    props: {fileID: 11400000, guid: cc228de8e7c1729488d96aa5c2a7afd8, type: 2}
+    props: {fileID: 11400000, guid: 8c1733b296199ce48b4384f2736989c2, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: 92333dc820f0afb4294105ec6b53e033, type: 2}
+      weight: 1
+    - props: {fileID: 11400000, guid: ff96c7583288dc249a73fdb053dabebf, type: 2}
+      weight: 1
+    - props: {fileID: 11400000, guid: 2dace857c9d298843a6103adbd6afa97, type: 2}
+      weight: 0.65
+    - props: {fileID: 11400000, guid: d487ecf847f0e8c4582efe8ec0d82339, type: 2}
+      weight: 0.7
+  - type: 9
+    props: {fileID: 11400000, guid: 3cc2f8fb66509fa48a60fa1b9c8d2527, type: 2}
+    variants: []
   roomAudio:
   - type: 8
     profile: {fileID: 11400000, guid: 295e111bee7d2c649ae20a75ab435942, type: 2}
@@ -591,7 +870,7 @@ MonoBehaviour:
   hallwayCeilingPrefabs:
   - {fileID: 919132149155446097, guid: 683c5e18ac200ad4485a7c6adc038a25, type: 3}
   hallwayLintelPrefabs: []
-  hallwayProps: {fileID: 11400000, guid: f091b7636f761184fb6292fa86c06da5, type: 2}
+  hallwayProps: {fileID: 11400000, guid: 823c11aa5f5d0794388a922a4b103ca8, type: 2}
   hallwayAudio: {fileID: 11400000, guid: d21f3280a60cf7c438731d4bbb240f82, type: 2}
   alcoveStyles:
   - kind: 0
@@ -602,10 +881,14 @@ MonoBehaviour:
     variants: []
   - kind: 2
     props: {fileID: 11400000, guid: 42ac13bdd1d3f1344b827927fc2d2e8c, type: 2}
-    variants: []
+    variants:
+    - props: {fileID: 11400000, guid: 922603a0cdfef7049a4bcd5f146c42c4, type: 2}
+      weight: 0.35
   - kind: 3
-    props: {fileID: 11400000, guid: 284721b688d17184db5d71c760919eee, type: 2}
-    variants: []
+    props: {fileID: 11400000, guid: b8a6d7778aaad8e43a82687c060cc5ae, type: 2}
+    variants:
+    - props: {fileID: 11400000, guid: 77c0565b8b65b064ca4245ee82b09b4a, type: 2}
+      weight: 1
   alcoveAudio:
   - kind: 0
     profile: {fileID: 11400000, guid: 1b48ac8b16441994a8ec128a45edafa0, type: 2}
@@ -686,8 +969,14 @@ MonoBehaviour:
   prisonCeilingPrefabs:
   - {fileID: 919132149155446097, guid: 683c5e18ac200ad4485a7c6adc038a25, type: 3}
   prisonProps:
-  - props: {fileID: 11400000, guid: e61c4e446a16c82428a34c9cf4edf536, type: 2}
-    weight: 1
+  - props: {fileID: 11400000, guid: 8982c5f339d993f46bb9deba1d25f5ff, type: 2}
+    weight: 3
+  - props: {fileID: 11400000, guid: 7d9cd4c9d09044448aa8d2bcf8f0bbe4, type: 2}
+    weight: 2
+  - props: {fileID: 11400000, guid: e87939aac6be7e647aebe06664b4abc1, type: 2}
+    weight: 0.6
+  - props: {fileID: 11400000, guid: b8e80fe2d65bf9a499c4cf844d9f9d0d, type: 2}
+    weight: 2.25
   prisonAudio: {fileID: 11400000, guid: f836fb44a2bf476439f792ebb4ede3ec, type: 2}
   chamberWalls:
   - prefab: {fileID: 5843945103381957244, guid: e1b95c79d79cba548b7ade94b37893e6, type: 3}
@@ -717,13 +1006,21 @@ MonoBehaviour:
   chamberFloorPrefabs:
   - {fileID: 8674753709914803891, guid: 1974bac4c60105e4aa9cc9cdd3ec3a85, type: 3}
   chamberCeilingPrefabs: []
-  chamberProps: []
+  chamberProps:
+  - props: {fileID: 11400000, guid: 1149876cfa9f7bd44a738df8bd16e57c, type: 2}
+    weight: 1
+  - props: {fileID: 11400000, guid: 79b2f63ad68b0fc4ca74e5fc40fb1b53, type: 2}
+    weight: 1
+  - props: {fileID: 11400000, guid: 1c4a32b40f7468e42b77e2c8783139e8, type: 2}
+    weight: 1.3
+  - props: {fileID: 11400000, guid: 922603a0cdfef7049a4bcd5f146c42c4, type: 2}
+    weight: 0.7
   chamberAudio: {fileID: 11400000, guid: f836fb44a2bf476439f792ebb4ede3ec, type: 2}
-  chamberTorchColor: {r: 0, g: 0.9150943, b: 0.0994668, a: 1}
-  chamberFogIntensity: 2
+  chamberTorchColor: {r: 0.39, g: 0.66, b: 0.5, a: 1}
+  chamberFogIntensity: 0.66
   chamberIntensityScale: 0.7
-  crawlwayTorchColor: {r: 0.1738163, g: 0.5849056, b: 0.28602985, a: 1}
-  crawlwayFogIntensity: 2
+  crawlwayTorchColor: {r: 0.43, g: 0.6, b: 0.55, a: 1}
+  crawlwayFogIntensity: 0.59
   crawlwayAudio: {fileID: 11400000, guid: 75bc58616792da0489704b9fef7c8d85, type: 2}
   pitWalls:
   - prefab: {fileID: 6816111268289552834, guid: a507041bcc2604848b97158ebe1c3bea, type: 3}

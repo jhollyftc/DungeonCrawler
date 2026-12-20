@@ -60,6 +60,8 @@ namespace DungeonGen
         /// <summary>Where the NPC last saw/heard something worth checking.</summary>
         public Vector3 LastKnownPosition { get; private set; }
         public bool HasLastKnown { get; private set; }
+        // A fading memory is not a new reason to repeat a completed search.
+        public uint ClueVersion { get; private set; }
         /// <summary>0 oblivious → 1 fully alert.</summary>
         public float Awareness01 { get; private set; }
 
@@ -85,6 +87,7 @@ namespace DungeonGen
 
         /// <summary>True while a target is in direct view THIS tick — the raw sight result.</summary>
         public bool SeesTarget => CurrentTarget != null;
+        internal Transform VisibleTargetEye => SeesTarget ? playerEye : null;
         /// <summary>Seconds since this NPC last heard something (for the debug overlay).</summary>
         public float SinceHeard => Time.time - lastHeardTime;
 
@@ -137,6 +140,7 @@ namespace DungeonGen
             {
                 CurrentTarget = player;
                 LastKnownPosition = player.position;
+                ClueVersion++;
                 HasLastKnown = true;
                 Awareness01 = Mathf.Min(1f, Awareness01 + sightGainPerSecond * dt);
                 if (!wasVisible) OnSpotted?.Invoke(player);
@@ -144,7 +148,8 @@ namespace DungeonGen
             else
             {
                 // Lost sight: remember where they were, then decay.
-                if (CurrentTarget != null) LastKnownPosition = CurrentTarget.position;
+                // Keep the last visible sample. Reading the hidden transform leaks
+                // the player's next move around a corner.
                 CurrentTarget = null;
                 Awareness01 = Mathf.Max(0f, Awareness01 - decayPerSecond * dt);
                 if (Awareness01 <= 0f) HasLastKnown = false;
@@ -163,7 +168,11 @@ namespace DungeonGen
             float audibleRange = maxHearRadius * e.loudness;
             if ((e.position - transform.position).sqrMagnitude > audibleRange * audibleRange) return;
 
-            LastKnownPosition = e.alertTarget;
+            if (!SeesTarget)
+            {
+                LastKnownPosition = e.alertTarget;
+                ClueVersion++;
+            }
             HasLastKnown = true;
             Awareness01 = Mathf.Min(1f, Awareness01 + hearGain * e.loudness);
             lastHeardTime = Time.time;
@@ -199,6 +208,7 @@ namespace DungeonGen
         /// <summary>External alert (a squadmate's shout, a scripted trigger). Jumps awareness and points the NPC at a threat.</summary>
         public void ForceAlert(Vector3 threatPosition, float awareness)
         {
+            ClueVersion++;
             LastKnownPosition = threatPosition;
             HasLastKnown = true;
             Awareness01 = Mathf.Clamp01(Mathf.Max(Awareness01, awareness));

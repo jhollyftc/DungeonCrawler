@@ -71,6 +71,17 @@ namespace DungeonGen
         NpcLocomotion body;
         float traveled;
         float airTime;
+        int lastGaitFrame = -10;
+
+        // The procedural goblin gait knows when a foot actually lands. Keep
+        // distance cadence for other NPCs and when the gait is culled.
+        internal void GaitFrame(bool landed)
+        {
+            lastGaitFrame = Time.frameCount;
+            traveled = 0f;
+            if (landed && isActiveAndEnabled && body.enabled && body.CurrentSpeed >= movementDeadzone &&
+                airTime < groundedGrace) PlayStep(body.CurrentSpeed);
+        }
         int lastClipIndex = -1;
 
         void Awake()
@@ -134,6 +145,7 @@ namespace DungeonGen
                 return;
             }
 
+            if (lastGaitFrame >= Time.frameCount - 1) return;
             traveled += speed * Time.deltaTime;
             if (traveled < stepDistance) return;
 

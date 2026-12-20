@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: pitAudio
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.AudioProfile
   ambientBaseLayer: {fileID: 8300000, guid: 67a83247ccda9cb4d9c58d39379f4cee, type: 3}
-  ambientRoomLayer: {fileID: 0}
+  ambientRoomLayer: {fileID: 8300000, guid: 65bc7c15684debc458f3bd8ed435a8f1, type: 3}
   oneShotPool:
   - {fileID: 8300000, guid: a22c726c0d7b5204eac7481485e5c6c7, type: 3}
   - {fileID: 8300000, guid: 5ef8160f8c345b64896480983a54ceb5, type: 3}

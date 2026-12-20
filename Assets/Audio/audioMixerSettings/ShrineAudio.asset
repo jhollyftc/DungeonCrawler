@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ShrineAudio
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.AudioProfile
   ambientBaseLayer: {fileID: 8300000, guid: 4783e211394c29941b0a704c2e28dd7a, type: 3}
-  ambientRoomLayer: {fileID: 0}
+  ambientRoomLayer: {fileID: 8300000, guid: bbf15e6382d606244bd538f59874332a, type: 3}
   oneShotPool:
   - {fileID: 8300000, guid: a6fa60769fab64443bf94db93fa98484, type: 3}
   - {fileID: 8300000, guid: 5ae6696e4aa1cfc469e114ad6b61662d, type: 3}

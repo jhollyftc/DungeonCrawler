@@ -60,15 +60,25 @@ namespace DungeonGen
         [Range(0f, 1f)] public float falloffStart = 0.6f;
 
         NpcPerception senses;
+        NpcBrain brain;
         Health health;
         Transform playerEye;
+        bool goblin;
+        bool skeleton;
+        NpcFace face;
+        float flinch;
         float weight;
+        internal float GestureBlend { get; set; }
         Vector3 lastLookDir;   // held while the weight fades out, so losing the target EASES the head back instead of snapping it
 
         void Awake()
         {
             senses = GetComponent<NpcPerception>();
+            brain = GetComponent<NpcBrain>();
             health = GetComponent<Health>();
+            goblin = TryGetComponent<GoblinBodyLanguage>(out _);
+            skeleton = TryGetComponent<SkeletonEyes>(out _);
+            if (goblin || skeleton) face = GetComponent<NpcFace>();
 
             if (headBone == null)
             {
@@ -98,7 +108,10 @@ namespace DungeonGen
         {
             if (health != null && health.IsDead) { weight = 0f; return; }
 
-            EnsurePlayer();
+            if (!onlyWhatItKnows || !senses) EnsurePlayer();
+            bool watching = goblin && senses && senses.VisibleTargetEye;
+            if (goblin || skeleton)
+                flinch = Mathf.MoveTowards(flinch, face && face.ReactingToHit ? 1 : 0, Time.deltaTime * 9);
 
             float target = 0f;
             Vector3 lookDir = Vector3.zero;
@@ -106,6 +119,9 @@ namespace DungeonGen
             if (TryPickLookPoint(out Vector3 lookPoint))
             {
                 Vector3 to = lookPoint - headBone.position;
+                if (skeleton) to -= headBone.up * .122f;
+                // Lift the goblin's chin a few degrees to clear the lowered brow.
+                if (watching) to += transform.up * (.065f * to.magnitude);
                 float dist = to.magnitude;
 
                 bool wants = dist < trackRadius;
@@ -132,7 +148,9 @@ namespace DungeonGen
                     // the head could track all the way around behind, but only from
                     // one direction, which is exactly the asymmetric symptom this
                     // produced.
-                    Vector3 localLook = Body.InverseTransformDirection(lookDir);
+                    // The goblin prefab uses the animated head as Body. Measure
+                    // its limits against the root so a windup can't break eye contact.
+                    Vector3 localLook = (goblin ? transform : Body).InverseTransformDirection(lookDir);
                     float yaw = Mathf.Atan2(localLook.x, localLook.z) * Mathf.Rad2Deg;
                     float pitch = Mathf.Atan2(localLook.y, new Vector2(localLook.x, localLook.z).magnitude) * Mathf.Rad2Deg;
 
@@ -146,17 +164,24 @@ namespace DungeonGen
                 }
             }
 
-            if (target > 0f) lastLookDir = lookDir;   // only update while actively tracking
+            if (target > 0f)
+            {
+                if ((goblin || skeleton) && weight > .001f)
+                    lastLookDir = Vector3.Slerp(lastLookDir, lookDir, 1 - Mathf.Exp(-24 * Time.deltaTime));
+                else lastLookDir = lookDir;
+            }
 
-            weight = Mathf.MoveTowards(weight, target, blendSpeed * Time.deltaTime);
+            weight = Mathf.MoveTowards(weight, target, (watching ? Mathf.Max(6, blendSpeed) : blendSpeed) * Time.deltaTime);
             if (weight < 0.001f || lastLookDir == Vector3.zero) return;
 
-            // World-space delta from "where the body faces" to "where the player
-            // is" (or was, while fading out), applied on top of the animated pose.
-            // No assumptions about the head bone's local axes — works on any rig.
-            // Same Body reference as the clamp above — never mix the two.
-            Quaternion delta = Quaternion.FromToRotation(Body.forward, lastLookDir);
-            headBone.rotation = Quaternion.Slerp(Quaternion.identity, delta, weight) * headBone.rotation;
+            // Goblin and skeleton head +Z follows the face. Correct from the animated pose
+            // to compensate for torso twists. Other rigs use their configured reference.
+            Vector3 forward = goblin || skeleton ? headBone.forward : Body.forward;
+            Quaternion delta = Quaternion.FromToRotation(forward, lastLookDir);
+            if (goblin) delta = Quaternion.RotateTowards(Quaternion.identity, delta, 79f);
+            if (skeleton) delta = Quaternion.RotateTowards(Quaternion.identity, delta, 50f);
+            headBone.rotation = Quaternion.Slerp(Quaternion.identity, delta,
+                weight * (1-GestureBlend) * (1-flinch)) * headBone.rotation;
         }
 
         /// <summary>
@@ -184,12 +209,14 @@ namespace DungeonGen
                 return true;
             }
 
-            if (senses.SeesTarget && playerEye != null)
+            if (senses.VisibleTargetEye)
             {
-                point = playerEye.position;
+                point = senses.VisibleTargetEye.position;
                 return true;
             }
 
+            // Let the head follow the body's sweep instead of staring back at a stale clue.
+            if (brain != null && brain.IsSearching) return false;
             if (senses.HasLastKnown && senses.Awareness01 >= senses.investigateThreshold)
             {
                 point = senses.LastKnownPosition + Vector3.up * suspicionLookHeight;

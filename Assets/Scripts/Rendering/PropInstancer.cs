@@ -31,6 +31,7 @@ namespace DungeonGen
         public Vector3 position;      // world meters
         public Quaternion rotation;   // world (BEFORE the prefab's own root rotation is composed)
         public System.Action<GameObject> configure; // optional; receives the functional GameObject
+        public CrawlwayPortals.Tile crawlway;
     }
 
     /// <summary>
@@ -79,7 +80,7 @@ namespace DungeonGen
                     // while the functional GameObject (which applies rootRot
                     // once, below) sat correct.
                     Matrix4x4 m = Matrix4x4.TRS(pl.position, pl.rotation, Vector3.one);
-                    instancer.AddInstance(prefab, m, castShadows, replaceMat, withMat);
+                    instancer.AddInstance(prefab, m, castShadows, replaceMat, withMat, pl.crawlway);
                 }
 
                 // --- Function: a GameObject, when the tier needs one ---

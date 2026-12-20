@@ -23,6 +23,30 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public class NpcCombatAudio : MonoBehaviour
     {
+        // Space out optional calls across the group. Pain, death, and swing
+        // effects don't compete for this slot.
+        static float nextCall;
+        static float nextReaction;
+        static AudioClip lastCall;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCalls()
+        {
+            nextCall = 0;
+            nextReaction = 0;
+            lastCall = null;
+        }
+
+        internal bool ReserveCall(AudioClip clip)
+        {
+            if (!clip || Time.time < nextCall || Time.time < nextReaction ||
+                AudioCull.TooFar(transform, Mathf.Min(10f, cullDistance))
+                || AudioOcclusion.Sample(transform.position + Vector3.up) > 0f) return false;
+            if (clip == lastCall && Time.time < nextCall + 1f) return false;
+            nextCall = Time.time + Mathf.Clamp(clip.length + .45f, 1.35f, 3.2f);
+            lastCall = clip;
+            return true;
+        }
         [Header("Source (auto-added 3D if empty)")]
         [Tooltip("One-shot source. Left empty, a 3D source (linear rolloff, 25m) is added at Awake.")]
         [SerializeField] private AudioSource source;
@@ -124,22 +148,23 @@ namespace DungeonGen
             if (Random.value > attackChance) return;
             nextAttackTime = Time.time + attackInterval;
 
-            PlayOneShot(attackClips, ref lastAttackIndex, attackVolume);
+            PlayOneShot(attackClips, ref lastAttackIndex, attackVolume, true);
         }
 
         void HandleDamaged(DamageInfo info)
         {
-            if (health.IsDead) return;                          // the killing blow gets the death cry, not a grunt
+            if (info.amount <= 0 || health.Current <= 0) return;
             if (Time.time < nextHurtTime) return;
             if (Random.value > hurtChance) return;              // not every hit grunts — the impact SFX still plays
             nextHurtTime = Time.time + hurtInterval;
 
             float force = Mathf.Clamp01(info.impulse / Mathf.Max(0.01f, hurtFullImpulse));
-            PlayOneShot(hurtClips, ref lastHurtIndex, Mathf.Lerp(hurtMinimumVolume, 1f, force));
+            PlayOneShot(hurtClips, ref lastHurtIndex, Mathf.Lerp(hurtMinimumVolume, 1f, force), reaction: true);
         }
 
         void HandleDied(DamageInfo info)
         {
+            if (source) source.Stop();
             PlayOneShot(deathClips, ref lastDeathIndex, deathVolume);
             if (bodyFallClips != null && bodyFallClips.Length > 0)
                 StartCoroutine(BodyFall());
@@ -151,7 +176,7 @@ namespace DungeonGen
             PlayOneShot(bodyFallClips, ref lastFallIndex, deathVolume);
         }
 
-        void PlayOneShot(AudioClip[] clips, ref int lastIndex, float volume)
+        void PlayOneShot(AudioClip[] clips, ref int lastIndex, float volume, bool call = false, bool reaction = false)
         {
             if (source == null || clips == null || clips.Length == 0) return;
 
@@ -172,8 +197,15 @@ namespace DungeonGen
                 do { i = Random.Range(0, clips.Length); }
                 while (i == lastIndex);
             }
-            lastIndex = i;
             if (clips[i] == null) return;
+            if (call && (source.isPlaying || !ReserveCall(clips[i]))) return;
+            if (reaction && !AudioCull.TooFar(transform, 10f))
+            {
+                // Keep hit feedback immediate, even when several victims react together.
+                if (Time.time < nextCall || Time.time < nextReaction) volume *= .55f;
+                nextReaction = Time.time + Mathf.Min(.65f, clips[i].length);
+            }
+            lastIndex = i;
 
             source.pitch = Random.Range(pitchRange.x, pitchRange.y);
             AudioOcclusion.PlayOneShot(source, clips[i], volume);

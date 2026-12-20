@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1026172292163122310
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5027130911159859305}
+  m_Layer: 0
+  m_Name: Eye.R
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5027130911159859305
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1026172292163122310}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.06715794, y: 0.14631696, z: 0.25661874}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3478672187845170333}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1543278870322341060
 GameObject:
   m_ObjectHideFlags: 0
@@ -156,6 +187,37 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!1 &2676384853946957781
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1194505859153089576}
+  m_Layer: 0
+  m_Name: Eye.L
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1194505859153089576
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2676384853946957781}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.073916085, y: 0.14631698, z: 0.25661874}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3478672187845170333}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4402782848713393914
 GameObject:
   m_ObjectHideFlags: 0
@@ -201,7 +263,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.56
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -561,31 +623,31 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.035
+      value: 0.11
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.084
+      value: 0.08
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.023
+      value: 0.04
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7418561
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.00000008940694
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.6705591
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.00000008195636
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -593,7 +655,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 84.22
+      value: 90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: c063d674cc1fb1340981cc7aca4b6800, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -1189,6 +1251,10 @@ PrefabInstance:
       value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: f8be23f487335104f9e2fb2b420b2af2, type: 2}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
@@ -1197,9 +1263,37 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3419417521462404643}
     - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0.43398106
+      objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: 0.10807878
+      objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_AABB.m_Extent.y
+      value: 1.0260189
+      objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.5080787
+      objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: m_Bones.Array.size
+      value: 82
+      objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: 'm_Bones.Array.data[80]'
+      value: 
+      objectReference: {fileID: 1194505859153089576}
+    - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      propertyPath: 'm_Bones.Array.data[81]'
+      value: 
+      objectReference: {fileID: 5027130911159859305}
     - target: {fileID: 8991663845242928450, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -1224,6 +1318,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7510706403842948610}
+    - targetCorrespondingSourceObject: {fileID: 7208261743932278219, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1194505859153089576}
+    - targetCorrespondingSourceObject: {fileID: 7208261743932278219, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5027130911159859305}
     - targetCorrespondingSourceObject: {fileID: 2412161367050800168, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2466251858968164653}
@@ -1231,6 +1331,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6330948337976724433}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6643924192857281179}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7057171075718798065}
@@ -1291,6 +1394,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3287447778970640241}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9090533870695688101}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1824819754493501744}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2028649459755110650}
     - targetCorrespondingSourceObject: {fileID: -8699787447509501512, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
       insertIndex: -1
       addedObject: {fileID: 58973243294828293}
@@ -2422,6 +2534,33 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &6643924192857281179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6381376234669534215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47f593e982d149ecbc632f92cf4a790a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.GoblinBodyLanguage
+  fullBody: 1
+  expressiveCombat: 1
+  expressiveReactions: 1
+  disposition: 0
+  feintChance: 0.18
+  dodgeChance: 0.42
+  expressiveMovement: 1
+  patrolSpeed: 1.16
+  stalkSpeed: 0.78
+  shuffleSpeed: 1.45
+  retreatSpeed: 1.8
+  intensity: 1
+  stalkingLean: 11
+  listeningTilt: 14
+  guardStrength: 1
 --- !u!143 &7057171075718798065
 CharacterController:
   m_ObjectHideFlags: 0
@@ -2485,12 +2624,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 106d2579bcc27b04cb5aea82eb5de256, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcBrain
+  temperament: 1
+  allyAlertRadius: 8
+  woundedThreshold: 0.35
+  localRoamRadius: 3
   idleTime: {x: 3, y: 5}
   walkTimeout: 10
   lookAroundTime: 3
   investigateRadius: 2
-  engageDistance: 2.1
-  tooCloseDistance: 1.5
+  investigationTimeout: 9
+  reactionTime: {x: 0.16, y: 0.38}
+  searchAngle: 72
+  engageDistance: 1.75
+  tooCloseDistance: 1.1
+  persistentBackstep: 0
   retreatStepDistance: 1
   approachHysteresis: 1.25
   repathThreshold: 0.5
@@ -2603,7 +2750,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6752e39f81a138e419361e3853e8d8b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcHitReactions
-  staggerDuration: 4
+  droppedGear:
+    surfaces: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+    blades:
+    - {fileID: 8300000, guid: 71829326b409d1347bbd900661292bea, type: 3}
+    - {fileID: 8300000, guid: 5e827454d9d79d74eae5b6bf16f281db, type: 3}
+    - {fileID: 8300000, guid: 4cc0f6f97cc4f56409b1098e7073bc4e, type: 3}
+    heavy:
+    - {fileID: 8300000, guid: d80d7f90ca4ca8d45a90944b2d126fe6, type: 3}
+    - {fileID: 8300000, guid: 7a67b8848ba87b6408c9bc166543164e, type: 3}
+    - {fileID: 8300000, guid: 7c481a5928e10ce4c81d75dfa45ac515, type: 3}
+    shields:
+    - {fileID: 8300000, guid: ee007971f63f7ec4eba2a35e5653b7bc, type: 3}
+    - {fileID: 8300000, guid: e8a584d7fba6f6f44a9a12470d187216, type: 3}
+    - {fileID: 8300000, guid: 0e85dc5785a6a1849a2fd7d467b150d0, type: 3}
+  staggerDuration: 0.24
   staggerSpeedMultiplier: 0.76
   staggerPerImpulse: 0.08
   poiseBreakStagger: 1.1
@@ -2632,8 +2793,8 @@ MonoBehaviour:
   mixerGroup: {fileID: -5445025898975355743, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   cullDistance: 20
   hurtClips:
-  - {fileID: 8300000, guid: 995ab1d82f1e2fe4fb17ccc4b99a47eb, type: 3}
-  - {fileID: 8300000, guid: 9ec6570dc46868d429dbea2e550fc2e7, type: 3}
+  - {fileID: 8300000, guid: 050b752e6693e71449305eeaf4b7ce11, type: 3}
+  - {fileID: 8300000, guid: 1a4ebd93f82f36e43ac1203cd5a50875, type: 3}
   - {fileID: 8300000, guid: 9ecb3b7b7aef6a84b8634ea59b7d7671, type: 3}
   - {fileID: 8300000, guid: 7d16c974f07758245b9160be4dd73359, type: 3}
   hurtFullImpulse: 6
@@ -2647,11 +2808,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 3907560c238c46846a6c74b83f3de73d, type: 3}
   - {fileID: 8300000, guid: e309b11208606844b9c92cd45cb21412, type: 3}
   attackVolume: 1
-  attackChance: 0.75
-  attackInterval: 1.2
+  attackChance: 0.55
+  attackInterval: 3.6
   deathClips:
-  - {fileID: 8300000, guid: 995ab1d82f1e2fe4fb17ccc4b99a47eb, type: 3}
-  - {fileID: 8300000, guid: 9ec6570dc46868d429dbea2e550fc2e7, type: 3}
+  - {fileID: 8300000, guid: 243d0c175d1731341969a115165658cf, type: 3}
+  - {fileID: 8300000, guid: 1a4ebd93f82f36e43ac1203cd5a50875, type: 3}
   - {fileID: 8300000, guid: edcbcf989f0e01246bdc904f2fad94d6, type: 3}
   - {fileID: 8300000, guid: 9ecb3b7b7aef6a84b8634ea59b7d7671, type: 3}
   - {fileID: 8300000, guid: 7d16c974f07758245b9160be4dd73359, type: 3}
@@ -2980,7 +3141,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 3c61da52cc7fb294a99170275e873920, type: 3}
   - {fileID: 8300000, guid: 501273cd3d8232f418564914d71be9d3, type: 3}
   - {fileID: 8300000, guid: 4880c7e2b5598724c9fa3057fdf22bcc, type: 3}
-  volume: 0.7
+  volume: 0.46
   pitchRange: {x: 0.9, y: 1.1}
   whooshFromAnimationEvent: 1
   whooshDelay: 0.25
@@ -3025,6 +3186,83 @@ MonoBehaviour:
   cullDistance: 12
   speedVolumeInfluence: 0.5
   fullVolumeSpeed: 3
+--- !u!114 &9090533870695688101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6381376234669534215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab75342bd00bab94d917ddaa0471fd54, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.GoblinFace
+  intensity: 1
+  skin: {fileID: 2920184760547978260}
+--- !u!114 &1824819754493501744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6381376234669534215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff029377e777e4e4c89c3f68f67a289b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.CreatureAudio
+  voiceBus: {fileID: -5445025898975355743, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  combatBus: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  stepBus: {fileID: -2029272390745678996, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  idle:
+  - {fileID: 8300000, guid: a2b8b5936fb77aa41a50d437bffbb799, type: 3}
+  - {fileID: 8300000, guid: c00737e4b8957e949a3399992d97d518, type: 3}
+  - {fileID: 8300000, guid: 5b284217f9f78d643aa45159dfc75591, type: 3}
+  alert:
+  - {fileID: 8300000, guid: 3a26a61520da04244ac41ceb30ed4fc1, type: 3}
+  - {fileID: 8300000, guid: 4e28106af3d14c04793954754faa22cf, type: 3}
+  - {fileID: 8300000, guid: 3e2fe9aaeb98527489f554d6f843e751, type: 3}
+  taunt:
+  - {fileID: 8300000, guid: cdae5787e97b405fae365989163d7b16, type: 3}
+  - {fileID: 8300000, guid: 4d287c7e10544493bb401e1f039422df, type: 3}
+  attack: []
+  hurt: []
+  stagger:
+  - {fileID: 8300000, guid: f3734baaa61ef824d85ed028864f829c, type: 3}
+  - {fileID: 8300000, guid: 737065f0552845544af1081515f451c8, type: 3}
+  - {fileID: 8300000, guid: 97018dbbeff56354ca61c93360c7fdac, type: 3}
+  death: []
+  steps: []
+  hook: []
+  slam: []
+  stomp: []
+  fall: []
+  voiceLevel: 0.87
+  stepLevel: 0.31
+  contactLevel: 0.8
+  lunge: []
+  lash: []
+  swing: []
+  surfaces: {fileID: 0}
+--- !u!114 &2028649459755110650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6381376234669534215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c112f268a2b51ec4184c301f5a5c7c70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.CreatureEyes
+  left: {fileID: 1194505859153089576}
+  right: {fileID: 5027130911159859305}
+  skin: {fileID: 2920184760547978260}
+  yawLimit: 21
+  pitchLimit: 15
+  speed: 340
 --- !u!1 &6577283558178491389 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -8139853090755257685, guid: 43f74f2bcebc3fe4da5eba8da3312bb4, type: 3}
@@ -3367,15 +3605,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28ef3024d16bc9345befb02f8c27101f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 0.00011
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28ef3024d16bc9345befb02f8c27101f, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.00012
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28ef3024d16bc9345befb02f8c27101f, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.00068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28ef3024d16bc9345befb02f8c27101f, type: 3}
       propertyPath: m_LocalRotation.w

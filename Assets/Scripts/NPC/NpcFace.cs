@@ -21,16 +21,9 @@ namespace DungeonGen
     /// jaw reads as a snarl or teeth-grind. So a "mood" is just a set of ranges +
     /// speeds, and the face blends between them.
     ///
-    /// EYES ride the same trick, no extra bones needed: the eye material is the
-    /// ToonLit shader's rim-light effect turned into an iris — _BaseColor (Tint) is
-    /// the pupil, _RimColor/_RimAmount are the sclera ("whites") color/brightness, and
-    /// _RimThreshold is pupil SIZE (higher threshold = bigger pupil, less white showing
-    /// — verified against the shader's rim math). Blended through the exact same
-    /// mood/hit-shock system as jaw/eyebrow (MaterialPropertyBlock, so many goblins
-    /// sharing one eye material don't each get a unique instance): calm eyes stay dark
-    /// and soft, alertness tightens the pupil and brightens the whites, and full anger
-    /// can push the pupil color to red (rage) while a hit blows the pupils wide (the
-    /// physiological "big eyes" of shock) for a moment before easing back to the mood.
+    /// CreatureEyes turns the eye bones. This component blends dilation, sclera
+    /// and the wounded iris tint through the eye slot's material property block,
+    /// so goblins sharing a material can show different expressions.
     ///
     /// [ExecuteAlways] so you can tune each expression's look in edit mode — with no
     /// perception in edit mode it holds the FIRST expression (author your neutral there).
@@ -54,10 +47,10 @@ namespace DungeonGen
             [Tooltip("Jaw idle speed. Crank up with anger for a teeth-grind.")]
             public float jawSpeed = 0.5f;
 
-            [Header("Eyes — ToonLit rim-light trick on the eye sphere")]
-            [Tooltip("Pupil color (the eye material's Tint / _BaseColor). Blend calm → enraged through this — e.g. dark → red for rage.")]
+            [Header("Eyes")]
+            [Tooltip("Black keeps the textured iris. Red shifts it to the wounded appearance.")]
             public Color pupilColor = Color.black;
-            [Tooltip("Pupil SIZE (the eye material's _RimThreshold). HIGHER = BIGGER pupil (less white showing); LOWER = smaller pupil (more white) — verified against the shader's rim math, not a guess. Big for surprise/fear, small and tight for anger/focus.")]
+            [Tooltip("Higher values dilate the pupil. Lower values narrow it for focus.")]
             [Range(0f, 1f)] public float pupilSize = 0.2f;
             [Tooltip("Sclera ('whites') color — the eye material's _RimColor.")]
             public Color scleraColor = new Color(0.368f, 0.368f, 0.368f);
@@ -180,6 +173,8 @@ namespace DungeonGen
         // half of why the raw value looked like noise rather than a voice.
         readonly float[] sampleBuf = new float[1024];
         float voiceEnv;
+        internal float VoiceWeight => Mathf.Clamp01(voiceEnv);
+        internal bool ReactingToHit => Time.time < hurtUntil;
 
         const float WaveAmplitudeSum = 0.15f + 0.05f + 0.02f;
 

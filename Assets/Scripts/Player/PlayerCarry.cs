@@ -124,6 +124,8 @@ namespace DungeonGen
         ViewmodelCamera viewmodel;
 
         public bool IsCarrying => held != null;
+        internal bool Drinking { get; set; }
+        internal bool HandsBusy => IsCarrying || Drinking;
         /// <summary>What's in hand, or null. Exposed so something being destroyed can
         /// check whether IT is the held prop and make the player let go first —
         /// otherwise the carry keeps gripping a destroyed object (DestructibleProp).</summary>
@@ -209,7 +211,7 @@ namespace DungeonGen
         public bool TryPickUp(Carryable target)
         {
             if (target == null || cam == null) return false;
-            if (IsCarrying || Time.time < nextPickupTime) return false;
+            if (HandsBusy || Time.time < nextPickupTime) return false;
 
             Rigidbody body = target.Body;
             if (body == null || body.isKinematic) return false;
@@ -390,7 +392,7 @@ namespace DungeonGen
         IEnumerator RestoreViewmodelAfterThrow(float delay)
         {
             yield return new WaitForSeconds(delay);
-            if (viewmodel != null && !IsCarrying) viewmodel.SetViewmodelStowed(false);
+            if (viewmodel != null && !HandsBusy) viewmodel.SetViewmodelStowed(false);
         }
 
         /// <summary>

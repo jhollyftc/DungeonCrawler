@@ -88,6 +88,35 @@ MonoBehaviour:
   - {fileID: -7519254391934492094}
   - {fileID: -147587501036141561}
   - {fileID: 9125657183025581083}
+  - {fileID: 2389610840754167276}
+--- !u!114 &2389610840754167276
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66f335fb1ffd8684294ad653bf1c7564, type: 3}
+  m_Name: ColorAdjustments
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ColorAdjustments
+  active: 1
+  postExposure:
+    m_OverrideState: 1
+    m_Value: -0.45
+  contrast:
+    m_OverrideState: 0
+    m_Value: 0
+  colorFilter:
+    m_OverrideState: 0
+    m_Value: {r: 1, g: 1, b: 1, a: 1}
+  hueShift:
+    m_OverrideState: 0
+    m_Value: 0
+  saturation:
+    m_OverrideState: 0
+    m_Value: 0
 --- !u!114 &4170172898210568061
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -109,7 +138,7 @@ MonoBehaviour:
     m_Value: 0.9
   intensity:
     m_OverrideState: 1
-    m_Value: 0.35
+    m_Value: 0.255
   scatter:
     m_OverrideState: 0
     m_Value: 0.7
@@ -153,10 +182,10 @@ MonoBehaviour:
   active: 1
   lift:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: -0.008327293}
+    m_Value: {x: 1, y: 1, z: 1, w: -0.0012}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: -0.18439938}
+    m_Value: {x: 0.991, y: 1, z: 1.015, w: -0.09}
   gain:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: 0.26218972}
+    m_Value: {x: 1, y: 1, z: 1, w: 0.14}

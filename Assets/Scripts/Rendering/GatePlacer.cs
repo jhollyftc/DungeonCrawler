@@ -94,7 +94,9 @@ namespace DungeonGen
             // on blocking the way.
             var gateRoots = new Dictionary<int, GameObject>();
             var gateLevers = new Dictionary<int, List<GameObject>>();
-            var doorMarkers = parent.GetComponentsInChildren<DungeonDoorMarker>(true);
+            // During regeneration the retired room roots stay inactive until
+            // end of frame. Their old locks must not consume the new lever sites.
+            var doorMarkers = parent.GetComponentsInChildren<DungeonDoorMarker>();
 
             for (int i = 0; i < gen.Gates.Count; i++)
             {

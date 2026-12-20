@@ -20,7 +20,11 @@ namespace DungeonGen
     {
         public float amount;
         public Vector3 point;        // world contact
-        public Vector3 direction;    // normalized, from attacker toward victim
+        public Vector3 direction;    // normalized travel of the blow, including across the target
+        // Horizontal knockback discards pitch. Keep the downward component
+        // for the visual compression of an overhead, excluding glancing cuts.
+        public readonly float DownwardStrike => type == DamageType.Melee
+            ? Mathf.InverseLerp(.32f, .85f, -direction.y) : 0f;
         public GameObject instigator;// who caused it (may be null for environment)
         public DamageType type;
         public float impulse;        // knockback strength (m/s) — victims decide what it means

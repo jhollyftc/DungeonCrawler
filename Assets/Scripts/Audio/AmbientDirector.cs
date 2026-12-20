@@ -29,7 +29,7 @@ namespace DungeonGen
     /// question really is "did the ROOM change".
     /// </summary>
     [RequireComponent(typeof(DungeonVisualizer))]
-    public class AmbientDirector : MonoBehaviour
+    public partial class AmbientDirector : MonoBehaviour
     {
         [Header("Routing")]
         [Tooltip("Mixer group for the always-on drone. Route to Ambient/Base.")]
@@ -176,20 +176,24 @@ namespace DungeonGen
 
             EnsureLayers();
 
-            AudioProfile p = Resolve();
-            if (!ReferenceEquals(p, current))
+            AudioSpace space = AudioSpace.Resolve(vis, tracker);
+            AudioProfile p = space.Profile;
+            Room room = space.Kind == SpaceKind.Room ? space.Room : null;
+            if (!ReferenceEquals(p, current) || !ReferenceEquals(room, currentRoom))
             {
                 current = p;
-                nextOneShot = -1f;   // re-arm; see TickOneShots
+                currentRoom = room;
+                if (nextOneShot >= 0) nextOneShot = Mathf.Max(nextOneShot, 1.2f);
                 baseLayer.Play(p != null ? p.ambientBaseLayer : null);
-                roomLayer.Play(p != null ? p.ambientRoomLayer : null);
+                roomLayer.Play(RoomAir(space));
                 if (p != null) { baseLayer.SetPriority(p.voicePriority); roomLayer.SetPriority(p.voicePriority); }
             }
 
             float dt = Time.deltaTime;
-            baseLayer.Tick(dt, crossfadeSeconds, volume);
-            roomLayer.Tick(dt, crossfadeSeconds, volume);
-            TickOneShots(dt);
+            TickAtmosphere(space,dt);
+            baseLayer.Tick(dt, crossfadeSeconds, volume * airGain);
+            roomLayer.Tick(dt, crossfadeSeconds, volume * airGain * roomGain);
+            if (Time.time >= quietUntil && space.Kind != SpaceKind.Crawlway) TickOneShots(dt);
         }
 
         // ---------------- Scattered one-shots ----------------
@@ -210,15 +214,17 @@ namespace DungeonGen
             var p = current;
             if (p == null || p.oneShotPool == null || p.oneShotPool.Length == 0) { nextOneShot = -1f; return; }
 
-            // Re-arm on entering a space, so a one-shot cannot fire the instant you cross a
-            // threshold (which reads as caused by you rather than by the room).
+            // Keep elapsed time across thresholds, with a brief grace period on entry.
             if (nextOneShot < 0f) { nextOneShot = Interval(p); return; }
 
             nextOneShot -= dt;
             if (nextOneShot > 0f) return;
             nextOneShot = Interval(p);
 
-            AudioClip clip = p.oneShotPool[Random.Range(0, p.oneShotPool.Length)];
+            int pick = Random.Range(0, p.oneShotPool.Length);
+            if (p.oneShotPool[pick] == previous && p.oneShotPool.Length>1)
+                pick = (pick + Random.Range(1,p.oneShotPool.Length)) % p.oneShotPool.Length;
+            AudioClip clip = p.oneShotPool[pick];
             if (clip == null) return;
             if (!TryPickPoint(out Vector3 point)) return;
 
@@ -240,7 +246,8 @@ namespace DungeonGen
             // Reuses the SAME pool the surface impacts use, deliberately. §5 wants voices
             // centrally owned, and a second private pool would be a second budget nobody is
             // tracking — the F7 overlay would show them competing without showing why.
-            OneShotAudioPool.Play(clip, point, oneShotVolume,
+            previous = clip;
+            OneShotAudioPool.Play(clip, point, oneShotVolume * scatterGain,
                                   Random.Range(oneShotPitchRange.x, oneShotPitchRange.y),
                                   oneShotGroup, p.oneShotSpatial);
 
@@ -295,7 +302,7 @@ namespace DungeonGen
         }
 
         static float Interval(AudioProfile p) =>
-            Mathf.Max(0.25f, Random.Range(p.oneShotIntervalRange.x, p.oneShotIntervalRange.y));
+            Mathf.Max(3.5f, Random.Range(p.oneShotIntervalRange.x, p.oneShotIntervalRange.y));
 
         /// <summary>
         /// A world point on real FLOOR near the player.
@@ -429,11 +436,5 @@ namespace DungeonGen
             roomLayer = new Layer(root.transform, "Room", roomGroup);
         }
 
-        /// <summary>
-        /// Which profile applies where the player is standing. The resolution — and its
-        /// load-bearing ORDER — lives in AudioSpace, shared with ReverbDirector so ambience
-        /// and reverb can never disagree about which space you are in.
-        /// </summary>
-        AudioProfile Resolve() => AudioSpace.Resolve(vis, tracker).Profile;
     }
 }

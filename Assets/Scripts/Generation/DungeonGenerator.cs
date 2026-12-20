@@ -390,6 +390,9 @@ namespace DungeonGen
         readonly DungeonConfig cfg;
         readonly Random rng;
         readonly int dungeonSeed;
+        // Separate streams by more than one draw. Adjacent salts used to
+        // replay the same sequence a draw later in the next furnishing pass.
+        public int DecorSalt(int channel) => unchecked(dungeonSeed ^ (channel * 0x45d9f3b));
 
         public DungeonGenerator(DungeonConfig config, int seed)
         {

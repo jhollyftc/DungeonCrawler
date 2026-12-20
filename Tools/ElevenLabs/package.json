@@ -1,0 +1,15 @@
+{
+  "name": "dungeon-audio-tools",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "balance": "node --env-file=../../.env sounds.mjs",
+    "generate": "node --env-file=../../.env sounds.mjs generate"
+  },
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.82.0"
+  }
+}

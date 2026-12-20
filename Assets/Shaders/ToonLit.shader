@@ -10,6 +10,16 @@ Shader "Dungeon/ToonLit"
     {
         _BaseMap ("Albedo", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        [Toggle(_STONE_FINISH)] _UseFinish ("Painted stone", Float) = 0
+        [Toggle(_AGED_STONE)] _AgedStone ("Weather plain stone", Float) = 0
+        [NoScaleOffset] _StoneGrain ("Stone grain and deposits", 2D) = "gray" {}
+        [Toggle(_BLADE_BLOOD)] _UseBladeBlood ("Sword coating", Float) = 0
+        [Toggle(_CREATURE_EYES)] _UseCreatureEyes ("Textured creature eyes", Float) = 0
+        [HideInInspector] _BladeBlood ("Edges, point, freshness", Vector) = (0,0,0,0)
+        [NoScaleOffset] _FinishMap ("Stone finish", 2D) = "black" {}
+        _FinishAxes ("Object projection (X, Y, Z)", Vector) = (0,0,0,0)
+        _FinishScatter ("Wear variation", Range(0,1)) = 0
+        _FinishGrade ("Finish RGB gain and opacity", Vector) = (1,1,1,1)
         // Packed PBR mask: G = roughness, B = metallic. Modulates the toon
         // glint per pixel (rough = matte, metal glints tinted by albedo).
         // Default black = uniform glint, identical to having no mask.
@@ -74,13 +84,20 @@ Shader "Dungeon/ToonLit"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
         TEXTURE2D(_BaseMap);
+        TEXTURE2D(_FinishMap);
+        SAMPLER(sampler_FinishMap);
         TEXTURE2D(_MaskMap);
         TEXTURE2D(_BumpMap);
         TEXTURE2D(_EmissionMap);
         SAMPLER(sampler_BaseMap);
+        float4 _DungeonFireReturn;
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
+            float4 _FinishAxes;
+            float4 _BladeBlood;
+            float4 _FinishGrade;
+            float _FinishScatter;
             half4  _BaseColor;
             half   _BumpScale;
             half   _Bands;
@@ -176,6 +193,10 @@ Shader "Dungeon/ToonLit"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES
+            #if defined(_AGED_STONE) || defined(_STONE_FINISH)
+            #include "WeatherStone.hlsl"
+            #endif
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -210,6 +231,11 @@ Shader "Dungeon/ToonLit"
                 // Constant across the piece (it is per-INSTANCE, not per-vertex), so it is
                 // resolved once in the vertex stage rather than three sines per pixel.
                 half   emissionFlicker : TEXCOORD5;
+                #if defined(_STONE_FINISH)
+                float2 finishUV : TEXCOORD6;
+                #elif defined(_BLADE_BLOOD)
+                float2 blade : TEXCOORD6;
+                #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -283,15 +309,85 @@ Shader "Dungeon/ToonLit"
                 o.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 // After UNITY_SETUP_INSTANCE_ID — it reads unity_ObjectToWorld.
                 o.emissionFlicker = EmissionFlicker(input.positionOS.xyz, input.color);
+                #if defined(_STONE_FINISH)
+                // FBX local XY on the flags, YZ on masonry. Both LODs use the same pivot.
+                float3 p = input.positionOS.xyz * _FinishAxes.xyz;
+                float2 uv = _FinishAxes.x == 0 ? p.yz : p.xy;
+                // Stable per instance. Shrink towards a point inside the tile so
+                // clamped, transparent borders always stay inside the stone.
+                float3 origin = GetObjectToWorldMatrix()._m03_m13_m23;
+                float3 pick = frac(origin.yzx * 0.38197 + origin.zxy * 0.75488 + origin.xyz * 0.193);
+                float shrink = _FinishScatter * (0.24 + 0.76 * pick.z);
+                if (_FinishScatter > 0 && pick.x < 0.5) uv.x = -uv.x;
+                o.finishUV = uv * (1.0 + shrink) + (pick.xy - 0.5) * shrink + 0.5;
+                #elif defined(_BLADE_BLOOD)
+                // Sword.fbx runs down -Z from the guard to the point. Project
+                // through both faces so stains meet around the cutting edges.
+                o.blade = float2(input.positionOS.y / .00036, (-input.positionOS.z - .00190) / .00674);
+                #endif
                 return o;
             }
+
+            #if defined(_BLADE_BLOOD)
+            float BladeHash(float2 p)
+            {
+                float3 h = frac(p.xyx * float3(.1031,.1030,.0973));
+                h += dot(h,h.yzx + 33.33);
+                return frac((h.x + h.y)*h.z);
+            }
+
+            float BladeNoise(float2 p)
+            {
+                float2 i = floor(p), f = smoothstep(0,1,frac(p));
+                return lerp(lerp(BladeHash(i),BladeHash(i+float2(1,0)),f.x),
+                            lerp(BladeHash(i+float2(0,1)),BladeHash(i+1),f.x),f.y);
+            }
+
+            half BloodFilm(float2 p)
+            {
+                if (p.y <= 0 || !any(_BladeBlood.xyz)) return 0;
+                float2 xy = p * float2(1,19);
+                float grain = BladeNoise(xy * float2(16,1.8));
+                float pool = BladeNoise(xy * float2(3,.7));
+                float edge = lerp(_BladeBlood.x,_BladeBlood.y,smoothstep(-.8,.8,p.x));
+                float load = max(.8*sqrt(edge) + .21*abs(p.x), sqrt(_BladeBlood.z) + 1.85*(p.y-.87));
+                float limit = 1.04 - .61*p.y + .57*(pool-.5) + .36*(grain-.5);
+                float film = smoothstep(-.052,.052,load-limit);
+                // Small flecks beyond the leading edge of the smear.
+                float2 cell = xy*4.7;
+                float radius = BladeHash(floor(cell))*.48 - .18;
+                float bead = 1-smoothstep(radius-.08,radius+.08,length(frac(cell)-.5));
+                film = max(film,bead*smoothstep(-.42,-.08,load-limit));
+                return film * smoothstep(0,.07,p.y) * smoothstep(0,.24,edge+_BladeBlood.z)
+                    * (.69 + .31*grain);
+            }
+            #endif
 
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb
-                               * _BaseColor.rgb;
+                half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                half3 albedo = paint.rgb * _BaseColor.rgb;
+                #if defined(_CREATURE_EYES)
+                // The iris mask travels with the eye. NpcFace drives dilation
+                // and the wounded tint independently for each goblin.
+                float radius = length(input.uv * 2 - 1);
+                float edge = max(fwidth(radius) * .62, .009);
+                float dilation = .155 + .48 * _RimThreshold;
+                half pupil = 1 - smoothstep(dilation-edge, dilation+edge, radius);
+                half red = saturate(_BaseColor.r - _BaseColor.g);
+                half3 white = paint.rgb * (.45h + _RimColor.rgb) * (.58h + _RimAmount);
+                half grain = saturate(paint.r * .64h + paint.g * .72h);
+                half3 iris = lerp(paint.rgb, half3(.85h,.035h,.009h) * grain, red);
+                albedo = lerp(lerp(white, iris, paint.a), half3(.006h,.003h,.002h), pupil);
+                #endif
+                #if defined(_STONE_FINISH)
+                half4 finish = SAMPLE_TEXTURE2D(_FinishMap, sampler_FinishMap, input.finishUV);
+                finish *= _FinishGrade;
+                // Keep the baked crevices and the original stone grain under the paint.
+                albedo = lerp(albedo, finish.rgb * saturate(0.18h + 3.2h * albedo), finish.a);
+                #endif
                 // Per-pixel normal: tangent-space map applied over the
                 // geometric normal. Flat default map = geometric normal.
                 half3 normalTS = UnpackNormalScale(
@@ -308,9 +404,22 @@ Shader "Dungeon/ToonLit"
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, input.uv);
                 half smoothness = 1.0h - mask.g;
                 half metal = mask.b;
+                #if defined(_BLADE_BLOOD)
+                half film = BloodFilm(input.blade);
+                half3 stain = lerp(half3(.082,.007,.003),half3(.28,.004,.002),_BladeBlood.w);
+                albedo = lerp(albedo,stain * (.58h + .82h * albedo.r),film);
+                smoothness = lerp(smoothness, .25h + .66h*_BladeBlood.w,film);
+                metal *= 1-film;
+                #endif
                 // Metals glint in their own color (gold glints gold) and a
                 // touch stronger; dielectrics use the material's spec color.
                 half3 specTint = lerp(_SpecColor.rgb, albedo, metal) * (1.0h + metal);
+                #if defined(_AGED_STONE) || defined(_STONE_FINISH)
+                WeatherStone(input.positionWS,normalize(input.normalWS),normalTS,normalWS,albedo,smoothness,specTint);
+                #endif
+                #if defined(_BLADE_BLOOD)
+                specTint *= 1-film*(.92h-.32h*_BladeBlood.w);
+                #endif
 
                 half3 diffuse = _ShadowTint.rgb * (0.5h + 0.5h * SampleSH(normalWS));
                 half3 specular = 0;
@@ -338,22 +447,37 @@ Shader "Dungeon/ToonLit"
                 LIGHT_LOOP_END
                 #endif
 
+                // Local, low-frequency light returned from a surface near the torch.
+                // Keep it diffuse, so this cannot produce a second flame highlight.
+                float3 toward = _DungeonFireReturn.xyz - input.positionWS;
+                float r2 = dot(toward,toward);
+                half reach = saturate(1-r2*.094h);
+                half facing = saturate(.42h+.58h*dot(normalWS,toward)*rsqrt(r2+.16));
+                diffuse += half3(1,.46,.185)*(_DungeonFireReturn.w*reach*reach*facing);
                 half3 color = albedo * diffuse + specular;
 
+                #if defined(_CREATURE_EYES)
+                color += red * paint.a * half3(.68h,.01h,.002h) * grain * (1-.94h*pupil);
+                #else
                 if (_RimAmount > 0.001h)
                 {
                     half rimDot = 1.0h - saturate(dot(viewDir, normalWS));
                     half rim = smoothstep(_RimThreshold - 0.04h, _RimThreshold + 0.04h, rimDot);
                     color += _RimColor.rgb * (rim * _RimAmount);
                 }
+                #endif
 
                 // EMISSION LAST, before fog. It is unaffected by the light bands on purpose
                 // — a candle flame is a source, not a lit surface, so banding it would make
                 // it darken in shadow. Fogged with everything else so a glowing piece still
                 // recedes with distance rather than reading as a decal (the mistake
                 // TextureEmission shipped with).
-                color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb
-                         * _EmissionColor.rgb * input.emissionFlicker;
+                // Uniform per draw. Runtime tints and property blocks can enable emission
+                // without a keyword or a separate shader variant.
+                UNITY_BRANCH
+                if (any(_EmissionColor.rgb != 0.0h))
+                    color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb
+                             * _EmissionColor.rgb * input.emissionFlicker;
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);

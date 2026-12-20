@@ -51,6 +51,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AgedStone: 0
     - _BandSoftness: 0.2
     - _Bands: 3
     - _OutlineWidth: 0

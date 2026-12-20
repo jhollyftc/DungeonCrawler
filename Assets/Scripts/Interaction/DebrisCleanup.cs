@@ -24,6 +24,25 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public class DebrisCleanup : MonoBehaviour
     {
+        static readonly Collider[] nearby = new Collider[32];
+        // Only the temporary fracture pieces react. Leave doors, pickups,
+        // ragdolls and intact props to their own gameplay systems.
+        internal static void Scatter(Vector3 point, Vector3 blow, float impulse)
+        {
+            const float radius=.88f;
+            int count=Physics.OverlapSphereNonAlloc(point,radius,nearby,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+            for(int i=0;i<count;i++)
+            {
+                var rb=nearby[i].attachedRigidbody;
+                nearby[i]=null;
+                if (!rb || rb.isKinematic || !rb.GetComponentInParent<DebrisCleanup>()) continue;
+                Vector3 gap=rb.worldCenterOfMass-point;
+                float weight=Mathf.Clamp01(1-gap.magnitude/radius);
+                var kick=Vector3.ProjectOnPlane(blow+gap.normalized,Vector3.up).normalized+Vector3.up*.68f;
+                rb.AddForce(kick*(Mathf.Min(impulse,10)*.26f*weight),ForceMode.VelocityChange);
+            }
+        }
+
         [Tooltip("Seconds the debris lies there before it starts to go. Long enough that the player sees what broke.")]
         public float lifetime = 6f;
         [Tooltip("Seconds to shrink from full size to nothing.")]
@@ -37,6 +56,7 @@ namespace DungeonGen
             // jitters against whatever it's resting on and can fall through it.
             foreach (var rb in GetComponentsInChildren<Rigidbody>(true))
             {
+                if (rb.isKinematic) continue;
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
                 rb.isKinematic = true;

@@ -13,14 +13,9 @@ namespace DungeonGen
     /// flight. An arrow already stuck in a wall must never damage whatever brushes past
     /// it, and a single shot must never double-hit on a second contact frame.
     ///
-    /// STICKING parents the arrow to what it hit, so it rides a walking goblin and stays
-    /// with a limb through a ragdoll. Two hazards handled: bone transforms can carry
-    /// extreme scales (this project's goblin mesh sits at 175), which would inflate a
-    /// naively parented arrow — SetParent(worldPositionStays) compensates, and
-    /// stickToRootOnly is the escape hatch. And a destructible prop can be destroyed
-    /// while an arrow is in it, which takes the arrow with it; that reads correctly, so
-    /// it's left alone.
+    /// Stuck arrows follow the struck bone without inheriting rig scale.
     /// </summary>
+    [DefaultExecutionOrder(200)]
     [RequireComponent(typeof(Rigidbody))]
     [DisallowMultipleComponent]
     public class Arrow : MonoBehaviour
@@ -174,10 +169,11 @@ namespace DungeonGen
         {
             if (!stuck || !followMoves) return;
 
-            // The anchor can be destroyed underneath us — a destructible prop shattering,
-            // or a corpse despawning. Leave the arrow where it is rather than following a
-            // dead transform; DebrisCleanup still retires it on schedule.
-            if (followAnchor == null) { followMoves = false; return; }
+            if (!followAnchor || !followAnchor.gameObject.activeInHierarchy)
+            {
+                Destroy(gameObject);
+                return;
+            }
 
             transform.position = followAnchor.TransformPoint(followOffset);
             transform.rotation = followAnchor.rotation * followRotation;
@@ -230,7 +226,14 @@ namespace DungeonGen
             bool damaged = TryDamage(collision.collider, point, dir);
 
             if (surfaceLibrary != null)
-                SurfaceImpact.Spawn(surfaceLibrary, Surface.Of(collision.collider), point, dir);
+            {
+                var victim = damaged ? collision.collider.GetComponentInParent<Health>() : null;
+                var surface = Surface.Of(collision.collider, victim ? SurfaceType.Flesh : SurfaceType.Stone);
+                if (victim && victim.LastMitigation.overrideSurface) surface = victim.LastMitigation.surface;
+                SurfaceImpact.Spawn(surfaceLibrary, surface, point, dir,
+                    outcome: victim ? victim.LastOutcome : DamageOutcome.None, victim: victim,
+                    projectile: true);
+            }
 
             // Lands somewhere OTHER than the shooter — the distraction half of a bow.
             if (impactLoudness > 0f)
@@ -353,15 +356,41 @@ namespace DungeonGen
             return true;
         }
 
+        // Controller hits have no limb information. Sample just inside the
+        // impact and choose a segment of the animated rig once, while upright.
+        // The controller itself stays standing throughout a ragdoll death.
+        static Transform BodyAnchor(Health victim, Vector3 sample)
+        {
+            Transform closest = victim.transform;
+            float best = float.PositiveInfinity;
+            foreach (var skin in victim.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                foreach (var bone in skin.bones)
+                {
+                    if (!bone || !bone.parent || bone == skin.rootBone) continue;
+                    var start = bone.parent.position;
+                    var segment = bone.position - start;
+                    float lengthSq = segment.sqrMagnitude;
+                    if (lengthSq < .0025f || lengthSq > 1.44f) continue;
+                    float t = Mathf.Clamp01(Vector3.Dot(sample - start, segment) / lengthSq);
+                    float distance = (sample - (start + segment * t)).sqrMagnitude;
+                    if (distance >= best) continue;
+                    best = distance;
+                    closest = t > .94f ? bone : bone.parent;
+                }
+            }
+            return closest;
+        }
+
         void Stick(Collider hit, Vector3 point, Vector3 dir)
         {
             stuck = true;
             armed = false;
             CancelInvoke(nameof(Disarm));
 
-            body.isKinematic = true;
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
+            body.isKinematic = true;
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
 
             // ORIENT EXPLICITLY along the flight path, then sink in along it. Both are
@@ -381,11 +410,14 @@ namespace DungeonGen
             transform.position = point + dir * (embedDepth - tipAhead);
 
             Transform anchor = hit != null ? hit.transform : null;
+            var victim = hit ? hit.GetComponentInParent<Health>() : null;
             if (stickToRootOnly && hit != null)
             {
                 var d = hit.GetComponentInParent<IDamageable>();
                 anchor = d != null ? d.Transform : hit.transform.root;
             }
+            else if (victim && (anchor == victim.transform || hit is CharacterController))
+                anchor = BodyAnchor(victim, point + dir * embedDepth);
 
             // FOLLOW the anchor, never PARENT to it.
             //
@@ -410,7 +442,7 @@ namespace DungeonGen
 
                 // Only pay the per-frame follow for anchors that can actually move. An
                 // arrow in a wall is the common case and needs nothing.
-                followMoves = anchor.GetComponentInParent<Rigidbody>() != null
+                followMoves = victim != null || anchor.GetComponentInParent<Rigidbody>() != null
                            || anchor.GetComponentInParent<Animator>() != null;
             }
 

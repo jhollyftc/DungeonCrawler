@@ -152,6 +152,12 @@ namespace DungeonGen
             public string label;
             [Tooltip("Variants — deterministic hash-pick per placement.")]
             public GameObject[] prefabs;
+            [Tooltip("Room floor scatter only. Prefer models used least often in this room before repeating a variant.")]
+            public bool varyModels;
+            [Tooltip("For wall-snapped room furniture, prefer a continuous run on one wall. Falls back to individual spaces in small rooms.")]
+            public bool wallRun;
+            [Tooltip("Wall mounts with a bottom pivot. Skip faces hidden by furniture taller than the mount point.")]
+            public bool clearAboveFurniture;
 
             // ---- Placement anchor type ----
             public PropAnchor anchor = PropAnchor.FloorScatter;
@@ -175,6 +181,8 @@ namespace DungeonGen
             // ---- Near-prop / spacing ----
             [Tooltip("NearPropAsset only: attach beside already-placed props whose Label equals this (case-sensitive).")]
             public string hostLabel = "";
+            [Tooltip("Try matching pieces on either side of this host, facing the same direction. Leave a side open when it would obstruct a route.")]
+            public bool flankHost;
             [Tooltip("NearPropAsset / NearWallAsset: chance to place a prop beside each matching host (a labeled prop, or a feature wall).")]
             [Range(0f, 1f)] public float chancePerHost = 0.6f;
             [Tooltip("Keep same-Label props at least this many CELLS apart (0 = off). E.g. two statue entries sharing Label 'Statue' won't clump. Floor/feature props only.\n\nIN CELLS, NOT METRES — Clearance Radius is the metres-based one, and the two answer different questions: this keeps two statues at opposite ends of a room, that stops two pieces of rubble intersecting inside one tile.")]

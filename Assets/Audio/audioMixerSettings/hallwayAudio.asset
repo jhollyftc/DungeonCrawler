@@ -15,13 +15,12 @@ MonoBehaviour:
   ambientBaseLayer: {fileID: 8300000, guid: 67a83247ccda9cb4d9c58d39379f4cee, type: 3}
   ambientRoomLayer: {fileID: 0}
   oneShotPool:
-  - {fileID: 8300000, guid: 2174658275ee61e44ab629fe005097a1, type: 3}
-  - {fileID: 8300000, guid: b262063310ffd924da4761502d67e22d, type: 3}
-  - {fileID: 8300000, guid: 92e8c807c754a1c49a6286b17a2da9b0, type: 3}
-  - {fileID: 8300000, guid: 7def720ac5c0bc94199bbe6a4877ea48, type: 3}
   - {fileID: 8300000, guid: 96a0c1453bf1a164e893c09cc5bae0dc, type: 3}
-  - {fileID: 8300000, guid: 034d0b42a2dd8db448015a790ad0cecb, type: 3}
   - {fileID: 8300000, guid: 49eba15f23470cc4282845b44507a87c, type: 3}
+  - {fileID: 8300000, guid: 40dae92ca2f28614fbb0140ffb676e86, type: 3}
+  - {fileID: 8300000, guid: 8edd892b9af1d21469d5e1b8186aca57, type: 3}
+  - {fileID: 8300000, guid: 5ef8160f8c345b64896480983a54ceb5, type: 3}
+  - {fileID: 8300000, guid: fd292486c3a15a84eb2fac173fcbd09d, type: 3}
   - {fileID: 8300000, guid: ff3171be87961e742b13eee97c0c87a8, type: 3}
   - {fileID: 8300000, guid: 8f1b274ce2ab08049a5a7118149b952e, type: 3}
   - {fileID: 8300000, guid: 3d20543202311ea4e83aba6c4545e78d, type: 3}

@@ -1,0 +1,359 @@
+Guard_Block_1|1|Heavy leather backed iron shield receiving one solid blow, compact woody thunk with muted metal tick, short and controlled, no sustained ring
+Guard_Parry_1|1.2|Single crisp glancing steel deflection, short bright ching over a soft wooden knock, damped tail
+Ogre_Attack_1|1.1|Massive male ogre deep guttural effort grunt, sudden chesty bark, breath propelled and rough
+Slime_Step_1|0.7|One small gelatinous blob bouncing onto damp stone, soft suction plop with a tiny liquid wobble
+Skeleton_Step_1|0.6|One bony bare foot scuff on limestone, two delicate dry hollow toe clicks
+Ogre_Alert_1|2.4|Giant male ogre sniffs sharply then gives a threatening low bass roar, gravel throat, furious recognition
+Ogre_Hurt_1|0.9|Huge male ogre gives one sudden deep pained grunt, thick rasp, air knocked out
+Ogre_Death_1|3.7|Huge ogre collapsing vocal, deep wounded bellow falling into air escaping a cavernous chest and fading away
+Ogre_Taunt_1|2.6|Massive brutish ogre mocking an opponent with a gravelly bass chuckle through tusks and a sneering snort
+Ogre_Idle_1|2.5|Great heavy ogre slow nasal inhale and deep rumbling exhale with slight throat rattle
+Ogre_Slam_1|2.1|Enormous heavy fists pound flagstone together, bassy dense thud with brief brittle stone chips scattering
+Ogre_Stomp_1|1.3|One massive bare foot stomps a stone slab, short low seismic thump with loose grit
+Ogre_Hook_1|0.7|One heavy rush of air from a giant swinging his arm, thick fast low cloth swoosh
+Ogre_Break_1|1.6|Huge ogre surprised reeling backwards, low strained groan breaking into a breathless gasp
+Ogre_Fall_1|2.3|Massive heavy clothed body crashing onto flagstone, dull weighty double thump, belt buckle clinks and dust settles
+Skeleton_Attack_1|0.95|Undead skeleton sudden hollow raspy battle hiss with a sharp dry jaw clack
+Skeleton_Alert_1|1.8|Undead skeleton wakes, rattling teeth followed by eerie inhaled hollow whisper growl
+Skeleton_Hurt_1|0.65|Quick sharp clatter of dry hollow bones jolted together
+Skeleton_Death_1|2.8|Human skeleton crumbling to a pile on stone, cascading hollow bone clacks with a skull rolling to rest
+Skeleton_Taunt_1|2.2|Undead skeleton mocking laugh made of breathy dusty wheezes and rhythmic jaw clicks
+Skeleton_Idle_1|1.9|Delicate old skeletal joints shifting, brittle creak and quiet jaw ticking
+Skeleton_Break_1|1.2|Loose skeleton rib cage buckling and rattling with a brittle crack
+Armed_Step_1|0.75|A single bony footfall on stone accompanied by light tarnished chainmail chatter
+Armed_Attack_1|1.1|Armored undead knight sharp hollow exhaled rasp through a rusted helmet with rattling mail
+Armed_Death_1|3|Armored skeleton collapsing, hollow bones cascading with loose metal armor clinking to rest on stone
+Slime_Attack_1|0.75|Elastic slime creature launches, springy wet stretch and snappy suction release
+Slime_Alert_1|1.4|Curious gelatinous creature rising two note vocal gurgle, resonant bubbles swelling with alarm
+Slime_Hurt_1|0.8|Gelatinous blob squeaks in pain, short wet high pitched bubble burst
+Slime_Death_1|2.4|Large slime monster bursts and deflates into a spreading puddle, sticky splashes trailing into tiny pops
+Slime_Taunt_1|1.8|Mischievous slime monster chuckles in three rhythmic bubbly gurgles
+Slime_Idle_1|2.1|Soft viscous liquid shifting with tiny internal air bubbles in a living jelly
+Slime_Break_1|1.2|Large wet jelly creature collapsing into itself with a low suction gulp and wobble
+Goblin_Alert_1|1.2|Small adult male goblin abrupt nasal warning screech, scratchy mischievous and sharp
+Goblin_Taunt_1|2|Small nasty male goblin raspy high nasal mocking cackle and a snort
+Goblin_Idle_1|1.5|Sneaky small goblin suspicious double sniff and a faint gravelly mutter without words
+Goblin_Break_1|1|Small goblin surprised high yelp and strangled wheezing gasp
+Goblin_Hurt_1|0.7|Small male goblin sharp nasal pained yelp
+Goblin_Step_1|0.55|Single soft leathery bare goblin foot padding on dusty stone with a faint claw scrape
+Vine_Step_1|1.1|Thorny living root dragging over stone with dry leaf rustle
+Vine_Attack_1|0.9|Thick plant tendril whips through air with a sharp woody snap
+Vine_Alert_1|1.8|Hostile living plant unfurls with a rising hiss of rustling leaves and stretching woody creaks
+Vine_Hurt_1|0.85|Fibrous wet stalk tearing with a small wooden squeal
+Vine_Death_1|3|Thorny plant monster wilts, snapping stems collapsing with a flutter of dry leaves
+Vine_Idle_1|2|Living roots slowly twisting and creaking amid quiet leafy rustle
+Crypt_Stone_1|3|Ancient sarcophagus lid slides open with a low grinding stone scrape and a final knock
+Gate_Latch_1|1.1|Rusty portcullis locking pawl falls into place with a chunky metallic clunk
+Trap_Plate_1|0.9|Hidden floor flagstone depresses under a foot with a muted stone scrape and mechanical click
+Trap_Reset_1|1.6|Old ratcheting spring mechanism winding back into place
+Crypt_Dust_1|2|A few grains of grit and loose small stones fall from a ceiling onto stone paving
+Water_Drop_1|1.5|One fat droplet falling into a deep hollow cistern pool
+Chain_Tug_1|1.6|Hanging iron chain suddenly pulled taut and settling
+Chest_Open_1|2.3|Heavy wooden treasure chest lid creaks open on old hinges, small metal catch
+Coin_Pickup_1|0.9|Hand scooping a few heavy gold coins with tiny bright jingles
+Potion_Drink_1|1.8|Small glass vial tipped up and two quick liquid gulps
+Key_Pickup_1|0.8|Heavy old brass key lifted off stone, subtle clink
+Cloth_Rustle_1|1.1|Thick worn leather bag and cloth rustling as a hand searches inside
+Bone_Hit_1|0.7|Single dry hard crack on hollow old bone with a tiny splinter
+Metal_Hit_1|0.8|Solid hammerlike knock on dull old iron, short metallic tail
+Water_Hit_1|0.8|Single compact splash into a shallow puddle
+Slime_Hit_1|0.6|Taut membrane slapped and a small splash of viscous liquid
+Guard_Block_2|1|Heavy leather backed iron shield receiving one solid blow, compact woody thunk with muted metal tick, short and controlled, no sustained ring, slightly lower register
+Guard_Parry_2|1.2|Single crisp glancing steel deflection, short bright ching over a soft wooden knock, damped tail, slightly lower register
+Ogre_Attack_2|1.1|Massive male ogre deep guttural effort grunt, sudden chesty bark, breath propelled and rough, slightly lower register
+Slime_Step_2|0.7|One small gelatinous blob bouncing onto damp stone, soft suction plop with a tiny liquid wobble, slightly lower register
+Skeleton_Step_2|0.6|One bony bare foot scuff on limestone, two delicate dry hollow toe clicks, slightly lower register
+Ogre_Alert_2|2.4|Giant male ogre sniffs sharply then gives a threatening low bass roar, gravel throat, furious recognition, slightly lower register
+Ogre_Hurt_2|0.9|Huge male ogre gives one sudden deep pained grunt, thick rasp, air knocked out, slightly lower register
+Ogre_Death_2|3.7|Huge ogre collapsing vocal, deep wounded bellow falling into air escaping a cavernous chest and fading away, slightly lower register
+Ogre_Taunt_2|2.6|Massive brutish ogre mocking an opponent with a gravelly bass chuckle through tusks and a sneering snort, slightly lower register
+Ogre_Idle_2|2.5|Great heavy ogre slow nasal inhale and deep rumbling exhale with slight throat rattle, slightly lower register
+Ogre_Slam_2|2.1|Enormous heavy fists pound flagstone together, bassy dense thud with brief brittle stone chips scattering, slightly lower register
+Ogre_Stomp_2|1.3|One massive bare foot stomps a stone slab, short low seismic thump with loose grit, slightly lower register
+Ogre_Hook_2|0.7|One heavy rush of air from a giant swinging his arm, thick fast low cloth swoosh, slightly lower register
+Ogre_Break_2|1.6|Huge ogre surprised reeling backwards, low strained groan breaking into a breathless gasp, slightly lower register
+Ogre_Fall_2|2.3|Massive heavy clothed body crashing onto flagstone, dull weighty double thump, belt buckle clinks and dust settles, slightly lower register
+Skeleton_Attack_2|0.95|Undead skeleton sudden hollow raspy battle hiss with a sharp dry jaw clack, slightly lower register
+Skeleton_Alert_2|1.8|Undead skeleton wakes, rattling teeth followed by eerie inhaled hollow whisper growl, slightly lower register
+Skeleton_Hurt_2|0.65|Quick sharp clatter of dry hollow bones jolted together, slightly lower register
+Skeleton_Death_2|2.8|Human skeleton crumbling to a pile on stone, cascading hollow bone clacks with a skull rolling to rest, slightly lower register
+Skeleton_Taunt_2|2.2|Undead skeleton mocking laugh made of breathy dusty wheezes and rhythmic jaw clicks, slightly lower register
+Skeleton_Idle_2|1.9|Delicate old skeletal joints shifting, brittle creak and quiet jaw ticking, slightly lower register
+Skeleton_Break_2|1.2|Loose skeleton rib cage buckling and rattling with a brittle crack, slightly lower register
+Armed_Step_2|0.75|A single bony footfall on stone accompanied by light tarnished chainmail chatter, slightly lower register
+Armed_Attack_2|1.1|Armored undead knight sharp hollow exhaled rasp through a rusted helmet with rattling mail, slightly lower register
+Armed_Death_2|3|Armored skeleton collapsing, hollow bones cascading with loose metal armor clinking to rest on stone, slightly lower register
+Slime_Attack_2|0.75|Elastic slime creature launches, springy wet stretch and snappy suction release, slightly lower register
+Slime_Alert_2|1.4|Curious gelatinous creature rising two note vocal gurgle, resonant bubbles swelling with alarm, slightly lower register
+Slime_Hurt_2|0.8|Gelatinous blob squeaks in pain, short wet high pitched bubble burst, slightly lower register
+Slime_Death_2|2.4|Large slime monster bursts and deflates into a spreading puddle, sticky splashes trailing into tiny pops, slightly lower register
+Slime_Taunt_2|1.8|Mischievous slime monster chuckles in three rhythmic bubbly gurgles, slightly lower register
+Slime_Idle_2|2.1|Soft viscous liquid shifting with tiny internal air bubbles in a living jelly, slightly lower register
+Slime_Break_2|1.2|Large wet jelly creature collapsing into itself with a low suction gulp and wobble, slightly lower register
+Goblin_Alert_2|1.2|Small adult male goblin abrupt nasal warning screech, scratchy mischievous and sharp, slightly lower register
+Goblin_Taunt_2|2|Small nasty male goblin raspy high nasal mocking cackle and a snort, slightly lower register
+Goblin_Idle_2|1.5|Sneaky small goblin suspicious double sniff and a faint gravelly mutter without words, slightly lower register
+Goblin_Break_2|1|Small goblin surprised high yelp and strangled wheezing gasp, slightly lower register
+Goblin_Hurt_2|0.7|Small male goblin sharp nasal pained yelp, slightly lower register
+Goblin_Step_2|0.55|Single soft leathery bare goblin foot padding on dusty stone with a faint claw scrape, slightly lower register
+Vine_Step_2|1.1|Thorny living root dragging over stone with dry leaf rustle, slightly lower register
+Vine_Attack_2|0.9|Thick plant tendril whips through air with a sharp woody snap, slightly lower register
+Vine_Alert_2|1.8|Hostile living plant unfurls with a rising hiss of rustling leaves and stretching woody creaks, slightly lower register
+Vine_Hurt_2|0.85|Fibrous wet stalk tearing with a small wooden squeal, slightly lower register
+Vine_Death_2|3|Thorny plant monster wilts, snapping stems collapsing with a flutter of dry leaves, slightly lower register
+Vine_Idle_2|2|Living roots slowly twisting and creaking amid quiet leafy rustle, slightly lower register
+Crypt_Stone_2|3|Ancient sarcophagus lid slides open with a low grinding stone scrape and a final knock, slightly lower register
+Gate_Latch_2|1.1|Rusty portcullis locking pawl falls into place with a chunky metallic clunk, slightly lower register
+Trap_Plate_2|0.9|Hidden floor flagstone depresses under a foot with a muted stone scrape and mechanical click, slightly lower register
+Trap_Reset_2|1.6|Old ratcheting spring mechanism winding back into place, slightly lower register
+Crypt_Dust_2|2|A few grains of grit and loose small stones fall from a ceiling onto stone paving, slightly lower register
+Water_Drop_2|1.5|One fat droplet falling into a deep hollow cistern pool, slightly lower register
+Chain_Tug_2|1.6|Hanging iron chain suddenly pulled taut and settling, slightly lower register
+Chest_Open_2|2.3|Heavy wooden treasure chest lid creaks open on old hinges, small metal catch, slightly lower register
+Coin_Pickup_2|0.9|Hand scooping a few heavy gold coins with tiny bright jingles, slightly lower register
+Potion_Drink_2|1.8|Small glass vial tipped up and two quick liquid gulps, slightly lower register
+Key_Pickup_2|0.8|Heavy old brass key lifted off stone, subtle clink, slightly lower register
+Cloth_Rustle_2|1.1|Thick worn leather bag and cloth rustling as a hand searches inside, slightly lower register
+Bone_Hit_2|0.7|Single dry hard crack on hollow old bone with a tiny splinter, slightly lower register
+Metal_Hit_2|0.8|Solid hammerlike knock on dull old iron, short metallic tail, slightly lower register
+Water_Hit_2|0.8|Single compact splash into a shallow puddle, slightly lower register
+Slime_Hit_2|0.6|Taut membrane slapped and a small splash of viscous liquid, slightly lower register
+Bed_Cistern|18|Still underground cistern water softly lapping with occasional irregular tiny trickles and cavernous distant air 
+Bed_Crypt|20|Old burial vault air, almost still with subtle cold whistling through tiny stone gaps and occasional sifting dust
+Bed_Barracks|18|Abandoned stone barracks interior with low fire crackling softly in a distant hearth, faint timber settling
+Bed_Throne|20|Vast ancient vaulted throne hall, quiet low airy pressure, wind filtering in through distant arches
+Guard_Block_3|1|Heavy leather backed iron shield receiving one solid blow, compact woody thunk with muted metal tick, short and controlled, no sustained ring, sharper and shorter
+Guard_Parry_3|1.2|Single crisp glancing steel deflection, short bright ching over a soft wooden knock, damped tail, sharper and shorter
+Ogre_Attack_3|1.1|Massive male ogre deep guttural effort grunt, sudden chesty bark, breath propelled and rough, sharper and shorter
+Slime_Step_3|0.7|One small gelatinous blob bouncing onto damp stone, soft suction plop with a tiny liquid wobble, sharper and shorter
+Skeleton_Step_3|0.6|One bony bare foot scuff on limestone, two delicate dry hollow toe clicks, sharper and shorter
+Ogre_Alert_3|2.4|Giant male ogre sniffs sharply then gives a threatening low bass roar, gravel throat, furious recognition, sharper and shorter
+Ogre_Hurt_3|0.9|Huge male ogre gives one sudden deep pained grunt, thick rasp, air knocked out, sharper and shorter
+Ogre_Death_3|3.7|Huge ogre collapsing vocal, deep wounded bellow falling into air escaping a cavernous chest and fading away, sharper and shorter
+Ogre_Taunt_3|2.6|Massive brutish ogre mocking an opponent with a gravelly bass chuckle through tusks and a sneering snort, sharper and shorter
+Ogre_Idle_3|2.5|Great heavy ogre slow nasal inhale and deep rumbling exhale with slight throat rattle, sharper and shorter
+Ogre_Slam_3|2.1|Enormous heavy fists pound flagstone together, bassy dense thud with brief brittle stone chips scattering, sharper and shorter
+Ogre_Stomp_3|1.3|One massive bare foot stomps a stone slab, short low seismic thump with loose grit, sharper and shorter
+Ogre_Hook_3|0.7|One heavy rush of air from a giant swinging his arm, thick fast low cloth swoosh, sharper and shorter
+Ogre_Break_3|1.6|Huge ogre surprised reeling backwards, low strained groan breaking into a breathless gasp, sharper and shorter
+Ogre_Fall_3|2.3|Massive heavy clothed body crashing onto flagstone, dull weighty double thump, belt buckle clinks and dust settles, sharper and shorter
+Skeleton_Attack_3|0.95|Undead skeleton sudden hollow raspy battle hiss with a sharp dry jaw clack, sharper and shorter
+Skeleton_Alert_3|1.8|Undead skeleton wakes, rattling teeth followed by eerie inhaled hollow whisper growl, sharper and shorter
+Skeleton_Hurt_3|0.65|Quick sharp clatter of dry hollow bones jolted together, sharper and shorter
+Skeleton_Death_3|2.8|Human skeleton crumbling to a pile on stone, cascading hollow bone clacks with a skull rolling to rest, sharper and shorter
+Skeleton_Taunt_3|2.2|Undead skeleton mocking laugh made of breathy dusty wheezes and rhythmic jaw clicks, sharper and shorter
+Skeleton_Idle_3|1.9|Delicate old skeletal joints shifting, brittle creak and quiet jaw ticking, sharper and shorter
+Skeleton_Break_3|1.2|Loose skeleton rib cage buckling and rattling with a brittle crack, sharper and shorter
+Armed_Step_3|0.75|A single bony footfall on stone accompanied by light tarnished chainmail chatter, sharper and shorter
+Armed_Attack_3|1.1|Armored undead knight sharp hollow exhaled rasp through a rusted helmet with rattling mail, sharper and shorter
+Armed_Death_3|3|Armored skeleton collapsing, hollow bones cascading with loose metal armor clinking to rest on stone, sharper and shorter
+Slime_Attack_3|0.75|Elastic slime creature launches, springy wet stretch and snappy suction release, sharper and shorter
+Slime_Alert_3|1.4|Curious gelatinous creature rising two note vocal gurgle, resonant bubbles swelling with alarm, sharper and shorter
+Slime_Hurt_3|0.8|Gelatinous blob squeaks in pain, short wet high pitched bubble burst, sharper and shorter
+Slime_Death_3|2.4|Large slime monster bursts and deflates into a spreading puddle, sticky splashes trailing into tiny pops, sharper and shorter
+Slime_Taunt_3|1.8|Mischievous slime monster chuckles in three rhythmic bubbly gurgles, sharper and shorter
+Slime_Idle_3|2.1|Soft viscous liquid shifting with tiny internal air bubbles in a living jelly, sharper and shorter
+Slime_Break_3|1.2|Large wet jelly creature collapsing into itself with a low suction gulp and wobble, sharper and shorter
+Goblin_Alert_3|1.2|Small adult male goblin abrupt nasal warning screech, scratchy mischievous and sharp, sharper and shorter
+Goblin_Taunt_3|2|Small nasty male goblin raspy high nasal mocking cackle and a snort, sharper and shorter
+Goblin_Idle_3|1.5|Sneaky small goblin suspicious double sniff and a faint gravelly mutter without words, sharper and shorter
+Goblin_Break_3|1|Small goblin surprised high yelp and strangled wheezing gasp, sharper and shorter
+Goblin_Hurt_3|0.7|Small male goblin sharp nasal pained yelp, sharper and shorter
+Goblin_Step_3|0.55|Single soft leathery bare goblin foot padding on dusty stone with a faint claw scrape, sharper and shorter
+Vine_Step_3|1.1|Thorny living root dragging over stone with dry leaf rustle, sharper and shorter
+Vine_Attack_3|0.9|Thick plant tendril whips through air with a sharp woody snap, sharper and shorter
+Vine_Alert_3|1.8|Hostile living plant unfurls with a rising hiss of rustling leaves and stretching woody creaks, sharper and shorter
+Vine_Hurt_3|0.85|Fibrous wet stalk tearing with a small wooden squeal, sharper and shorter
+Vine_Death_3|3|Thorny plant monster wilts, snapping stems collapsing with a flutter of dry leaves, sharper and shorter
+Vine_Idle_3|2|Living roots slowly twisting and creaking amid quiet leafy rustle, sharper and shorter
+Crypt_Stone_3|3|Ancient sarcophagus lid slides open with a low grinding stone scrape and a final knock, sharper and shorter
+Gate_Latch_3|1.1|Rusty portcullis locking pawl falls into place with a chunky metallic clunk, sharper and shorter
+Trap_Plate_3|0.9|Hidden floor flagstone depresses under a foot with a muted stone scrape and mechanical click, sharper and shorter
+Trap_Reset_3|1.6|Old ratcheting spring mechanism winding back into place, sharper and shorter
+Crypt_Dust_3|2|A few grains of grit and loose small stones fall from a ceiling onto stone paving, sharper and shorter
+Water_Drop_3|1.5|One fat droplet falling into a deep hollow cistern pool, sharper and shorter
+Chain_Tug_3|1.6|Hanging iron chain suddenly pulled taut and settling, sharper and shorter
+Chest_Open_3|2.3|Heavy wooden treasure chest lid creaks open on old hinges, small metal catch, sharper and shorter
+Coin_Pickup_3|0.9|Hand scooping a few heavy gold coins with tiny bright jingles, sharper and shorter
+Potion_Drink_3|1.8|Small glass vial tipped up and two quick liquid gulps, sharper and shorter
+Key_Pickup_3|0.8|Heavy old brass key lifted off stone, subtle clink, sharper and shorter
+Cloth_Rustle_3|1.1|Thick worn leather bag and cloth rustling as a hand searches inside, sharper and shorter
+Bone_Hit_3|0.7|Single dry hard crack on hollow old bone with a tiny splinter, sharper and shorter
+Metal_Hit_3|0.8|Solid hammerlike knock on dull old iron, short metallic tail, sharper and shorter
+Water_Hit_3|0.8|Single compact splash into a shallow puddle, sharper and shorter
+Slime_Hit_3|0.6|Taut membrane slapped and a small splash of viscous liquid, sharper and shorter
+Guard_Block_4|1|Heavy leather backed iron shield receiving one solid blow, compact woody thunk with muted metal tick, short and controlled, no sustained ring, softer restrained variation
+Guard_Parry_4|1.2|Single crisp glancing steel deflection, short bright ching over a soft wooden knock, damped tail, softer restrained variation
+Ogre_Attack_4|1.1|Massive male ogre deep guttural effort grunt, sudden chesty bark, breath propelled and rough, softer restrained variation
+Slime_Step_4|0.7|One small gelatinous blob bouncing onto damp stone, soft suction plop with a tiny liquid wobble, softer restrained variation
+Skeleton_Step_4|0.6|One bony bare foot scuff on limestone, two delicate dry hollow toe clicks, softer restrained variation
+Ogre_Hurt_4|0.9|Huge male ogre gives one sudden deep pained grunt, thick rasp, air knocked out, softer restrained variation
+Skeleton_Attack_4|0.95|Undead skeleton sudden hollow raspy battle hiss with a sharp dry jaw clack, softer restrained variation
+Skeleton_Hurt_4|0.65|Quick sharp clatter of dry hollow bones jolted together, softer restrained variation
+Armed_Step_4|0.75|A single bony footfall on stone accompanied by light tarnished chainmail chatter, softer restrained variation
+Armed_Attack_4|1.1|Armored undead knight sharp hollow exhaled rasp through a rusted helmet with rattling mail, softer restrained variation
+Slime_Attack_4|0.75|Elastic slime creature launches, springy wet stretch and snappy suction release, softer restrained variation
+Slime_Hurt_4|0.8|Gelatinous blob squeaks in pain, short wet high pitched bubble burst, softer restrained variation
+Goblin_Hurt_4|0.7|Small male goblin sharp nasal pained yelp, softer restrained variation
+Goblin_Step_4|0.55|Single soft leathery bare goblin foot padding on dusty stone with a faint claw scrape, softer restrained variation
+Vine_Step_4|1.1|Thorny living root dragging over stone with dry leaf rustle, softer restrained variation
+Vine_Attack_4|0.9|Thick plant tendril whips through air with a sharp woody snap, softer restrained variation
+Vine_Hurt_4|0.85|Fibrous wet stalk tearing with a small wooden squeal, softer restrained variation
+Bone_Hit_4|0.7|Single dry hard crack on hollow old bone with a tiny splinter, softer restrained variation
+Metal_Hit_4|0.8|Solid hammerlike knock on dull old iron, short metallic tail, softer restrained variation
+Water_Hit_4|0.8|Single compact splash into a shallow puddle, softer restrained variation
+Slime_Hit_4|0.6|Taut membrane slapped and a small splash of viscous liquid, softer restrained variation
+Guard_Block_5|1|Heavy leather backed iron shield receiving one solid blow, compact woody thunk with muted metal tick, short and controlled, no sustained ring, heavier forceful variation
+Guard_Parry_5|1.2|Single crisp glancing steel deflection, short bright ching over a soft wooden knock, damped tail, heavier forceful variation
+Ogre_Attack_5|1.1|Massive male ogre deep guttural effort grunt, sudden chesty bark, breath propelled and rough, heavier forceful variation
+Slime_Step_5|0.7|One small gelatinous blob bouncing onto damp stone, soft suction plop with a tiny liquid wobble, heavier forceful variation
+Skeleton_Step_5|0.6|One bony bare foot scuff on limestone, two delicate dry hollow toe clicks, heavier forceful variation
+Ogre_Hurt_5|0.9|Huge male ogre gives one sudden deep pained grunt, thick rasp, air knocked out, heavier forceful variation
+Skeleton_Attack_5|0.95|Undead skeleton sudden hollow raspy battle hiss with a sharp dry jaw clack, heavier forceful variation
+Skeleton_Hurt_5|0.65|Quick sharp clatter of dry hollow bones jolted together, heavier forceful variation
+Armed_Step_5|0.75|A single bony footfall on stone accompanied by light tarnished chainmail chatter, heavier forceful variation
+Armed_Attack_5|1.1|Armored undead knight sharp hollow exhaled rasp through a rusted helmet with rattling mail, heavier forceful variation
+Slime_Attack_5|0.75|Elastic slime creature launches, springy wet stretch and snappy suction release, heavier forceful variation
+Slime_Hurt_5|0.8|Gelatinous blob squeaks in pain, short wet high pitched bubble burst, heavier forceful variation
+Goblin_Hurt_5|0.7|Small male goblin sharp nasal pained yelp, heavier forceful variation
+Goblin_Step_5|0.55|Single soft leathery bare goblin foot padding on dusty stone with a faint claw scrape, heavier forceful variation
+Vine_Step_5|1.1|Thorny living root dragging over stone with dry leaf rustle, heavier forceful variation
+Vine_Attack_5|0.9|Thick plant tendril whips through air with a sharp woody snap, heavier forceful variation
+Vine_Hurt_5|0.85|Fibrous wet stalk tearing with a small wooden squeal, heavier forceful variation
+Bone_Hit_5|0.7|Single dry hard crack on hollow old bone with a tiny splinter, heavier forceful variation
+Metal_Hit_5|0.8|Solid hammerlike knock on dull old iron, short metallic tail, heavier forceful variation
+Water_Hit_5|0.8|Single compact splash into a shallow puddle, heavier forceful variation
+Slime_Hit_5|0.6|Taut membrane slapped and a small splash of viscous liquid, heavier forceful variation
+Bed_Sewer|22|Subterranean narrow stone sewer channel steady slow flowing water with subtle gurgles, muted dripping
+Bed_Prison|18|Echoing deserted prison block air, subtle ventilation draft, rare faint distant dangling chains
+Bed_Library|20|Hushed old archive with soft dry moving air, occasional barely audible loose paper flutter and shelf creak
+Bed_Shrine|20|Ancient sacred chamber, subtle candle flame flutter, soft cool wind through carved rock, quiet and mysterious
+Bed_Pit|22|Bottomless rocky chasm deep slowly undulating wind, faint distant falling sand
+Bed_Tunnel|18|Tight low drafty crawlway, dusty close gritty airflow, earth settling
+Bed_Fungal|20|Humid mushroom cavern with gentle liquid bubbling, faint clicking insects and moist air
+Bed_Torch|12|Small wall torch burning with gentle constant flame flutter and occasional soft resin ticks
+Bed_Stream|20|Shallow rocky underground stream rippling over small stones
+Bed_Mines|18|Abandoned mine shaft low draft, strained wooden supports softly creak, rare distant gravel fall
+Bed_Rain|24|Soft steady rain falling into an open stone courtyard, patter on flagstones with distant drains
+Bed_Forge|20|Distant charcoal furnace breathing slowly with low fire rumble and tiny ember pops
+Bed_Alcove|16|Dead quiet cramped stone recess, soft subtle dry air and occasional tiny sand particle falling
+Bed_Roots|18|Living roots softly creaking around damp masonry, faint drip and organic rustle
+Kobold_Alert_1|1.3|Small fierce reptilian kobold gives a sudden rising rasp ending in a doglike warning bark
+Kobold_Attack_1|0.8|Hunched little lizard warrior sharp throaty exertion yip ending in hiss
+Kobold_Hurt_1|0.9|Startled reptilian kobold pain squeal with a sharp breath
+Kobold_Death_1|2.6|Little reptile monster falling wail fades into a dry rattling breath
+Kobold_Idle_1|1.6|Small reptilian kobold sniffing twice with tongue flicks
+Kobold_Step_1|0.6|One light scaled foot with little claws tapping dusty limestone
+Kobold_Taunt_1|2.1|Small reptilian kobold gives a raspy triumphant series of yipping chortles
+Kobold_Break_1|1.3|Little kobold shocked squeak and scrambling breath
+Chest_Close_1|1|Heavy old oak chest lid shuts with a solid cushioned knock and brass latch
+Slime_Slam_1|1.1|Heavy liquid gel body splattering onto wet flagstones in one flat slap
+Slime_Lash_1|0.65|Wet strand of elastic slime whipping out and snapping back sharply
+Slime_Lunge_1|0.7|Quick forward blob of sticky liquid going plop with a wet slap
+Skeleton_Swing_1|0.6|Bony arm swishing rapidly through the air with rattling knuckles
+Armed_Swing_1|0.65|Rusty old steel short blade swish, fast sharp trailing hiss and tiny ring
+Ogre_Step_1|0.95|One immense bare leathery foot planting on dusty limestone with heavy low weight and a tiny grit scuff
+Portal_Enter_1|2.7|Ancient descent portal opening, ethereal rush of air and deep resonant stone hum falling in pitch
+Shrine_Bless_1|3.5|Single shimmering golden blessing, soft upward resonant glass chimes dissolving into warm air
+Lock_Fail_1|0.7|Rusted iron lock resisting, quick double click with dull thud
+Door_Unseal_1|2.3|Ancient stone vault mechanism unlocking, deep rumble with two heavy bolts pulling free
+Coffin_Close_1|2|Heavy stone sarcophagus lid grating closed then coming to rest
+Kobold_Alert_2|1.3|Small fierce reptilian kobold gives a sudden rising rasp ending in a doglike warning bark with a quieter onset
+Kobold_Attack_2|0.8|Hunched little lizard warrior sharp throaty exertion yip ending in hiss with a quieter onset
+Kobold_Hurt_2|0.9|Startled reptilian kobold pain squeal with a sharp breath with a quieter onset
+Kobold_Death_2|2.6|Little reptile monster falling wail fades into a dry rattling breath with a quieter onset
+Kobold_Idle_2|1.6|Small reptilian kobold sniffing twice with tongue flicks with a quieter onset
+Kobold_Step_2|0.6|One light scaled foot with little claws tapping dusty limestone with a quieter onset
+Kobold_Taunt_2|2.1|Small reptilian kobold gives a raspy triumphant series of yipping chortles with a quieter onset
+Kobold_Break_2|1.3|Little kobold shocked squeak and scrambling breath with a quieter onset
+Chest_Close_2|1|Heavy old oak chest lid shuts with a solid cushioned knock and brass latch with a quieter onset
+Slime_Slam_2|1.1|Heavy liquid gel body splattering onto wet flagstones in one flat slap with a quieter onset
+Slime_Lash_2|0.65|Wet strand of elastic slime whipping out and snapping back sharply with a quieter onset
+Slime_Lunge_2|0.7|Quick forward blob of sticky liquid going plop with a wet slap with a quieter onset
+Skeleton_Swing_2|0.6|Bony arm swishing rapidly through the air with rattling knuckles with a quieter onset
+Armed_Swing_2|0.65|Rusty old steel short blade swish, fast sharp trailing hiss and tiny ring with a quieter onset
+Ogre_Step_2|0.95|One immense bare leathery foot planting on dusty limestone with heavy low weight and a tiny grit scuff with a quieter onset
+Portal_Enter_2|2.7|Ancient descent portal opening, ethereal rush of air and deep resonant stone hum falling in pitch with a quieter onset
+Shrine_Bless_2|3.5|Single shimmering golden blessing, soft upward resonant glass chimes dissolving into warm air with a quieter onset
+Lock_Fail_2|0.7|Rusted iron lock resisting, quick double click with dull thud with a quieter onset
+Door_Unseal_2|2.3|Ancient stone vault mechanism unlocking, deep rumble with two heavy bolts pulling free with a quieter onset
+Coffin_Close_2|2|Heavy stone sarcophagus lid grating closed then coming to rest with a quieter onset
+Kobold_Alert_3|1.3|Small fierce reptilian kobold gives a sudden rising rasp ending in a doglike warning bark with extra weight
+Kobold_Attack_3|0.8|Hunched little lizard warrior sharp throaty exertion yip ending in hiss with extra weight
+Kobold_Hurt_3|0.9|Startled reptilian kobold pain squeal with a sharp breath with extra weight
+Kobold_Death_3|2.6|Little reptile monster falling wail fades into a dry rattling breath with extra weight
+Kobold_Idle_3|1.6|Small reptilian kobold sniffing twice with tongue flicks with extra weight
+Kobold_Step_3|0.6|One light scaled foot with little claws tapping dusty limestone with extra weight
+Kobold_Taunt_3|2.1|Small reptilian kobold gives a raspy triumphant series of yipping chortles with extra weight
+Kobold_Break_3|1.3|Little kobold shocked squeak and scrambling breath with extra weight
+Chest_Close_3|1|Heavy old oak chest lid shuts with a solid cushioned knock and brass latch with extra weight
+Slime_Slam_3|1.1|Heavy liquid gel body splattering onto wet flagstones in one flat slap with extra weight
+Slime_Lash_3|0.65|Wet strand of elastic slime whipping out and snapping back sharply with extra weight
+Slime_Lunge_3|0.7|Quick forward blob of sticky liquid going plop with a wet slap with extra weight
+Skeleton_Swing_3|0.6|Bony arm swishing rapidly through the air with rattling knuckles with extra weight
+Armed_Swing_3|0.65|Rusty old steel short blade swish, fast sharp trailing hiss and tiny ring with extra weight
+Ogre_Step_3|0.95|One immense bare leathery foot planting on dusty limestone with heavy low weight and a tiny grit scuff with extra weight
+Portal_Enter_3|2.7|Ancient descent portal opening, ethereal rush of air and deep resonant stone hum falling in pitch with extra weight
+Shrine_Bless_3|3.5|Single shimmering golden blessing, soft upward resonant glass chimes dissolving into warm air with extra weight
+Lock_Fail_3|0.7|Rusted iron lock resisting, quick double click with dull thud with extra weight
+Door_Unseal_3|2.3|Ancient stone vault mechanism unlocking, deep rumble with two heavy bolts pulling free with extra weight
+Coffin_Close_3|2|Heavy stone sarcophagus lid grating closed then coming to rest with extra weight
+Reel_Ogre_Listen|18|Variation reel of six distinct isolated takes of massive male ogre sniffing and listening, deep throat rumbles. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ogre_Breath|18|Variation reel of six distinct isolated takes of huge male ogre winded after a chase, strained inhales and wheezing exhausted exhales. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ogre_Roar|18|Variation reel of six distinct isolated takes of gigantic male ogre bellowing aggressive territorial challenges with a low broken snarl. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ogre_Recovery|18|Variation reel of six distinct isolated takes of giant male ogre straining to rise from the ground with deep effort grunts. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ogre_Laugh|18|Variation reel of six distinct isolated takes of huge male ogre snorting with contempt then laughing in low brutish chuckles. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ogre_Shuffle|18|Variation reel of six distinct isolated takes of massive bare leathery feet sliding grit and scraping while shifting weight. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Sneak|18|Variation reel of six distinct isolated takes of small sneaky male goblin stifled nasal chuckles and quiet breathing. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Listen|18|Variation reel of six distinct isolated takes of small adult goblin inquisitive high raspy grunts and questioning squeaks. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Panic|18|Variation reel of six distinct isolated takes of cowardly little goblin yelping and whimpering in retreat. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Laugh|18|Variation reel of six distinct isolated takes of sly male goblin cackling in malicious short bursts. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Barks|18|Variation reel of six distinct isolated takes of little male goblin rallying his allies with raspy invented goblin syllables. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Goblin_Gear|18|Variation reel of six distinct isolated takes of small adventurer belt with leather pouch straps creaking and buckles clicking. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Slime_Hop|18|Variation reel of six distinct isolated takes of gelatinous creature elastic push off followed by wet slap landing. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Slime_Split|18|Variation reel of six distinct isolated takes of large viscous jelly tearing apart and reforming with little popping bubbles. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Slime_Listen|18|Variation reel of six distinct isolated takes of inquisitive jelly monster making questioning rising bubble trills. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Slime_Scared|18|Variation reel of six distinct isolated takes of gel monster flinching with rapid frightened squeaky gurgles. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Slime_Digest|18|Variation reel of six distinct isolated takes of gooey monster swallowing and digesting a meal with viscous internal gurgles. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Rise|18|Variation reel of six distinct isolated takes of dry hollow bones assembling into a human skeleton that rises upright. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Look|18|Variation reel of six distinct isolated takes of dry skull turning on a spine with a series of fine brittle ticks. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Guard|18|Variation reel of six distinct isolated takes of armored skeleton raising a battered buckler with chain mail rustle. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Fall|18|Variation reel of six distinct isolated takes of skeleton falling to knees then crumpling into dry hollow bones. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Hiss|18|Variation reel of six distinct isolated takes of undead skeleton releasing eerie airy threatening hisses through teeth. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Skeleton_Shuffle|18|Variation reel of six distinct isolated takes of bony feet scuffing across stone in a sideways shuffle. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Kobold_Listen|18|Variation reel of six distinct isolated takes of small canine reptile monster sniffing then cocking its head with curious little chirps. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Kobold_Rally|18|Variation reel of six distinct isolated takes of small canine reptile warrior barking sharp commands in invented squeaky syllables. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Kobold_Scurry|18|Variation reel of six distinct isolated takes of small hard reptile claws scampering on stone then stopping abruptly. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Vine_Pulse|18|Variation reel of six distinct isolated takes of thick plant bladders filling with fluid then expelling spores in a puff. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Vine_Snare|18|Variation reel of six distinct isolated takes of thorny plant wrapping tight around a leather boot with creaking tension. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Vine_Sprout|18|Variation reel of six distinct isolated takes of fast growing woody vine sprouting from crumbling soil with leafy unfurl. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Dust|18|Variation reel of six distinct isolated takes of single soft leather boot step on dusty flagstone. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Wood|18|Variation reel of six distinct isolated takes of one worn leather boot landing on a slightly creaky oak board. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Gravel|18|Variation reel of six distinct isolated takes of one leather boot step crunching on loose gravel and grit. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Puddle|18|Variation reel of six distinct isolated takes of one boot stepping in shallow water on stone with a small splash. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Mud|18|Variation reel of six distinct isolated takes of one leather boot lifting from sticky mud with soft suction. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Foot_Stairs|18|Variation reel of six distinct isolated takes of boot planting hard on chipped stone stair with toe scuff. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Cage_Rattle|18|Variation reel of six distinct isolated takes of suspended iron prison cage shifting with a rough rusty squeak. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Pottery_Break|18|Variation reel of six distinct isolated takes of small clay urn breaking on limestone into scattered shards. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Crate_Break|18|Variation reel of six distinct isolated takes of hollow wooden crate collapsing with dry splintering cracks. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Book_Drop|18|Variation reel of six distinct isolated takes of heavy old leather bound tome dropping onto a stone floor with pages fluttering. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Loose_Coins|18|Variation reel of six distinct isolated takes of small ancient coins bouncing and settling individually on flagstone. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Rubble_Fall|18|Variation reel of six distinct isolated takes of dust and small gritty stones trickling down an old masonry wall. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Reel_Ember_Pops|18|Variation reel of six distinct isolated takes of sharp isolated pops and soft sputters from a wall torch. Leave a full second of silence between each take. Dry studio foley, clean quiet background. No music or recognizable speech.
+Bed_Kitchen|24|Old underground kitchen quiet cooking pot simmer over a fire, gentle occasional bubbles
+Bed_Merchant|24|Safe underground trading alcove with gentle canvas awning flutter and soft distant market murmur without intelligible speech
+Bed_Armory|24|Quiet abandoned armory, low wind through metal racks, hanging iron rings softly tinkling occasionally
+Bed_Pantry|24|Dry cellar stillness with faint tiny mouse movement between sacks, rustling straw
+Bed_Treasury|24|Vast sealed underground treasure vault, subtle metallic resonance and quiet dust shifting
+Bed_Study|24|Still private medieval study with a quill scratching softly on parchment and a quiet candle
+Bed_Reliquary|24|Mystical reliquary soft glassy crystal resonance carried by a gentle airy draft
+Bed_Exit|24|Deep old magical portal quietly revolving with resonant shifting air pressure, subdued and steady
+Bed_Start|24|Faint sheltered entrance cave wind, barely audible forest birds far outside
+Bed_DeepHall|24|Long dry stone corridors with subtle air movement, tension from distant structural settling
+Bed_Catacomb|24|Vast crypt with a low breathy wind through burial niches and distant echoing grit
+Bed_SlimeNest|24|Quiet mostly still wet underground pool where viscous bubbles rise irregularly
+Bed_VineNest|24|Subterranean thorn garden with gentle leaf movement, sporadic quiet seed pods ticking
+Bed_SkeletonVault|24|Haunted underground vault where air whistles softly through hollow skulls, sparse eerie breathy textures
+Ogre_Challenge_1|3.4|Massive gravel voiced ogre beats his chest twice and snarls a long aggressive challenge, breathy low register
+Goblin_Surrender_1|2.5|Frightened little male goblin frantic pleading gibberish descending into a shuddering whimper
+Guardian_Wake_1|3|Ancient stone guardian awakens, grinding rock shifts followed by a hollow exhalation, dust falling

@@ -1,0 +1,69 @@
+using UnityEngine;
+
+namespace DungeonGen
+{
+    // Added only to the equipped prefab. The guard pose and damage response
+    // sample the same value, including while coming out of recovery.
+    [DisallowMultipleComponent, RequireComponent(typeof(SkeletonCombat))]
+    public sealed class SkeletonGuard : MonoBehaviour, IDamageMitigator
+    {
+        [Range(0,1)] public float reduction = 0.6f;
+        public float Raised { get; private set; }
+        SkeletonCombat combat;
+        NpcBrain brain;
+        MeleeAttack melee;
+        Animator animator;
+        Health health;
+        float firstBlock = -10, nextParry, riposteUntil;
+        internal bool Riposte => Time.time < riposteUntil;
+        internal bool Bracing => Time.time-firstBlock < .88f && Time.time>=nextParry;
+        internal float BracePose { get; private set; }
+
+        void Awake()
+        {
+            combat = GetComponent<SkeletonCombat>();
+            brain = GetComponent<NpcBrain>();
+            melee = GetComponent<MeleeAttack>();
+            animator = GetComponent<Animator>();
+            health = GetComponent<Health>();
+        }
+
+        void Update()
+        {
+            bool ready = brain.IsAlerted && animator.enabled && !health.IsDead && !melee.Suppressed;
+            Raised = Mathf.MoveTowards(Raised, ready ? 1 : 0, Time.deltaTime*3.5f);
+            BracePose = Mathf.MoveTowards(BracePose, ready && Bracing ? 1 : 0,Time.deltaTime*6);
+        }
+
+        public Mitigation Mitigate(ref DamageInfo hit)
+        {
+            if (!isActiveAndEnabled || Raised < 0.9f || combat.Active || melee.Suppressed ||
+                !animator.enabled || hit.amount <= 0 ||
+                (hit.type != DamageType.Melee && hit.type != DamageType.Projectile)) return Mitigation.None;
+            Vector3 offset = hit.instigator ? hit.instigator.transform.position - transform.position : -hit.direction;
+            offset.y = 0;
+            if (Vector3.Dot(transform.forward,offset.normalized) < 0.60f) return Mitigation.None;
+            if (hit.type == DamageType.Melee)
+            {
+                // A fully committed overhead or shield bash cracks the guard.
+                if (hit.poiseDamage >= 38)
+                {
+                    firstBlock=-10;
+                    return Mitigation.None;
+                }
+                if (Bracing && Time.time-firstBlock > .2f)
+                {
+                    nextParry=Time.time+3.4f;
+                    riposteUntil=Time.time+.64f;
+                    hit.amount=hit.impulse=hit.poiseDamage=0;
+                    return Mitigation.Of(DamageOutcome.Parried,SurfaceType.Metal);
+                }
+                firstBlock=Time.time;
+            }
+            hit.amount *= 1-reduction;
+            hit.impulse *= 1-reduction;
+            hit.poiseDamage *= 1-reduction;
+            return Mitigation.Of(DamageOutcome.Blocked, SurfaceType.Metal);
+        }
+    }
+}

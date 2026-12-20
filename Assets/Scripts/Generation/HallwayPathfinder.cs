@@ -59,6 +59,7 @@ namespace DungeonGen
         class FootprintNode
         {
             public int C0, C1, C2, C3;
+            public Vector3Int Min, Max;
             public int EntryIdx, ExitIdx; // legit connection cells for this tentative stair
             public FootprintNode Parent;
         }
@@ -77,6 +78,8 @@ namespace DungeonGen
         readonly int[] cameFrom;
         readonly byte[] cameEdge;
         readonly bool[] closed;
+        // The committed grid is fixed during a search, but changes between corridors.
+        readonly byte[] landingStatus;
         readonly FootprintNode[] chain;
         readonly List<HeapEntry> heap = new List<HeapEntry>();
         int pushOrder;
@@ -93,6 +96,7 @@ namespace DungeonGen
             cameFrom = new int[grid.Length];
             cameEdge = new byte[grid.Length];
             closed = new bool[grid.Length];
+            landingStatus = new byte[grid.Length];
             chain = new FootprintNode[grid.Length];
         }
 
@@ -100,12 +104,10 @@ namespace DungeonGen
         {
             if (seeds.Count == 0 || goals.Count == 0) return null;
 
-            for (int i = 0; i < gScore.Length; i++)
-            {
-                gScore[i] = int.MaxValue;
-                closed[i] = false;
-                chain[i] = null;
-            }
+            System.Array.Fill(gScore, int.MaxValue);
+            System.Array.Clear(closed, 0, closed.Length);
+            System.Array.Clear(chain, 0, chain.Length);
+            System.Array.Clear(landingStatus, 0, landingStatus.Length);
             heap.Clear();
             pushOrder = 0;
 
@@ -144,12 +146,13 @@ namespace DungeonGen
                     {
                         int ti = grid.Index(t);
                         CellType ct = grid[ti];
+                        int c = ct == CellType.Hallway ? costs.ReuseHallway : costs.NewHallway;
                         if ((ct == CellType.Empty || ct == CellType.Hallway) &&
+                            !closed[ti] && uG + c < gScore[ti] &&
+                            LandingOk(t, ti) &&
                             !InChain(uChain, ti) &&
-                            SurroundingsOk(grid, stairs, t) &&
                             ChainAdjacencyOk(uChain, t, ti))
                         {
-                            int c = ct == CellType.Hallway ? costs.ReuseHallway : costs.NewHallway;
                             Relax(ti, uG + c, u, (byte)d, uChain, t);
                         }
                     }
@@ -162,16 +165,28 @@ namespace DungeonGen
             return null;
         }
 
+        bool LandingOk(Vector3Int cell, int index)
+        {
+            if (landingStatus[index] == 0)
+                landingStatus[index] = SurroundingsOk(grid, stairs, cell) ? (byte)1 : (byte)2;
+            return landingStatus[index] == 1;
+        }
+
         void TryStair(Vector3Int pos, int u, int uG, FootprintNode uChain, int dirIndex, Vector3Int dir, int vert)
         {
             Vector3Int exit = pos + dir * 3 + Up * vert;
             if (!grid.InBounds(exit)) return;
 
             int ei = grid.Index(exit);
+            if (closed[ei]) return;
             CellType et = grid[ei];
             if (et != CellType.Empty && et != CellType.Hallway) return;
+            // A committed stair always occupies its first tread. Skip the envelope
+            // checks when Relax would reject even a valid path at this cost.
+            int first = grid.Index(vert > 0 ? pos + dir : exit - dir);
+            int stepCost = grid[first] == CellType.Empty ? costs.NewStair : costs.ReuseStair;
+            if (uG + stepCost >= gScore[ei] || !LandingOk(exit, ei)) return;
             if (InChain(uChain, ei)) return;
-            if (!SurroundingsOk(grid, stairs, exit)) return;   // solid below/above the landing, no foreign stair flanks
             if (!ChainAdjacencyOk(uChain, exit, ei)) return;
 
             // Canonical up-form: entryLow at the lower level, cd = ascent direction.
@@ -181,7 +196,7 @@ namespace DungeonGen
 
             Vector3Int t1 = entryLow + cd;
             Vector3Int t2 = entryLow + cd * 2;
-            int i1 = grid.Index(t1),      i2 = grid.Index(t2);
+            int i1 = first, i2 = grid.Index(t2);
             int i3 = grid.Index(t1 + Up), i4 = grid.Index(t2 + Up);
 
             bool valid;
@@ -238,6 +253,7 @@ namespace DungeonGen
                 newChain = new FootprintNode
                 {
                     C0 = i1, C1 = i2, C2 = i3, C3 = i4,
+                    Min = Vector3Int.Min(t1, t2), Max = Vector3Int.Max(t1, t2) + Up,
                     EntryIdx = grid.Index(entryLow),
                     ExitIdx = grid.Index(entryLow + cd * 3 + Up),
                     Parent = uChain
@@ -314,17 +330,15 @@ namespace DungeonGen
             for (; n != null; n = n.Parent)
             {
                 if (ti == n.EntryIdx || ti == n.ExitIdx) continue;
-                if (Adjacent6(t, grid.Position(n.C0)) || Adjacent6(t, grid.Position(n.C1)) ||
-                    Adjacent6(t, grid.Position(n.C2)) || Adjacent6(t, grid.Position(n.C3)))
+                // The four cells fill a 2×2 rectangle. Manhattan distance to
+                // that rectangle is the minimum distance to any of its cells.
+                int dx = Mathf.Max(0, Mathf.Max(n.Min.x - t.x, t.x - n.Max.x));
+                int dy = Mathf.Max(0, Mathf.Max(n.Min.y - t.y, t.y - n.Max.y));
+                int dz = Mathf.Max(0, Mathf.Max(n.Min.z - t.z, t.z - n.Max.z));
+                if (dx + dy + dz == 1)
                     return false;
             }
             return true;
-        }
-
-        static bool Adjacent6(Vector3Int a, Vector3Int b)
-        {
-            Vector3Int d = a - b;
-            return Mathf.Abs(d.x) + Mathf.Abs(d.y) + Mathf.Abs(d.z) == 1;
         }
 
         List<PathStep> Reconstruct(int goal)

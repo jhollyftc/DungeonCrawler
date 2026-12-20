@@ -485,6 +485,12 @@ namespace DungeonGen
                     light.shadows = (s.disciplinedShadows && s.shadows != LightShadows.None)
                         ? LightShadows.None
                         : s.shadows;
+                    if (Application.isPlaying && s.disciplinedShadows && s.shadows != LightShadows.None &&
+                        light.TryGetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>(out var data))
+                    {
+                        data.additionalLightsShadowResolutionTier = 1;
+                        data.softShadowQuality = UnityEngine.Rendering.Universal.SoftShadowQuality.Low;
+                    }
 #if UNITY_EDITOR
                     light.lightmapBakeType = s.bakeMode switch
                     {
@@ -509,11 +515,8 @@ namespace DungeonGen
                     culler.Register(light, flicker, flame);
                 }
 
-                // Register the torch's WORLD POSITION for the crackle pool. Registered from
-                // `pos` rather than from the light, so a torch with no Light (baked mode, or a
-                // sconce whose light was culled out of existence) still crackles — the fire is
-                // visible in the flame VFX either way.
-                if (audioPool != null) audioPool.Register(pos);
+                // A light or an empty placement slot alone is not a fire.
+                if (audioPool != null && flame != null) audioPool.Register(flame.transform.position, flame);
             }
 
             Debug.Log($"[Dungeon] {accepted.Count} torches placed (from {slots.Count} candidate wall slots).");
@@ -714,6 +717,15 @@ namespace DungeonGen
             if (haveCam && ShadowsEnabled && disciplinedShadows)
             {
                 shadowTimer -= Time.deltaTime;
+                // Fade before the PC pipeline's 10 m cutoff. At strength .3
+                // even full occlusion falls on the lit side of ToonLit's ramp.
+                foreach (var li in currentCasters)
+                {
+                    if (!li) continue;
+                    float distance = Vector3.Distance(camPos, li.transform.position);
+                    float weight = nextCasters.Contains(li) ? 1f - Mathf.InverseLerp(5f, ShadowReach, distance) : 0f;
+                    li.shadowStrength = Mathf.MoveTowards(li.shadowStrength, .3f + .58f * weight, Time.deltaTime * 3.8f);
+                }
                 if (shadowTimer <= 0f)
                 {
                     shadowTimer = shadowUpdateInterval;
@@ -795,7 +807,7 @@ namespace DungeonGen
                 var e = entries[i];
                 if (e.Light == null || !e.Light.enabled) continue;
                 float dsq = (e.Pos - camPos).sqrMagnitude;
-                if (dsq > sq) continue;
+                if (dsq > sq || dsq > ShadowReach * ShadowReach) continue;
 
                 // THE TEST RADIUS IS A FRACTION OF THE LIGHT RANGE, NOT THE WHOLE THING, and that
                 // fraction is the entire usefulness of this feature. Measured with a range of 12m,
@@ -900,39 +912,37 @@ namespace DungeonGen
             // against the new light, six times over for a point light's six faces. Steady state
             // is cheap; the CHANGE is what costs.
             //
-            // So new casters are rationed. Incumbents are taken freely in ranked order and only
-            // `maxPromotionsPerUpdate` newcomers are admitted per pass, walking further down the
-            // ranking for incumbents to fill the remaining slots. Turning a corner then ramps its
-            // shadows in over a few updates instead of re-culling every light in one frame.
+            // Admit at most maxPromotionsPerUpdate newcomers per pass as slots become free.
             //
             // A SHORT UPDATE INTERVAL IS NOT THE ALTERNATIVE FIX, though it looks like one:
             // freezing the set (interval 999) removed the spikes and also meant a torch you walk
             // up to never starts casting at all. Rationing keeps the responsiveness and drops the
             // cost, which the interval alone cannot do.
             nextCasters.Clear();
-            int promotions = 0;
-            for (int a = 0; a < shadowCandidates.Count && nextCasters.Count < keep; a++)
-            {
-                var li = entries[shadowCandidates[a]].Light;
-                if (li == null) continue;
+            for (int a = 0; a < keep; a++)
+                nextCasters.Add(entries[shadowCandidates[a]].Light);
 
-                if (!currentCasters.Contains(li))
-                {
-                    if (promotions >= Mathf.Max(1, maxPromotionsPerUpdate)) continue;
-                    promotions++;
-                }
-
-                nextCasters.Add(li);
-                if (li.shadows != shadowMode) li.shadows = shadowMode;
-                currentCasters.Remove(li);
-            }
-            // Whatever remains in currentCasters is no longer a caster.
+            // Keep each outgoing cubemap until its shadow has faded away.
+            retiring.Clear();
             foreach (var li in currentCasters)
-                if (li != null) li.shadows = LightShadows.None;
-            currentCasters.Clear();
-            for (int a = 0; a < nextCasters.Count; a++)
-                currentCasters.Add(nextCasters[a]);
+            {
+                if (li && li.enabled && (nextCasters.Contains(li) || li.shadowStrength > .301f)) continue;
+                if (li) li.shadows = LightShadows.None;
+                retiring.Add(li);
+            }
+            foreach (var li in retiring) currentCasters.Remove(li);
+            int promotions = 0;
+            foreach (var li in nextCasters)
+            {
+                if (currentCasters.Count >= keep || promotions >= Mathf.Max(1, maxPromotionsPerUpdate)) break;
+                if (!li || !currentCasters.Add(li)) continue;
+                li.shadowStrength = .3f;
+                li.shadows = shadowMode;
+                promotions++;
+            }
         }
+        const float ShadowReach = 9f;
+        readonly System.Collections.Generic.List<Light> retiring = new System.Collections.Generic.List<Light>();
 
         /// <summary>
         /// Can a light at <paramref name="c"/> with radius <paramref name="r"/> touch the view?

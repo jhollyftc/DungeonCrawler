@@ -129,9 +129,9 @@ namespace DungeonGen
 
             // Two-handed carry owns the hands entirely — the viewmodel is already
             // stowed, and re-showing it here would put a bow through a carried barrel.
-            if (carry != null && carry.IsCarrying)
+            if (carry != null && carry.HandsBusy)
             {
-                if (debugLoadout) Debug.Log("[Loadout] swap refused — carrying something.", this);
+                if (debugLoadout) Debug.Log("[Loadout] swap refused — hands occupied.", this);
                 return;
             }
 
@@ -241,6 +241,9 @@ namespace DungeonGen
             foreach (var g in VisibleRoots(slot)) if (g == go) return true;
             return false;
         }
+
+        internal bool CanStow => pendingExchange == null && Time.time >= readyAt && !IsBusy()
+            && (!melee || !melee.WindingBash);
 
         bool IsBusy()
         {

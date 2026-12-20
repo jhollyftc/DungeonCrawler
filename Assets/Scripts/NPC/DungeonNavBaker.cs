@@ -52,10 +52,21 @@ namespace DungeonGen
         [Header("NPCs (v1: wanderers)")]
         [Tooltip("NPC prefab: NavMeshAgent + CharacterController + NpcLocomotion + NpcBrain + CharacterControllerPhysicsPush. Spawned after each bake, play mode only.")]
         public GameObject npcPrefab;
-        [Tooltip("How many to spawn, each in a different random room.")]
+        [Tooltip("Total NPC cap, including ogres and kobold pairs. DungeonPopulation distributes this budget between rooms and corridors when present.")]
         public int npcCount = 1;
+
         [Tooltip("Never spawn an NPC in the room the player starts in.")]
         public bool avoidSpawnRoom = true;
+
+        [Header("Ogre encounters")]
+        public OgreEncounter ogrePrefab;
+        [Min(0)] public int ogreCount = 1;
+        [Min(1)] public int ogreMinDepth = 3;
+
+        [Header("Kobold encounters")]
+        public KoboldEncounter koboldPrefab;
+        [Min(0)] public int koboldPairs = 1;
+        [Min(1)] public int koboldMinDepth = 2;
 
         DungeonVisualizer vis;
 
@@ -321,6 +332,132 @@ namespace DungeonGen
             Debug.Log(sb.ToString());
         }
 
+        // Prefer a route out of the room. Some floors connect only by ladders,
+        // so a local patrol is still useful when no hall fits this agent.
+        int OgreAccess(DungeonGenerator gen, int roomIndex, Vector3 point, NavMeshQueryFilter filter, NavMeshPath path)
+        {
+            bool Reachable(Vector3 destination) =>
+                NavMesh.SamplePosition(destination, out var hit, vis.cellSize * .45f, filter)
+                && (point - hit.position).sqrMagnitude >= 4f
+                && NavMesh.CalculatePath(point, hit.position, filter, path)
+                && path.status == NavMeshPathStatus.PathComplete;
+
+            foreach (var door in gen.Doors)
+            {
+                if (door.RoomIndex != roomIndex) continue;
+                Vector3 cell = (Vector3)door.HallwayCell + new Vector3(.5f, 0, .5f);
+                if (Reachable(transform.position + cell * vis.cellSize)) return 2;
+            }
+            for (int i = 0; i < 4; i++)
+                if (Reachable(point + Quaternion.Euler(0, 90 * i, 0) * Vector3.forward * 3f)) return 1;
+            return 0;
+        }
+
+        // Reserve slots from the existing budget, with an independent seeded room order.
+        int SpawnOgres(DungeonGenerator gen, Transform root)
+        {
+            if (!ogrePrefab || ogreCount <= 0 || vis.config.depth < ogreMinDepth) return 0;
+            var agent = ogrePrefab.GetComponent<NavMeshAgent>();
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            Room playerRoom = null;
+            if (TryGetComponent<DungeonPlayerSpawner>(out var player) && player.spawnOnPlay)
+                playerRoom = gen.Rooms.Find(room => room.Type == player.spawnRoomType);
+
+            int budget = Mathf.Min(npcCount, ogreCount);
+            int first = new System.Random(vis.seed ^ 0x06AE).Next(gen.Rooms.Count);
+            var path = new NavMeshPath();
+            var choices = new System.Collections.Generic.List<Vector3>();
+            var fallback = new System.Collections.Generic.List<Vector3>();
+            for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < gen.Rooms.Count && choices.Count < budget; i++)
+            {
+                int index = (i + first) % gen.Rooms.Count;
+                var room = gen.Rooms[index];
+                bool preferred = room.Type == RoomType.ThroneRoom || room.Type == RoomType.Barracks;
+                if (pass == 0 ? !preferred : room.Type != RoomType.Generic) continue;
+                if (room == playerRoom || room.CellCount < 6) continue;
+                var cell = room.InteriorFloorCell;
+                Vector3 center = transform.position + new Vector3(cell.x + .5f, cell.y, cell.z + .5f) * vis.cellSize;
+                if (!NavMesh.SamplePosition(center, out var hit, vis.cellSize * .65f, filter)) continue;
+                Vector3 point = hit.position;
+                if (!NavMesh.FindClosestEdge(point, out var edge, filter) || edge.distance < .42f) continue;
+                if (Physics.CheckCapsule(point + Vector3.up * .52f, point + Vector3.up * 1.61f,
+                    .42f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                int access = OgreAccess(gen, index, point, filter, path);
+                if (access == 2) choices.Add(point);
+                else if (access == 1) fallback.Add(point);
+            }
+            choices.AddRange(fallback);
+            int count = Mathf.Min(budget, choices.Count);
+            for (int i = 0; i < count; i++)
+            {
+                var ogre = Instantiate(ogrePrefab, choices[i], Quaternion.identity, root);
+                ogre.name = $"Ogre_{i}";
+            }
+            return count;
+        }
+
+        int SpawnKobolds(DungeonGenerator gen, Transform root, int remaining)
+        {
+            if (!koboldPrefab || vis.config.depth < koboldMinDepth || remaining < 2 || koboldPairs <= 0) return 0;
+            var filter = new NavMeshQueryFilter { agentTypeID = koboldPrefab.GetComponent<NavMeshAgent>().agentTypeID,
+                areaMask = NavMesh.AllAreas };
+            var playerRoom = TryGetComponent<DungeonPlayerSpawner>(out var player) && player.spawnOnPlay
+                ? gen.Rooms.Find(r => r.Type == player.spawnRoomType) : null;
+            var start = gen.Rooms.Find(r => r.Type == RoomType.Start);
+            int spawned = 0;
+            var rng = new System.Random(vis.seed ^ 0xB04E);
+            bool Full() => spawned >= koboldPairs * 2 || remaining - spawned < 2;
+            Vector3 Center(Vector3Int c) => transform.position + new Vector3(c.x+.5f,c.y,c.z+.5f)*vis.cellSize;
+            bool Clear(Vector3 p)
+            {
+                foreach (Transform other in root)
+                    if ((other.position-p).sqrMagnitude < 9f) return false;
+                return !Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*.99f,.27f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            }
+            void Pair(Vector3Int cell, Vector3 forward, bool ambush)
+            {
+                var room = gen.RoomAt(cell);
+                if (room != null && (room == playerRoom || room == start || room.Type == RoomType.Merchant)) return;
+                if (!NavMesh.SamplePosition(Center(cell), out var a, .7f, filter) || !Clear(a.position)) return;
+                if (ambush && (!NavMesh.SamplePosition(Center(cell)-forward*vis.cellSize,out var bore,.55f,filter) ||
+                    NavMesh.Raycast(a.position,bore.position,out _,filter))) return;
+                for (int i=0; i<7; i++)
+                {
+                    Vector3 offset = Quaternion.Euler(0, (i%2==0 ? 1 : -1)*((i+1)/2)*45, 0)*forward*1.65f;
+                    if (!NavMesh.SamplePosition(a.position+offset,out var b,.53f,filter) ||
+                        NavMesh.Raycast(a.position,b.position,out _,filter) || !Clear(b.position)) continue;
+                    var mateRoom = gen.RoomAt(Vector3Int.FloorToInt((b.position-transform.position+Vector3.up*.2f)/vis.cellSize));
+                    if (mateRoom != null && (mateRoom == start || mateRoom == playerRoom || mateRoom.Type == RoomType.Merchant)) continue;
+                    var facing = Quaternion.LookRotation(forward);
+                    var guard = Instantiate(koboldPrefab,a.position,facing,root);
+                    guard.name = $"Kobold_{spawned++}";
+                    guard.Sentry = ambush;
+                    var scout = Instantiate(koboldPrefab,b.position,facing,root);
+                    scout.Scout = true;
+                    scout.name = $"Kobold_{spawned++}";
+                    return;
+                }
+            }
+            foreach (var network in gen.Crawlways)
+            {
+                foreach (var mouth in network.Mouths)
+                {
+                    Pair(mouth.OpenCell, -mouth.IntoRock, true);
+                    if (Full()) return spawned;
+                }
+            }
+            int first = rng.Next(gen.Rooms.Count);
+            for (int i=0; i<gen.Rooms.Count && !Full(); i++)
+            {
+                var room = gen.Rooms[(first+i)%gen.Rooms.Count];
+                if (room.Type == RoomType.Generic)
+                    Pair(room.InteriorFloorCell,Quaternion.Euler(0,90*rng.Next(4),0)*Vector3.forward,false);
+            }
+            return spawned;
+        }
+
         void SpawnNpcs(DungeonGenerator gen)
         {
             if (npcPrefab == null || npcCount <= 0 || gen.Rooms.Count == 0) return;
@@ -343,7 +480,14 @@ namespace DungeonGen
             // so a tester's (seed, depth) repro includes where the NPCs began.
             var rng = new System.Random(vis.seed ^ 0x5EED);
 
-            int spawned = 0;
+            int spawned = SpawnOgres(gen,root.transform);
+            spawned += SpawnKobolds(gen,root.transform,npcCount-spawned);
+            if (TryGetComponent<DungeonPopulation>(out var population) && population.isActiveAndEnabled)
+            {
+                population.Populate(vis, gen, this, root.transform);
+                return;
+            }
+            int reserved = spawned;
             for (int attempt = 0; attempt < npcCount * 8 && spawned < npcCount; attempt++)
             {
                 Room room = gen.Rooms[rng.Next(gen.Rooms.Count)];
@@ -358,6 +502,10 @@ namespace DungeonGen
                 if (!NavMesh.SamplePosition(pos, out NavMeshHit hit, vis.cellSize, spawnFilter))
                     continue;
 
+                bool occupied=false;
+                for(int i=0;i<reserved;i++)
+                    if((root.transform.GetChild(i).position-hit.position).sqrMagnitude<4f) { occupied=true; break; }
+                if(occupied)continue;
                 var npc = Instantiate(npcPrefab, hit.position, Quaternion.identity, root.transform);
                 npc.name = $"{npcPrefab.name}_{spawned}";
                 spawned++;

@@ -49,8 +49,56 @@ namespace DungeonGen
         [Tooltip("How many renderers to test per frame. THE SLICING IS NOT OPTIONAL: testing every renderer each frame is itself the CPU cost this exists to remove, and reading transform.position is a managed-to-native transition per access — the exact profile that made Separation() 58% of NpcLocomotion until it was batched. A few frames of latency on a cull decision is invisible; a per-frame sweep of 3000 renderers is not.")]
         public int checksPerFrame = 250;
 
-        [Tooltip("Generated roots to leave alone.\n\nDungeonMesh IS NOT OPTIONAL. DungeonMesher emits the ENTIRE shell as ONE GameObject with one renderer, so its transform sits at the origin and a distance test against it is meaningless — the whole dungeon would blink out the moment you walked 60m from world zero. Invisible in InstancedKit mode so it costs nothing anyway, but in the GeneratedMesh debug view culling it would look like the level had unloaded.\n\nNPCs are excluded because the win is small (Unity already skips their skinning off-screen) and distant NPCs are where the SkinnedMeshRenderer root-bone bounds bug lives — a second system toggling their visibility would muddy that. If NPC rendering ever costs anything, DORMANCY is the better lever, since that system already owns 'this NPC is not participating'.")]
+        [Tooltip("Skip ordinary renderer tracking for these roots. DungeonMesh is a single combined shell. Moving NPCs have their own distance check.")]
         public string[] excludeRoots = { "DungeonNpcs", "DungeonMesh" };
+
+        [Tooltip("Hide distant enemies beyond the instanced dungeon's draw range, with extra space for large bodies and weapons. Does not suspend AI or physics.")]
+        public bool cullDistantNpcs = true;
+
+        sealed class NpcVisuals
+        {
+            public Transform root;
+            public readonly List<Renderer> hidden = new();
+        }
+
+        readonly List<NpcVisuals> actors = new();
+        readonly List<Renderer> parts = new();
+        DungeonVisualizer visualizer;
+
+        void UpdateNpcVisibility(Vector3 eye, bool restore = false)
+        {
+            float distance = !restore && cullDistantNpcs && visualizer &&
+                visualizer.geometryMode == DungeonVisualizer.GeometryMode.InstancedKit
+                ? visualizer.instanced.renderDistance : 0f;
+            foreach (var actor in actors)
+            {
+                // Track the moving root, never a cached spawn cell or animated skin bounds.
+                var root = actor.root;
+                float range = distance + (actor.hidden.Count == 0 ? 6f : 4f);
+                bool hide = distance > 0 && root && (root.position - eye).sqrMagnitude > range * range;
+                if (hide && actor.hidden.Count == 0)
+                {
+                    root.GetComponentsInChildren(true, parts);
+                    foreach (var part in parts)
+                    {
+                        if (part.forceRenderingOff) continue;
+                        part.forceRenderingOff = true;
+                        actor.hidden.Add(part);
+                    }
+                    parts.Clear();
+                    continue;
+                }
+
+                // Release dropped equipment even when its former owner is still distant.
+                for (int j = actor.hidden.Count - 1; j >= 0; j--)
+                {
+                    var part = actor.hidden[j];
+                    if (hide && part && part.transform.IsChildOf(root)) continue;
+                    if (part) part.forceRenderingOff = false;
+                    actor.hidden.RemoveAt(j);
+                }
+            }
+        }
 
         [Tooltip("Log how many renderers are tracked and how many are currently culled, once per second.")]
         public bool debugCulling = false;
@@ -92,9 +140,43 @@ namespace DungeonGen
         float debugTimer;
         bool wasEnabled = true;
 
+        // Only a few generated props use regular renderers. Check these every frame
+        // so picking up a prop or changing rooms restores the near mesh immediately.
+        readonly List<(MeshFilter filter, RoomStyle.TileDetail detail)> propMeshes = new();
+
+        void UpdatePropMeshes(Vector3 eye, bool restore = false)
+        {
+            for (int i = propMeshes.Count - 1; i >= 0; i--)
+            {
+                var (filter, detail) = propMeshes[i];
+                if (!filter)
+                {
+                    propMeshes.RemoveAt(i);
+                    continue;
+                }
+                var current = filter.sharedMesh;
+                if (current != detail.source && current != detail.distant) continue;
+                float range = detail.distance - (current == detail.distant ? .5f : 0f);
+                var target = restore || (filter.transform.position - eye).sqrMagnitude < range * range
+                    ? detail.source : detail.distant;
+                if (target != current) filter.sharedMesh = target;
+            }
+        }
+
         /// <summary>Called by DungeonVisualizer at the end of BuildMesh, after every placer has run.</summary>
         public void Rebuild()
         {
+            UpdateNpcVisibility(default, true);
+            actors.Clear();
+            visualizer = GetComponent<DungeonVisualizer>();
+            UpdatePropMeshes(default, true);
+            propMeshes.Clear();
+            var style = visualizer.roomStyle;
+            var props = new Dictionary<Mesh, RoomStyle.TileDetail>();
+            if (style && style.propDetails != null)
+                foreach (var d in style.propDetails)
+                    if (d.source && d.distant && d.distance >= 6f && d.source.subMeshCount == d.distant.subMeshCount)
+                        props[d.source] = d;
             tracked.Clear();
             lastVisible.Clear();
             authoredShadows.Clear();
@@ -108,6 +190,12 @@ namespace DungeonGen
             var buffer = new List<Renderer>();
             foreach (Transform child in transform)
             {
+                if (child.name == "DungeonNpcs" && Application.isPlaying)
+                {
+                    foreach (Transform actor in child)
+                        actors.Add(new NpcVisuals { root = actor });
+                    continue;
+                }
                 if (IsExcluded(child.name)) continue;
 
                 buffer.Clear();
@@ -118,6 +206,10 @@ namespace DungeonGen
                     // disabled for someone else's reason, and adopting it would mean switching
                     // it back on the moment the player walked near.
                     if (r == null || !r.enabled) continue;
+                    if (props.Count > 0 && r is MeshRenderer && !r.isPartOfStaticBatch &&
+                        r.TryGetComponent<MeshFilter>(out var filter) && filter.sharedMesh &&
+                        props.TryGetValue(filter.sharedMesh, out var detail) && !r.GetComponentInParent<LODGroup>())
+                        propMeshes.Add((filter, detail));
                     tracked.Add(r);
                     lastVisible.Add(true);
                     authoredShadows.Add(r.shadowCastingMode);
@@ -149,7 +241,7 @@ namespace DungeonGen
 
         void LateUpdate()
         {
-            if (tracked.Count == 0) return;
+            if (tracked.Count == 0 && actors.Count == 0) return;
 
             // Turning the switch off must UNDO the culling rather than merely stop updating it,
             // or half the dungeon stays invisible and looks like a bug in whatever changed next.
@@ -202,6 +294,8 @@ namespace DungeonGen
             }
 
             Vector3 eye = cam.position;
+            UpdateNpcVisibility(eye);
+            UpdatePropMeshes(eye);
             float off = cullDistance * cullDistance;
             float on = (cullDistance - Mathf.Max(0f, hysteresis));
             on *= on;
@@ -266,6 +360,8 @@ namespace DungeonGen
 
         void RestoreAll()
         {
+            UpdateNpcVisibility(default, true);
+            UpdatePropMeshes(default, true);
             for (int i = 0; i < tracked.Count; i++)
             {
                 if (tracked[i] != null)

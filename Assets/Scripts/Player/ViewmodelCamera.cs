@@ -145,6 +145,15 @@ namespace DungeonGen
             if (layer < 0) return;   // already errored loudly in Awake
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 t.gameObject.layer = layer;
+            SuppressViewmodelShadows(root);
+        }
+
+        // The overlay uses a different projection. Its meshes must never cast
+        // full-size weapon shadows into the world or eclipse the light source.
+        static void SuppressViewmodelShadows(Transform root)
+        {
+            foreach (var part in root.GetComponentsInChildren<Renderer>(true))
+                part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void Awake()
@@ -174,6 +183,7 @@ namespace DungeonGen
             foreach (Transform root in viewmodelRoots)
             {
                 if (root == null) continue;
+                SuppressViewmodelShadows(root);
                 foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
                 {
                     t.gameObject.layer = layer;

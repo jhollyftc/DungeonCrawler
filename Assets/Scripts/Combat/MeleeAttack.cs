@@ -21,7 +21,7 @@ namespace DungeonGen
     /// WeaponDefinition and this component reads whatever is equipped.
     /// </summary>
     [DisallowMultipleComponent]
-    public class MeleeAttack : MonoBehaviour
+    public partial class MeleeAttack : MonoBehaviour
     {
         [Header("Weapon (inline until WeaponDefinition lands in phase 6)")]
         [Tooltip("Damage per landed hit.")]
@@ -150,13 +150,16 @@ namespace DungeonGen
         }
 
         public bool IsSwinging { get; private set; }
+        internal bool PoseDriven { get; private set; }
         public bool CanAttack => !IsSwinging && Time.time >= readyAt && !Suppressed;
         /// <summary>Set true to block attacks (stagger, death, disarm-in-progress).</summary>
         public bool Suppressed { get; set; }
 
         float readyAt;
         int landedThisSwing;   // victims actually damaged (hitThisSwing also counts walls)
-        bool envHitFound;      // this swing touched a non-damageable solid — the first one found
+        bool envHitFound;
+        float envDistance;
+        internal RaycastHit SceneryContact { get; private set; }
         Vector3 envHitPoint;
         Collider envHitCollider;
 
@@ -238,11 +241,15 @@ namespace DungeonGen
         }
 
         /// <summary>Begin a swing. Returns false if still recovering/suppressed.</summary>
-        public bool TryAttack()
+        public bool TryAttack() => BeginAttack(false);
+
+        internal bool BeginAttack(bool poseDriven)
         {
             if (!CanAttack) return false;
+            PoseDriven = poseDriven;
             IsSwinging = true;
             OnSwingStart?.Invoke();
+            if (poseDriven || !IsSwinging) return true;
 
             if (sweepFromAnimationEvent)
             {
@@ -273,6 +280,7 @@ namespace DungeonGen
         /// </summary>
         public void AnimationSweep()
         {
+            if (PoseDriven) return;
             if (!IsSwinging)
             {
                 if (debugAttack)
@@ -281,6 +289,11 @@ namespace DungeonGen
             }
             CancelInvoke(nameof(AnimationSweepTimedOut));
             LandSweep();
+        }
+
+        internal void PoseImpact()
+        {
+            if (PoseDriven && IsSwinging) LandSweep();
         }
 
         void AnimationSweepTimedOut()
@@ -308,6 +321,7 @@ namespace DungeonGen
             CancelInvoke(nameof(LandSweep));
             CancelInvoke(nameof(AnimationSweepTimedOut));
             IsSwinging = false;
+            PoseDriven = false;
             readyAt = Time.time + recovery;
             OnSwingCancelled?.Invoke();
             if (debugAttack) Debug.Log($"[Melee] {name}: swing CANCELLED.", this);
@@ -354,7 +368,9 @@ namespace DungeonGen
             // Clearing IsSwinging up front made CancelSwing hit its own early-return, so the
             // punish silently did nothing and the attacker played the rest of its swing as if
             // it had connected.
-            DoSweep();
+            // Resolve cover first, so a killing blow cannot also hit the
+            // player behind it just because PhysX returned that collider last.
+            if (!StrikeCover()) DoSweep();
 
             // Still swinging = nobody interrupted us, so resolve normally. If a guard
             // cancelled during the sweep, CancelSwing has already set recovery and raised
@@ -363,6 +379,7 @@ namespace DungeonGen
             if (!IsSwinging) return;
 
             IsSwinging = false;
+            PoseDriven = false;
             readyAt = Time.time + recovery;
             OnSwingEnd?.Invoke();
         }
@@ -378,6 +395,7 @@ namespace DungeonGen
             hitThisSwing.Clear();
             landedThisSwing = 0;
             envHitFound = false;
+            SceneryContact = default;
 
             Vector3 origin;
             Vector3 dir;
@@ -443,7 +461,7 @@ namespace DungeonGen
                     // ViewmodelCollision and the melee LOS check both carry); null falls back to
                     // the reconstruction.
                     var h = castScratch[i];
-                    TryHit(h.collider, origin, dir, blowDir, h.distance > 0f ? h.point : (Vector3?)null);
+                    TryHit(h.collider, origin, dir, blowDir, h.distance > 0f ? h.point : (Vector3?)null, h.distance);
                 }
             }
 
@@ -461,8 +479,23 @@ namespace DungeonGen
             // No living target, but the blade caught a wall/door/prop — spark off IT
             // instead of connecting with nothing. Only when nothing was damaged: a real
             // hit already sells contact on its own, and a swing shouldn't double up.
+            // A wall can be between the eye and the start of the sweep when
+            // standing flush against it. Only fill that gap on a missed attack.
+            if (landedThisSwing == 0 && aimSource && aimForwardOffset > 0 &&
+                Physics.Raycast(aimSource.position,dir,out var close,aimForwardOffset,hitMask,QueryTriggerInteraction.Ignore) &&
+                !close.transform.IsChildOf(transform) && close.collider.GetComponentInParent<IDamageable>()==null)
+            {
+                envHitFound = true;
+                envHitPoint = close.point;
+                envHitCollider = close.collider;
+            }
             if (landedThisSwing == 0 && envHitFound)
+            {
+                SceneryContact = FindContact(envHitCollider, origin, dir, envHitPoint);
+                if (SceneryContact.collider) envHitPoint = SceneryContact.point;
+                DebrisCleanup.Scatter(envHitPoint,blowDir,knockback);
                 OnEnvironmentHit?.Invoke(envHitPoint, blowDir, envHitCollider);
+            }
 
             if (debugAttack)
                 Debug.Log($"[Melee] {name}: sweep [{(touchingTarget ? "overlap" : "cast")}] saw {hits} collider(s) → {(landedThisSwing > 0 ? $"{landedThisSwing} HIT" : "whiff")}.", this);
@@ -707,6 +740,7 @@ namespace DungeonGen
             // alreadyDeduped: this root is in hitThisSwing from the check above.
             ShoveProp(c, origin, flatDir, sideBias, alreadyDeduped: true);
 
+            SceneryContact = default;
             damageable.TakeDamage(info);
             landedThisSwing++;
             OnHitLanded?.Invoke(damageable, info);
@@ -788,6 +822,11 @@ namespace DungeonGen
 
             if (FactionMember.Of(root) == ownFaction) { why = "same faction"; return false; }
             if (damageable.IsDead) { why = "already dead"; return false; }
+            // The animated sidestep moves the torso clear of the upright
+            // controller. Only a frontal light cut misses during that beat.
+            if (ownFaction == Faction.Player && poiseDamage < 38 && root.TryGetComponent<NpcBrain>(out var brain)
+                && brain.Slipping && Vector3.Dot(root.forward,(origin-root.position).normalized) > .25f)
+            { why = "dodged"; return false; }
 
             Vector3 to = c.ClosestPoint(origin) - origin;
             if (to.sqrMagnitude > 0.0004f && Vector3.Dot(to.normalized, dir) < 0.1f) { why = "behind the swing"; return false; }
@@ -844,7 +883,24 @@ namespace DungeonGen
             return true;
         }
 
-        void TryHit(Collider c, Vector3 origin, Vector3 dir, Vector3 blowDir, Vector3? surfacePoint = null)
+        RaycastHit FindContact(Collider c, Vector3 origin, Vector3 dir, Vector3 fallback)
+        {
+            // Aim down the blade first. The extended capsule can also clip an
+            // edge above or below the reticle, so keep that contact as backup.
+            if (aimSource) origin = aimSource.position;
+            float reach = range + sweepRadius + (aimSource ? aimForwardOffset : 0);
+            if (!c.Raycast(new Ray(origin,dir),out var h,reach))
+            {
+                var delta = fallback-origin;
+                if (delta.sqrMagnitude < .0001f || !c.Raycast(new Ray(origin,delta.normalized),out h,delta.magnitude+.08f))
+                    return default;
+                dir = delta.normalized;
+            }
+            if (KitSurface.Refine(c,h.point,h.normal,dir,.75f,out var visible)) h.point=visible;
+            return h;
+        }
+
+        void TryHit(Collider c, Vector3 origin, Vector3 dir, Vector3 blowDir, Vector3? surfacePoint = null, float distance = 0)
         {
             if (c == null) return;
 
@@ -858,13 +914,11 @@ namespace DungeonGen
             var damageable = c.GetComponentInParent<IDamageable>();
             if (damageable == null)
             {
-                // Not a living target — remember it as the ENVIRONMENT candidate (first
-                // one found; a short melee sweep rarely catches more than one solid) so a
-                // whiff still sparks off whatever the blade actually connected with.
-                // Excludes the attacker's own colliders, same identity rule as a real hit.
-                if (!envHitFound && c.transform != transform && !c.transform.IsChildOf(transform))
+                // NonAlloc casts are unordered. Don't mark a wall through a nearer prop.
+                if ((!envHitFound || distance < envDistance) && c.transform != transform && !c.transform.IsChildOf(transform))
                 {
                     envHitFound = true;
+                    envDistance = distance;
                     envHitPoint = surfacePoint ?? SurfacePointOn(c, origin, dir, range + sweepRadius);
                     envHitCollider = c;
                 }
@@ -903,6 +957,10 @@ namespace DungeonGen
                 impulse = knockback,
                 poiseDamage = poiseDamage,
             };
+            // Capture the surface before lethal damage disables the prop's colliders.
+            SceneryContact = root.TryGetComponent<DestructibleProp>(out _)
+                ? FindContact(c,origin,dir,surfacePoint ?? info.point) : default;
+            if (SceneryContact.collider) info.point = SceneryContact.point;
             damageable.TakeDamage(info);
             landedThisSwing++;
             OnHitLanded?.Invoke(damageable, info);

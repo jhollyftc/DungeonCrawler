@@ -208,7 +208,12 @@ namespace DungeonGen
             if (Input.GetMouseButtonUp(fireMouseButton)) suppressUntilRelease = false;
 
             // Hands full: PlayerCarry owns LMB for throwing while carrying.
-            if (carry != null && carry.IsCarrying) { CancelDraw(relax: true); return; }
+            if (carry != null && carry.HandsBusy)
+            {
+                if (Input.GetMouseButton(fireMouseButton)) suppressUntilRelease = true;
+                CancelDraw(relax: true);
+                return;
+            }
 
             bool held = Input.GetMouseButton(fireMouseButton) && !suppressUntilRelease;
 

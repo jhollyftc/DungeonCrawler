@@ -33,7 +33,7 @@ namespace DungeonGen
     /// is what this watches to wipe the map for the new dungeon.
     /// </summary>
     [DisallowMultipleComponent]
-    public class DungeonMapper : MonoBehaviour
+    public partial class DungeonMapper : MonoBehaviour
     {
         [Header("Reveal")]
         [Tooltip("Entering a room reveals its ENTIRE footprint at once. Off = rooms reveal cell by cell like corridors, which reads worse (a big hall dribbles in as you cross it) but is stingier.")]
@@ -140,26 +140,24 @@ namespace DungeonGen
         int lowestOccupiedY, highestOccupiedY;
         bool lastRevealAll;
 
-        void Awake() => vis = GetComponent<DungeonVisualizer>();
+        void Awake()
+        {
+            vis = GetComponent<DungeonVisualizer>();
+            PrepareScroll();
+        }
 
         void Update()
         {
             if (!Application.isPlaying) return;
             if (Input.GetKeyDown(toggleKey)) visible = !visible;
 
-            // The toggle has to reach the RawImage too — OnGUI checks `visible` itself,
-            // but a RawImage just keeps rendering whatever texture it holds, so without
-            // this the M key would silently do nothing in UI mode.
-            if (target != null && target.enabled != visible) target.enabled = visible;
+            // Keep both canvas and ink alive until the rolls have met.
+            if (scroll) UpdateScroll();
+            bool display = visible || (scroll && open > 0);
+            if (target != null && target.enabled != display) target.enabled = display;
+            if (targetCanvas != null && targetCanvas.enabled != display) targetCanvas.enabled = display;
 
-            // The canvas is what actually hides the RawImage, so toggle it too — but
-            // INDEPENDENTLY of `target`, not nested inside its check. Nested it only ran
-            // on the frames target's own state disagreed with `visible`, so the canvas
-            // stopped tracking after the first toggle; and it dereferenced targetCanvas
-            // with no guard, throwing whenever a RawImage is assigned and this isn't.
-            if (targetCanvas != null && targetCanvas.enabled != visible) targetCanvas.enabled = visible;
-
-            if (floorLabel != null && floorLabel.enabled != visible) floorLabel.enabled = visible;
+            if (floorLabel != null) floorLabel.enabled = visible && !scroll;
 
             if (vis == null || vis.Generator == null) return;
 
@@ -195,6 +193,8 @@ namespace DungeonGen
             if (revealAll != lastRevealAll) { lastRevealAll = revealAll; dirty = true; }
 
             if (dirty) Redraw();
+            if (heading && display && tracker.player)
+                heading.localRotation=Quaternion.Euler(0,0,-tracker.player.eulerAngles.y);
         }
 
         void ResetForNewDungeon()
@@ -353,7 +353,8 @@ namespace DungeonGen
 
             // Player marker last, so it's never painted over. Inset so it sits INSIDE
             // the cell's walls rather than covering them.
-            if (lastPlayerCell.y == floor)
+            if (scroll) EngraveFloor(w,d);
+            else if (lastPlayerCell.y == floor)
                 PaintCell(lastPlayerCell, playerColor, Mathf.Max(1, pixelsPerCell / 4));
 
             tex.SetPixels32(pixels);
@@ -538,7 +539,7 @@ namespace DungeonGen
                 // InteriorFloorCell, not Bounds.center — an L-shaped room's bbox centre
                 // can land in the bite, which would put the marker outside the room.
                 Vector3Int c = room.InteriorFloorCell;
-                if (c.y != floor) continue;
+                if (c.y != floor || (scroll && c==lastPlayerCell)) continue;
                 DrawGlyph(c, glyph, roomGlyphColor);
             }
         }
@@ -694,12 +695,13 @@ namespace DungeonGen
         void EnsureTexture(int w, int h)
         {
             if (tex != null && texW == w && texH == h) return;
+            if (tex) Destroy(tex);
             texW = w; texH = h;
             tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
                 // Point filtering keeps cell blocks crisp instead of smearing them —
                 // this is a diagram, not a photo.
-                filterMode = FilterMode.Point,
+                filterMode = scroll ? FilterMode.Bilinear : FilterMode.Point,
                 wrapMode = TextureWrapMode.Clamp,
             };
             pixels = new Color32[w * h];

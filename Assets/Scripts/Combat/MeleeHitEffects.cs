@@ -67,13 +67,16 @@ namespace DungeonGen
             if (health != null && health.LastMitigation.overrideSurface)
                 surface = health.LastMitigation.surface;
 
-            SurfaceImpact.Spawn(surfaceLibrary, surface, info.point, info.direction, hitSource);
+            SurfaceImpact.Spawn(surfaceLibrary, surface, info.point, info.direction, hitSource,
+                outcome: health ? health.LastMitigation.outcome : DamageOutcome.None, victim: health,
+                damage: info.amount, strike: melee.SceneryContact);
         }
 
         void HandleEnvironmentHit(Vector3 point, Vector3 direction, Collider hit)
         {
             SurfaceType surface = Surface.Of(hit, defaultEnvironmentSurface);
-            SurfaceImpact.Spawn(surfaceLibrary, surface, point, direction, hitSource);
+            SurfaceImpact.Spawn(surfaceLibrary, surface, point, direction, hitSource,
+                damage: melee.damage, strike: melee.SceneryContact);
         }
     }
 }

@@ -26,6 +26,7 @@ namespace DungeonGen
         [SerializeField] private AudioSource source;
         [Tooltip("Mixer group this component's audio routes to. Set it HERE rather than on the AudioSource: the source is created at RUNTIME when the prefab has none, and an Output assigned in the inspector would cover only the authored case. Empty = straight to Master, i.e. today's behaviour.")]
         [SerializeField] private UnityEngine.Audio.AudioMixerGroup mixerGroup;
+        internal UnityEngine.Audio.AudioMixerGroup CombatGroup => mixerGroup;
 
         [Header("Whoosh clips (per attack kind)")]
         [Tooltip("Light-swing whooshes. Several = free variation.")]

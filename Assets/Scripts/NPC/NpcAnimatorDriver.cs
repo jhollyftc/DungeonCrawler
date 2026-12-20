@@ -54,6 +54,7 @@ namespace DungeonGen
         static readonly int CancelAttackParam = Animator.StringToHash("CancelAttack");
 
         NpcLocomotion body;
+        GoblinBodyLanguage goblin;
         MeleeAttack melee;      // optional — an unarmed NPC just walks
         bool hasSpeed, hasMotionSpeed, hasVelocityX, hasVelocityZ, hasDie;
         bool hasAttack, hasCancelAttack;
@@ -61,6 +62,7 @@ namespace DungeonGen
         void Awake()
         {
             body = GetComponent<NpcLocomotion>();
+            TryGetComponent(out goblin);
             if (animator == null) animator = GetComponentInChildren<Animator>(true);
 
             if (animator == null)
@@ -103,7 +105,7 @@ namespace DungeonGen
             // it decides WHEN a swing happens and knows nothing about how it looks, exactly
             // as the AI knows nothing about the Animator. This driver stays the single seam.
             melee = GetComponent<MeleeAttack>();
-            if (melee != null && !hasAttack)
+            if (melee != null && !hasAttack && !TryGetComponent<SkeletonCombat>(out _))
                 Debug.Log($"[NPC] {name}: has a MeleeAttack but the controller declares no 'Attack' trigger — " +
                           "swings will still hit, they just won't be animated.", this);
             if (melee != null && melee.sweepFromAnimationEvent && !hasCancelAttack)
@@ -128,7 +130,7 @@ namespace DungeonGen
 
         void HandleSwingStart()
         {
-            if (animator == null || !hasAttack) return;
+            if (animator == null || !hasAttack || melee.PoseDriven) return;
             // Clear any stale cancel before starting, or a CancelAttack that no transition
             // consumed sits armed and yanks the Animator straight back out of this swing.
             if (hasCancelAttack) animator.ResetTrigger(CancelAttackParam);
@@ -165,7 +167,9 @@ namespace DungeonGen
 
         void Update()
         {
-            float speed = body.CurrentSpeed;
+            // The procedural gait supplies its own stride and counter-rotation.
+            // Start it from the neutral clip, not a second independent walk cycle.
+            float speed = goblin != null && goblin.DrivesStride ? 0f : body.CurrentSpeed;
 
             // Below the deadzone the NPC is standing, as far as the Animator is
             // concerned — see movementDeadzone. Applied to the RAW speed before any

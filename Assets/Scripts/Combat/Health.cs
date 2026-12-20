@@ -25,7 +25,12 @@ namespace DungeonGen
 
         public float Current { get; private set; }
         public float Health01 => max > 0f ? Current / max : 0f;
+        // Ease into visible strain before the AI's usual 35% retreat decision.
+        // Animation drivers blend this out during attacks and on healing.
+        public float WoundSeverity => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.45f, .10f, Health01));
         public bool IsDead { get; private set; }
+        // Standing in several overlapping fires still incurs only one burn tick.
+        internal float NextBurnTime { get; set; }
         public Transform Transform => transform;
 
         /// <summary>
@@ -93,6 +98,7 @@ namespace DungeonGen
                           $"from {(blow.instigator != null ? blow.instigator.name : "the world")}" +
                           $"{(LastOutcome != DamageOutcome.None ? $" [{LastOutcome}, was {info.amount:0.#}]" : "")} — {Current:0.#}/{max:0.#} HP.", this);
 
+            SurfaceImpact.ReportDamage(this, blow);
             OnDamaged?.Invoke(blow);
 
             if (Current <= 0f)

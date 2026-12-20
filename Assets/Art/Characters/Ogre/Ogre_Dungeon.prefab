@@ -1,0 +1,419 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3611641947795926820
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4629858889817048130, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_Name
+      value: Ogre_Dungeon
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7279572191427195415}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 24797309198299893}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2456173650004119156}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2016262595422407797}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5524977842723735004}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 678788501367620407}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 357711414233571525}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 293956302820558525}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 259726587988433866}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 92650684109601140}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3210937758926503439}
+    - targetCorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1144658007666016004}
+  m_SourcePrefab: {fileID: 100100000, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+--- !u!1 &5644623476675964687 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8956140211488636971, guid: 185186e9cebce844fb14c2962b30407e, type: 3}
+  m_PrefabInstance: {fileID: 3611641947795926820}
+  m_PrefabAsset: {fileID: 0}
+--- !u!143 &7279572191427195415
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 2
+  m_Radius: 0.39
+  m_SlopeLimit: 45
+  m_StepOffset: 0.45
+  m_SkinWidth: 0.04
+  m_MinMoveDistance: 0
+  m_Center: {x: 0, y: 1, z: 0}
+--- !u!195 &24797309198299893
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.4
+  m_Speed: 1.07
+  m_Acceleration: 3.4
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &2456173650004119156
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 234a68d9c03c3784a8060367801c013e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcLocomotion
+  turnSpeed: 124
+  gravity: -20
+  blockedSpeed: 0.35
+  blockedDesiredSpeed: 0.5
+  navRecoverRadius: 3
+  maxFallDistance: 6
+  maxFallSpeed: 25
+  impulseDecay: 0.2
+  separationRadius: 1.06
+  separationStrength: 2
+  pushTolerance: 0.0005
+  debugPush: 0
+  debugNav: 0
+  debugNavInterval: 1
+--- !u!114 &2016262595422407797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02266cf9c24422743bd631784af419a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.CharacterControllerPhysicsPush
+  pushForce: 15
+  referenceFrameRate: 60
+  scaleByPlayerSpeed: 1
+  speedForFullPush: 8
+  minimumPushScale: 0.05
+  maximumPushSpeed: 3
+  standingOnThreshold: -0.3
+--- !u!114 &5524977842723735004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 538671e5d7006c948b0cbb6cfce61429, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.FactionMember
+  faction: 1
+--- !u!114 &678788501367620407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ea6e79a15e84b4a84f7b400d7b5ed8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Surface
+  type: 1
+--- !u!114 &357711414233571525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 315190acda2871347acc00a5b4ae4125, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcPerception
+  faction: 1
+  maxHearRadius: 8
+  viewRadius: 12
+  viewAngle: 108
+  eyeHeight: 1.79
+  sightBlockMask:
+    serializedVersion: 2
+    m_Bits: 3263
+  sightGainPerSecond: 1.7
+  hearGain: 0.6
+  decayPerSecond: 0.35
+  investigateThreshold: 0.3
+  tickInterval: 0.15
+--- !u!114 &293956302820558525
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d24726767371c424daa2436769494c19, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.MeleeAttack
+  damage: 16
+  range: 1.6
+  sweepRadius: 0.45
+  sweepUpExtent: 0.3
+  sweepDownExtent: 1.3
+  knockback: 5
+  poiseDamage: 25
+  windup: 0.45
+  recovery: 0.8
+  sweepFromAnimationEvent: 1
+  animationSweepTimeout: 3
+  originHeight: 1.1
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  losBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  losSurfaceSkin: 0.05
+  aimSource: {fileID: 0}
+  aimForwardOffset: 0.45
+  blowDirectionOverride: {x: 0, y: 0, z: 0}
+  debugAttack: 0
+--- !u!114 &259726587988433866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 106d2579bcc27b04cb5aea82eb5de256, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcBrain
+  temperament: 3
+  allyAlertRadius: 8
+  woundedThreshold: 0.35
+  localRoamRadius: 4
+  idleTime: {x: 1.5, y: 4}
+  walkTimeout: 45
+  lookAroundTime: 3
+  investigateRadius: 2
+  investigationTimeout: 9
+  reactionTime: {x: 0.16, y: 0.38}
+  searchAngle: 72
+  engageDistance: 1.38
+  tooCloseDistance: 0.65
+  persistentBackstep: 0
+  retreatStepDistance: 1
+  approachHysteresis: 1.1
+  repathThreshold: 0.5
+  debugBrain: 0
+--- !u!114 &92650684109601140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3de9d53f1451524c8af9a9107557b2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.OgreEncounter
+  hookDamage: 16
+  slamDamage: 28
+  stompDamage: 21
+  corpseSeconds: 9
+--- !u!114 &3210937758926503439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c01659bb65983fb4387d94fe39617db6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.MeleeHitEffects
+  surfaceLibrary: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+  defaultTargetSurface: 1
+  defaultEnvironmentSurface: 0
+  hitSource: {fileID: 0}
+--- !u!114 &1144658007666016004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5644623476675964687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff029377e777e4e4c89c3f68f67a289b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.CreatureAudio
+  voiceBus: {fileID: -5445025898975355743, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  combatBus: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  stepBus: {fileID: -2029272390745678996, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  idle:
+  - {fileID: 8300000, guid: fc5024bc22572c844b62be416b87508f, type: 3}
+  - {fileID: 8300000, guid: 5531094541cdb9349ac34c4436beeb09, type: 3}
+  - {fileID: 8300000, guid: 383802f8ed512c94199c5eef065af915, type: 3}
+  alert:
+  - {fileID: 8300000, guid: 62555d4257a4e7848914d265075835b1, type: 3}
+  - {fileID: 8300000, guid: 35bdc011821ce32458b95d9782044478, type: 3}
+  - {fileID: 8300000, guid: 17c501d67afb51941a9ced9762453a0b, type: 3}
+  taunt:
+  - {fileID: 8300000, guid: d28bfa0b39ec91f45a0c795b82aeea20, type: 3}
+  - {fileID: 8300000, guid: 165a5616f72c9d64a8661615f14d47ef, type: 3}
+  - {fileID: 8300000, guid: 60d495a355966de4fa92789886b408b6, type: 3}
+  attack:
+  - {fileID: 8300000, guid: cfc7d3a1e694d8a47bdaba2f218faf63, type: 3}
+  - {fileID: 8300000, guid: f8b30f93d965d4948819375fc39f3cfe, type: 3}
+  - {fileID: 8300000, guid: edc565b6f8a16bf498178c3d6a371773, type: 3}
+  - {fileID: 8300000, guid: 61f5fbf6b99353646977b9d5e56dc065, type: 3}
+  - {fileID: 8300000, guid: 2a4774d6b90187940ba33db3853ea890, type: 3}
+  - {fileID: 8300000, guid: e15c12b2e34793b478871f64c1d63a5a, type: 3}
+  hurt:
+  - {fileID: 8300000, guid: 412b030faec04ad428c56e2e6028d277, type: 3}
+  - {fileID: 8300000, guid: 868e60780aa44cd4d834616195f2d2b6, type: 3}
+  - {fileID: 8300000, guid: c07639fa98ca7c24a8d0616b87ab0749, type: 3}
+  - {fileID: 8300000, guid: ab0b1a2c0c2ac5348953a1e26fb654c0, type: 3}
+  - {fileID: 8300000, guid: 2c2097212b522cb4e985029fa99f1b74, type: 3}
+  stagger:
+  - {fileID: 8300000, guid: 62324fafc0bf7bb41ad04e8117f4b6a7, type: 3}
+  - {fileID: 8300000, guid: 217faa4922dbc374ca5de956d4953894, type: 3}
+  - {fileID: 8300000, guid: 4337228f1d4b23840a56cc68a978150b, type: 3}
+  death:
+  - {fileID: 8300000, guid: 02200fb4e81d6ab4c89e6222bf667019, type: 3}
+  - {fileID: 8300000, guid: de7c2887c29700b48af126bc791be636, type: 3}
+  - {fileID: 8300000, guid: 8103544ceab53794085b93e981b92598, type: 3}
+  steps:
+  - {fileID: 8300000, guid: b5e14c9a80c6313449b3d2ec61701cde, type: 3}
+  - {fileID: 8300000, guid: 8bb10f87bb2a19049a6f884b32a940d3, type: 3}
+  - {fileID: 8300000, guid: e6b8884261ed1d244baee92663ffbe31, type: 3}
+  hook:
+  - {fileID: 8300000, guid: a049122cb2aa7f548a4bebe02c108910, type: 3}
+  - {fileID: 8300000, guid: b1f280b02d5288b4b8a1efd9f58c0d66, type: 3}
+  - {fileID: 8300000, guid: cf1c861ad66157446afee146f9eccf38, type: 3}
+  slam:
+  - {fileID: 8300000, guid: fd76867f15591c74787f2c853eaffd81, type: 3}
+  - {fileID: 8300000, guid: 5024883e32a62cc45b208cb009962f5e, type: 3}
+  - {fileID: 8300000, guid: c23b41f062c331e48b1f2b7a1799a990, type: 3}
+  stomp:
+  - {fileID: 8300000, guid: 71626fd8b4c92a640bc0331ac04ede8c, type: 3}
+  - {fileID: 8300000, guid: ca55cc72a2e44f749bccf33315838cd7, type: 3}
+  - {fileID: 8300000, guid: 57619f3714d482842a464effb3d2a6d2, type: 3}
+  fall:
+  - {fileID: 8300000, guid: ff6ab15faf42dc641bbec7440ed28dfc, type: 3}
+  - {fileID: 8300000, guid: 3159056073ab5c64d9a8ed7535775fd9, type: 3}
+  - {fileID: 8300000, guid: d7e9b744265fe194a95df16f0e89886a, type: 3}
+  voiceLevel: 0.51
+  stepLevel: 0.31
+  contactLevel: 0.8
+  lunge: []
+  lash: []
+  swing: []
+  surfaces: {fileID: 0}

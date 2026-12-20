@@ -117,7 +117,7 @@ namespace DungeonGen
             // Hands full, or mid-attack: you can't raise a shield you're not holding, and an
             // attack owns the arms until it resolves. Checked every frame rather than only on
             // press, so a swing STARTED while guarding also drops the guard.
-            if (carry != null && carry.IsCarrying) wants = false;
+            if (carry != null && carry.HandsBusy) wants = false;
             if (melee != null && (melee.IsSwinging || melee.IsCharging || melee.IsBashing)) wants = false;
 
             if (wants && !IsGuarding)

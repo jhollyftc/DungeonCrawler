@@ -1,7 +1,5 @@
 using System;
-using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace DungeonGen
 {
@@ -45,7 +43,7 @@ namespace DungeonGen
         public string prompt = "Descend";
         [Tooltip("Prompt once maxDepth is reached.")]
         public string spentPrompt = "The way down is sealed";
-        [Tooltip("Seconds between interacting and the scene reloading — room for a sound or fade. 0 reloads instantly, which is jarring.")]
+        [Tooltip("Seconds to fade into the depth card before the next floor loads.")]
         public float activationDelay = 0.6f;
 
         [Tooltip("Log the depth/seed handoff. Very useful when testing progression — it prints the exact (seed, depth) that produced each dungeon in the chain.")]
@@ -53,8 +51,6 @@ namespace DungeonGen
 
         /// <summary>Fired when used, before the reload — hook audio/fade/VFX here.</summary>
         public event Action<int> OnDescend;
-
-        bool activating;   // guards a mashed E during activationDelay
 
         public string Prompt => AtMaxDepth ? spentPrompt : prompt;
 
@@ -69,7 +65,7 @@ namespace DungeonGen
 
         public void Interact(Transform interactor)
         {
-            if (activating) return;
+            if (FloorTransition.Active) return;
 
             var vis = FindObjectOfType<DungeonVisualizer>();
             if (vis == null)
@@ -80,30 +76,17 @@ namespace DungeonGen
 
             int current = vis.config.depth;
             int next = Mathf.Min(current + Mathf.Max(1, depthIncrement), Mathf.Max(1, maxDepth));
-            if (next == current)
+            if (current >= maxDepth)
             {
                 if (debugPortal) Debug.Log($"[ExitPortal] Already at max depth {maxDepth}.", this);
                 return;
             }
 
-            activating = true;
+            int seed = deriveNextSeed ? DeriveSeed(vis.seed, next) : NewSeed();
+            if (!FloorTransition.Begin(current, next, seed, activationDelay)) return;
             OnDescend?.Invoke(next);
-            StartCoroutine(Descend(vis, next));
-        }
-
-        IEnumerator Descend(DungeonVisualizer vis, int nextDepth)
-        {
-            if (activationDelay > 0f) yield return new WaitForSeconds(activationDelay);
-
-            // Consumed by Generate() before the generator is constructed.
-            DungeonVisualizer.PendingDepth = nextDepth;
-            DungeonVisualizer.PendingSeed = deriveNextSeed ? DeriveSeed(vis.seed, nextDepth) : NewSeed();
-
             if (debugPortal)
-                Debug.Log($"[ExitPortal] depth {vis.config.depth} → {nextDepth}, " +
-                          $"seed {vis.seed} → {DungeonVisualizer.PendingSeed}.", this);
-
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                Debug.Log($"[ExitPortal] depth {current} → {next}, seed {vis.seed} → {seed}.", this);
         }
 
         /// <summary>

@@ -36,6 +36,7 @@ namespace DungeonGen
         struct Piece
         {
             public GameObject Prefab;
+            public Mesh Replacement;
             public Matrix4x4 Matrix;      // the instance matrix, composed exactly as AddInstance does
         }
 
@@ -50,7 +51,7 @@ namespace DungeonGen
         // Per PREFAB, not per face — a dungeon places one wall mesh thousands of times and the
         // vertex arrays are identical every time. Survives a regenerate on purpose: these are
         // asset arrays and the answer cannot change.
-        static readonly Dictionary<GameObject, Part[]> partCache = new Dictionary<GameObject, Part[]>();
+        static readonly Dictionary<(GameObject, Mesh), Part[]> partCache = new();
 
         static float cellSize = 3f;
         static Vector3 origin;
@@ -88,7 +89,7 @@ namespace DungeonGen
         /// dragged through the crate into the masonry behind it.
         /// </summary>
         public static void Install(List<DungeonKitPlacer.SurfaceSite> sites, float cell, Vector3 worldOrigin,
-                                   Collider shellCollider)
+                                   Collider shellCollider, InstancedDungeonRenderer renderer = null)
         {
             Clear();
             cellSize = Mathf.Max(0.01f, cell);
@@ -103,7 +104,8 @@ namespace DungeonGen
                 // AddInstance. Two places building this matrix differently is how the tested
                 // point and the rendered point would silently drift apart.
                 var m = Matrix4x4.TRS(s.PosCells * cellSize + s.OffsetMeters + origin, s.Rot, Vector3.one);
-                byFace[Key(s.Cell, s.FaceDir)] = new Piece { Prefab = s.Prefab, Matrix = m };
+                byFace[Key(s.Cell, s.FaceDir)] = new Piece { Prefab = s.Prefab, Matrix = m,
+                    Replacement = renderer ? renderer.SurfaceOverride(s.Prefab, m) : null };
             }
             ready = byFace.Count > 0;
         }
@@ -136,7 +138,7 @@ namespace DungeonGen
                 return false;
             }
 
-            Part[] parts = PartsOf(piece.Prefab);
+            Part[] parts = PartsOf(piece.Prefab, piece.Replacement);
             if (parts == null || parts.Length == 0)
             {
                 if (debug) Debug.Log($"[KitSurface] '{piece.Prefab.name}' has no readable mesh parts — left on the greybox.");
@@ -194,9 +196,9 @@ namespace DungeonGen
 
         // ---- Mesh testing -----------------------------------------------------------------
 
-        static Part[] PartsOf(GameObject prefab)
+        static Part[] PartsOf(GameObject prefab, Mesh replacement)
         {
-            if (partCache.TryGetValue(prefab, out Part[] cached)) return cached;
+            if (partCache.TryGetValue((prefab, replacement), out Part[] cached)) return cached;
 
             var list = new List<Part>();
             Transform root = prefab.transform;
@@ -209,7 +211,7 @@ namespace DungeonGen
             {
                 // MeshRay owns the readability check, the warning and the vertex cache — shared
                 // with the door pass-through so the same mesh is never read twice.
-                if (!MeshRay.TryGet(mf.sharedMesh, out MeshRay.Data data)) continue;
+                if (!MeshRay.TryGet(replacement ? replacement : mf.sharedMesh, out MeshRay.Data data)) continue;
                 list.Add(new Part
                 {
                     Mesh = data,
@@ -218,7 +220,7 @@ namespace DungeonGen
             }
 
             Part[] parts = list.ToArray();
-            partCache[prefab] = parts;
+            partCache[(prefab, replacement)] = parts;
             return parts;
         }
 

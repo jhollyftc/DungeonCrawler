@@ -64,3 +64,5 @@ desktop.ini
 # remove this line and commit it, before deleting anything.
 /raw_sorted/
 /normalized_audio/
+# Local secrets written by `elevenlabs onboard`
+/.env

@@ -86,6 +86,7 @@ namespace DungeonGen
         CharacterController cc;
         PlayerFootsteps footsteps;
         ViewmodelCollision collision;
+        HeldTorchFire heldFire;
 
         void Awake()
         {
@@ -94,6 +95,7 @@ namespace DungeonGen
             cc = GetComponentInParent<CharacterController>();
             footsteps = GetComponentInParent<PlayerFootsteps>();
             collision = GetComponent<ViewmodelCollision>();
+            heldFire = GetComponentInChildren<HeldTorchFire>(true);
             if (footsteps != null)
             {
                 footsteps.OnStep += HandleStep;
@@ -139,6 +141,10 @@ namespace DungeonGen
             // Movement sway: strafe left -> weapon leans right; forward -> weapon drags back.
             posTarget.x += Mathf.Clamp(-localVel.x * moveSwayPerMps, -maxMoveSway, maxMoveSway);
             posTarget.z  = Mathf.Clamp(-localVel.z * moveSwayPerMps, -maxMoveSway, maxMoveSway);
+            // The tall wick amplifies hand rotation. Keep room for the moving
+            // plume without damping the footsteps, breathing or landing impulse.
+            float grip = heldFire && heldFire.isActiveAndEnabled ? heldFire.gripSway : 1f;
+            posTarget *= grip;
 
             // Walk bob: phase advances with ground distance, so cadence tracks
             // walk/sprint automatically and stops dead against walls.
@@ -165,7 +171,7 @@ namespace DungeonGen
             posVelocity *= Mathf.Exp(-damping * dt);
             posOffset += posVelocity * dt;
 
-            rotVelocity += (rotTarget - rotOffset) * (stiffness * dt);
+            rotVelocity += (rotTarget * grip - rotOffset) * (stiffness * dt);
             rotVelocity *= Mathf.Exp(-damping * dt);
             rotOffset += rotVelocity * dt;
 

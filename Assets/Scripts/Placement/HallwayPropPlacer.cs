@@ -31,6 +31,35 @@ namespace DungeonGen
             new Vector3Int(0, 0, 1), new Vector3Int(0, 0, -1),
         };
 
+        internal static HashSet<Vector3Int> ReservedFloor(DungeonGenerator gen, HashSet<Vector3Int> doorCells)
+        {
+            var reserved = new HashSet<Vector3Int>(doorCells);
+
+            // The corridor tile in front of each alcove is reserved too: debris piled exactly
+            // where you'd stand to look into a niche hides the niche.
+            foreach (var a in gen.Alcoves) reserved.Add(a.HallCell);
+
+            // A PORTCULLIS CELL IS A DOORWAY, and a moving one. A crate under a gate is a gate
+            // that cannot close — and unlike a door, which shoves obstructions aside with hinge
+            // torque, this one is kinematic and simply drives through or stops on top of them.
+            foreach (var g in gen.Gates)
+                if (g.Kind == GateKind.Portcullis) reserved.Add(g.Cell);
+
+            // Every crawlway MOUTH, for the same reason and a stronger one — a grate is a
+            // doorway you enter on your knees, so a crate in front of it doesn't clutter the
+            // entrance, it seals it. All three kinds are covered: both ends of the bore, and the
+            // sewer chamber's own entry tile. THE CHAMBER ONE IS NOT OPTIONAL — chamber cells
+            // are typed Hallway (that is what earns them free walls and floors), so this pass
+            // scatters corridor debris inside them like anywhere else, and its entry tile is
+            // both the tightest cell in the chamber and the only way out.
+            foreach (var cw in gen.Crawlways)
+            {
+                foreach (var m in cw.Mouths) reserved.Add(m.OpenCell);
+                foreach (var ch in cw.Chambers) reserved.Add(ch.MouthCell);
+            }
+            return reserved;
+        }
+
         /// <summary>
         /// `packing` is DUNGEON-SCOPED and shared with the room and recess passes. Corridors
         /// are the pass this matters most for: a corridor prop routinely lands in the cell
@@ -70,30 +99,7 @@ namespace DungeonGen
             // connectivity anchors the passability check must keep joined.
             var doorCells = new HashSet<Vector3Int>();
             foreach (var d in gen.Doors) doorCells.Add(d.HallwayCell);
-            var reserved = new HashSet<Vector3Int>(doorCells);
-
-            // The corridor tile in front of each alcove is reserved too: debris piled exactly
-            // where you'd stand to look into a niche hides the niche.
-            foreach (var a in gen.Alcoves) reserved.Add(a.HallCell);
-
-            // A PORTCULLIS CELL IS A DOORWAY, and a moving one. A crate under a gate is a gate
-            // that cannot close — and unlike a door, which shoves obstructions aside with hinge
-            // torque, this one is kinematic and simply drives through or stops on top of them.
-            foreach (var g in gen.Gates)
-                if (g.Kind == GateKind.Portcullis) reserved.Add(g.Cell);
-
-            // Every crawlway MOUTH, for the same reason and a stronger one — a grate is a
-            // doorway you enter on your knees, so a crate in front of it doesn't clutter the
-            // entrance, it seals it. All three kinds are covered: both ends of the bore, and the
-            // sewer chamber's own entry tile. THE CHAMBER ONE IS NOT OPTIONAL — chamber cells
-            // are typed Hallway (that is what earns them free walls and floors), so this pass
-            // scatters corridor debris inside them like anywhere else, and its entry tile is
-            // both the tightest cell in the chamber and the only way out.
-            foreach (var cw in gen.Crawlways)
-            {
-                foreach (var m in cw.Mouths) reserved.Add(m.OpenCell);
-                foreach (var ch in cw.Chambers) reserved.Add(ch.MouthCell);
-            }
+            var reserved = ReservedFloor(gen, doorCells);
 
             var usedFloor = new HashSet<Vector3Int>();
             var usedCeiling = new HashSet<Vector3Int>();
@@ -136,9 +142,9 @@ namespace DungeonGen
                 return true;
             }
 
-            var scatterStream = new HashStream(Vector3Int.zero, 12002);
-            var ceilingStream = new HashStream(Vector3Int.zero, 12003);
-            var wallStream = new HashStream(Vector3Int.zero, 12005);
+            var scatterStream = new HashStream(Vector3Int.zero, gen.DecorSalt(12002));
+            var ceilingStream = new HashStream(Vector3Int.zero, gen.DecorSalt(12003));
+            var wallStream = new HashStream(Vector3Int.zero, gen.DecorSalt(12005));
 
             bool Blocking(PropTier t) => t != PropTier.StaticDecor;
 

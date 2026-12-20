@@ -13,14 +13,63 @@ namespace DungeonGen
     public class RoomStyle : ScriptableObject
     {
         [System.Serializable]
+        public struct TileDetail
+        {
+            public Mesh source;
+            public Mesh distant;
+            [Min(6f)] public float distance;
+        }
+
+        [Header("Instanced floors and ceilings")]
+        [Tooltip("Allow two draws for a tile batch with both close and distant pieces. Saves more triangles at the cost of additional draws. Off keeps the entire group detailed if a nearby piece is visible.")]
+        public bool splitTileBatches;
+        [Tooltip("Distant visual meshes by source mesh. Collision and nearby surfaces keep the original geometry.")]
+        public TileDetail[] tileDetails;
+        public Stonework stonework;
+        [Header("Environmental and impact details")]
+        public Material detailEffects;
+        [Tooltip("Baked top surface of the cobblestone tile for crawling insects.")]
+        public TextAsset flagHeights;
+        public WoundSurfaces woundSurfaces;
+        [Tooltip("Visual mesh substitutions in the instanced kit. Leave empty for intact architecture.")]
+        public ArchitecturalVariant[] architecture;
+
+        [System.Serializable]
+        public struct ArchitecturalVariant
+        {
+            public Mesh source, replacement, distant;
+            public Material material;
+            [Range(0, 100)] public int percent;
+        }
+
+        [Header("Instanced pillars, stairs and shelves")]
+        [Tooltip("Use distant meshes in the shadow pass when all casters in a batch are beyond half the visual switch distance. Keeps offscreen casters and the existing shadow distance.")]
+        public bool simplifyStructureShadows = true;
+        public TileDetail[] structureDetails;
+
+        [Header("Dungeon props")]
+        [Tooltip("Distant visual meshes for instanced decorations and individually rendered props. Leave empty for full detail.")]
+        public TileDetail[] propDetails;
+
+        [Header("Signs of occupation")]
+        [Tooltip("Low floor arrangements, at most one per room and one of each prefab per floor. Keep within 2.4 x 1.6 m. Only small loose pickups may have colliders since navigation is already baked.")]
+        public RoomStories.Rule[] stories;
+        [Tooltip("Low, non-blocking arrangements at the base of matching walls. Local +Z faces into the room.")]
+        public WallStories.Rule[] wallStories;
+        [Tooltip("Floor meshes that can support wall scenes. Omit liquid surfaces and pit floors.")]
+        public Mesh[] wallStoryFloors;
+
+        [System.Serializable]
         public struct Entry
         {
             public RoomType type;
-            [Tooltip("The room's LIGHT COLOUR — one hue shared by the torch light, the flame VFX, the fog and any emissive kit or props, so they can never drift apart.\n\nITS HDR INTENSITY IS NOT THE ROOM'S BRIGHTNESS DIAL. The magnitude here scales the flame VFX and (implicitly) the light, because both consume the colour directly — but fog reads only the HUE and takes its brightness from fogIntensity below, and the light takes its own from intensityScale. Author the HUE here; author brightness in the per-consumer scales.")]
+            [Tooltip("Torch and emissive hue. HDR magnitude controls the flame, while intensityScale sets the light.")]
             [ColorUsage(false, true)] public Color torchColor; // HDR so the flame can be punchy
             [Tooltip("Multiplier on the base torch LIGHT intensity (TorchSettings.intensity) for this room type. Affects ONLY the Light component — not the flame VFX, not the fog.")]
             public float intensityScale;
-            [Tooltip("Brightness of the FOG in this room, independent of everything else.\n\nFog takes the HUE of torchColor and this as its magnitude, so pushing the torch colour's HDR intensity up to make flames bloom no longer washes the fog out — which is what made these two impossible to author separately. 1 reproduces a plain LDR torch colour exactly; lower for a darker, deeper room.")]
+            [Tooltip("Atmospheric hue. Black inherits the torch hue. Set brightness with fogIntensity.")]
+            [ColorUsage(false)] public Color fogTint;
+            [Tooltip("Fog brightness. Zero inherits the corridor setting.")]
             public float fogIntensity;
             [Tooltip("Multiplier on torch spacing (< 1 = more torches / brighter, > 1 = darker). 1 = default.")]
             public float spacingScale;
@@ -29,6 +78,8 @@ namespace DungeonGen
         [Tooltip("Color used for corridor torches and any room type without an entry.")]
         [ColorUsage(false, true)] public Color defaultTorchColor = new Color(1f, 0.72f, 0.42f);
         public float defaultIntensityScale = 1f;
+        [Tooltip("Corridor air and fallback for unlisted rooms. Black inherits the default torch hue.")]
+        [ColorUsage(false)] public Color defaultFogTint;
         [Tooltip("Fog brightness for corridors and any room type without an entry. See Entry.fogIntensity.")]
         public float defaultFogIntensity = 1f;
 
@@ -56,9 +107,8 @@ namespace DungeonGen
         /// fogIntensity (fog) and the raw colour magnitude (flame VFX — the one consumer that
         /// genuinely wants HDR, since bloom is what a flame is).
         ///
-        /// The shared-hue invariant (§7) is untouched: fog, firelight, flame and emissive kit
-        /// still come from ONE colour, so a blue shrine cannot end up with orange haze. That
-        /// rule was always about hue, never about brightness.
+        /// Firelight, flame and emissive kit share a hue. Fog inherits it unless the
+        /// room defines a separate atmospheric tint.
         /// </summary>
         public static Color Hue(Color c)
         {
@@ -107,6 +157,7 @@ namespace DungeonGen
             {
                 type = type,
                 torchColor = defaultTorchColor,
+                fogTint = defaultFogTint,
                 intensityScale = defaultIntensityScale,
                 fogIntensity = DefaultFogIntensity,
                 spacingScale = defaultSpacingScale,
@@ -681,6 +732,8 @@ namespace DungeonGen
         {
             public RoomType type;
             public PropSet props;
+            [Tooltip("Alternative furnishings rolled once per room. The main set has weight 1.")]
+            public List<WeightedPropSet> variants = new List<WeightedPropSet>();
         }
 
         /// <summary>
@@ -733,6 +786,13 @@ namespace DungeonGen
             foreach (var e in roomProps)
                 if (e.type == type)
                     return e.props;
+            return null;
+        }
+
+        public PropSet PropsFor(RoomType type, float roll)
+        {
+            foreach (var e in roomProps)
+                if (e.type == type) return PickWeighted(e.props, e.variants, roll);
             return null;
         }
 

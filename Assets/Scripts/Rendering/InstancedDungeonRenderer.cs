@@ -55,6 +55,15 @@ namespace DungeonGen
         class Batch
         {
             public Mesh Mesh;
+            public Mesh Distant;
+            public float SwitchSq;
+            public Matrix4x4[] FarScratch;
+            public bool TileWasDistant;
+            public Mesh ShadowProxy;
+            public bool UsingShadowProxy;
+            public bool[] DistantTiles;
+            public float TileReturnSq;
+            public List<CrawlwayPortals.Tile> Tiles;
             public int Submesh;
             public Material Material;
             public bool CastShadows = true;                       // receiveShadows stays true for ALL batches
@@ -66,9 +75,7 @@ namespace DungeonGen
             public Matrix4x4[] ShadowScratch;                     // per-frame CASTING subset
             public Bounds Bounds;
             public bool HasBounds;
-            // Largest instance radius in this batch, used to pad the shadow
-            // submission's tight bounds out from instance ORIGINS to geometry.
-            public float MaxRadius;
+            public readonly List<Bounds> WorldBoxes = new();
         }
 
         class Proto
@@ -83,11 +90,16 @@ namespace DungeonGen
         struct BatchKey : System.IEquatable<BatchKey>
         {
             public Mesh Mesh; public int Submesh; public Material Mat; public bool CastShadows;
+            public Mesh Distant;
+            public float SwitchSq;
+            public bool IsTube;
             public bool Equals(BatchKey o) =>
-                Mesh == o.Mesh && Submesh == o.Submesh && Mat == o.Mat && CastShadows == o.CastShadows;
+                Mesh == o.Mesh && Submesh == o.Submesh && Mat == o.Mat && CastShadows == o.CastShadows
+                && Distant == o.Distant && SwitchSq == o.SwitchSq && IsTube == o.IsTube;
             public override int GetHashCode() =>
                 (Mesh ? Mesh.GetHashCode() : 0) ^ (Mat ? Mat.GetHashCode() * 397 : 0) ^ Submesh * 31
-                ^ (CastShadows ? 0x10000 : 0);
+                ^ (CastShadows ? 0x10000 : 0) ^ (IsTube ? 0x20000 : 0)
+                ^ (Distant ? Distant.GetHashCode() : 0) ^ SwitchSq.GetHashCode();
             public override bool Equals(object o) => o is BatchKey k && Equals(k);
         }
 
@@ -114,12 +126,87 @@ namespace DungeonGen
         readonly List<Batch> batches = new List<Batch>();
         readonly Dictionary<GameObject, Proto> protoCache = new Dictionary<GameObject, Proto>();
         readonly Dictionary<BatchKey, Batch> batchLookup = new Dictionary<BatchKey, Batch>();
+        readonly Dictionary<Mesh, RoomStyle.TileDetail> tileDetails = new();
+        bool splitTileBatches;
+
+        // Configure once before registration. Kit entries may point straight to an FBX
+        // or use prefab wrappers, so resolve these by the imported mesh reference.
+        readonly Dictionary<Mesh, Mesh> shadowProxies = new();
+
+        public void SetTileDetails(RoomStyle.TileDetail[] entries, bool split,
+            RoomStyle.TileDetail[] structures = null, bool simplifyShadows = false,
+            RoomStyle.TileDetail[] props = null)
+        {
+            splitTileBatches = split;
+            tileDetails.Clear();
+            shadowProxies.Clear();
+            RegisterDetails(entries, false);
+            RegisterDetails(structures, simplifyShadows);
+            RegisterDetails(props, false);
+        }
+
+        void RegisterDetails(RoomStyle.TileDetail[] entries, bool simplifyShadows)
+        {
+            if (entries == null) return;
+            foreach (var entry in entries)
+                if (entry.source && entry.distant && entry.distance >= 6f &&
+                    entry.distant.subMeshCount == entry.source.subMeshCount)
+                {
+                    tileDetails[entry.source] = entry;
+                    if (simplifyShadows) shadowProxies[entry.source] = entry.distant;
+                }
+        }
 
         public int InstanceCount { get; private set; }
+        readonly Dictionary<(Mesh, Material), RoomStyle.ArchitecturalVariant> architecture = new();
+        // Consumed once when KitSurface registers the faces after enumeration.
+        readonly Dictionary<(GameObject, Matrix4x4), Mesh> surfaceOverrides = new();
+        internal Mesh SurfaceOverride(GameObject prefab, Matrix4x4 placement) =>
+            surfaceOverrides.TryGetValue((prefab, placement), out var mesh) ? mesh : null;
+        internal void FinishSurfaces() => surfaceOverrides.Clear();
+        int architectureSalt;
+        Vector3 architectureOrigin;
+
+        // Called after SetTileDetails. Inherit the authored switch distance and
+        // shadow policy, but never swap a damaged piece back to its intact shape.
+        public void SetArchitecture(RoomStyle.ArchitecturalVariant[] variants, int seed, int depth, Vector3 origin)
+        {
+            architecture.Clear();
+            surfaceOverrides.Clear();
+            architectureSalt = unchecked(seed + depth * 486187739);
+            architectureOrigin = origin;
+            if (variants == null) return;
+            foreach (var v in variants)
+            {
+                if (!v.source || !v.material || !v.replacement || v.percent <= 0 ||
+                    v.source.subMeshCount != 1 || v.replacement.subMeshCount != 1) continue;
+                if (tileDetails.TryGetValue(v.source, out var detail))
+                {
+                    if (!v.distant || v.distant.subMeshCount != 1) continue;
+                    detail.source = v.replacement;
+                    detail.distant = v.distant;
+                    tileDetails[v.replacement] = detail;
+                    if (shadowProxies.ContainsKey(v.source)) shadowProxies[v.replacement] = v.distant;
+                }
+                architecture[(v.source, v.material)] = v;
+            }
+        }
+
+        Mesh ArchitecturalMesh(Mesh source, Material material, Matrix4x4 placement)
+        {
+            if (!architecture.TryGetValue((source, material), out var variant)) return source;
+            if (variant.percent >= 100) return variant.replacement;
+            Vector3 position = placement.GetColumn(3);
+            var key = Vector3Int.RoundToInt((position - architectureOrigin) * 10f);
+            return Stonework.Roll(key, architectureSalt) < variant.percent ? variant.replacement : source;
+        }
+
         public int BatchCount => batches.Count;
+        internal WallStories wallStories;
 
         public void Clear()
         {
+            surfaceOverrides.Clear();
             batches.Clear();
             protoCache.Clear();
             batchLookup.Clear();
@@ -137,7 +224,8 @@ namespace DungeonGen
         /// placement becomes its own batch.
         /// </summary>
         public void AddInstance(GameObject prefab, Matrix4x4 placement, bool castShadows = true,
-                                Material replaceMat = null, Material withMat = null)
+                                Material replaceMat = null, Material withMat = null,
+                                CrawlwayPortals.Tile crawlway = null, Stonework.Pick finish = default)
         {
             if (prefab == null) return;
             if (!protoCache.TryGetValue(prefab, out Proto proto))
@@ -146,15 +234,49 @@ namespace DungeonGen
                 protoCache[prefab] = proto;
             }
 
+            var detail = crawlway != null ? prefab.GetComponent<CrawlwayDetail>() : null;
             foreach (var part in proto.Parts)
             {
                 Material mat = (replaceMat != null && withMat != null && part.mat == replaceMat)
                     ? withMat : part.mat;
+                if (finish.palette != null) mat = finish.Apply(part.mesh, mat);
 
-                var key = new BatchKey { Mesh = part.mesh, Submesh = part.submesh, Mat = mat, CastShadows = castShadows };
+                var mesh = crawlway == null ? ArchitecturalMesh(part.mesh, mat, placement) : part.mesh;
+                if (wallStories != null && finish.palette != null)
+                    wallStories.Offer(finish, part.mesh, mat, mesh != part.mesh);
+                if (finish.palette != null && part.mesh == finish.palette.masonry &&
+                    mesh != part.mesh && proto.Parts.Count == 1)
+                    surfaceOverrides[(prefab, placement)] = mesh;
+                var key = new BatchKey { Mesh = mesh, Submesh = part.submesh, Mat = mat, CastShadows = castShadows };
+                key.IsTube = crawlway != null;
+                if (detail && detail.source == part.mesh && detail.distant &&
+                    detail.distant.subMeshCount == part.mesh.subMeshCount)
+                {
+                    key.Distant = detail.distant;
+                    key.SwitchSq = detail.distance * detail.distance;
+                }
+                // Keep unchanged mortar, water and grate sections in one draw.
+                else if (!key.IsTube && tileDetails.TryGetValue(mesh, out var tile) &&
+                         tile.distant.GetIndexCount(part.submesh) < mesh.GetIndexCount(part.submesh))
+                {
+                    key.Distant = tile.distant;
+                    key.SwitchSq = tile.distance * tile.distance;
+                }
                 if (!batchLookup.TryGetValue(key, out Batch b))
                 {
-                    b = new Batch { Mesh = part.mesh, Submesh = part.submesh, Material = mat, CastShadows = castShadows };
+                    b = new Batch { Mesh = mesh, Submesh = part.submesh, Material = mat, CastShadows = castShadows,
+                        Distant = key.Distant, SwitchSq = key.SwitchSq,
+                        Tiles = key.IsTube ? new List<CrawlwayPortals.Tile>() : null };
+                    if (!key.IsTube && key.Distant)
+                    {
+                        // Leave half a metre between transitions so a small camera
+                        // movement near the threshold can't repeatedly swap a tile.
+                        float returnDistance = Mathf.Sqrt(key.SwitchSq) - .5f;
+                        b.TileReturnSq = returnDistance * returnDistance;
+                        if (castShadows && shadowProxies.TryGetValue(mesh, out var proxy) &&
+                            proxy == key.Distant)
+                            b.ShadowProxy = proxy;
+                    }
                     batchLookup[key] = b;
                     batches.Add(b);
                 }
@@ -162,33 +284,36 @@ namespace DungeonGen
                 Matrix4x4 m = placement * part.local;
                 Vector3 p = m.GetColumn(3);
                 b.All.Add(m);
+                b.Tiles?.Add(crawlway);
                 b.Positions.Add(p);
                 // Resolved once, here, rather than per frame: the world-to-cell conversion is a
                 // divide and three floors, which is nothing once and ~20k times a frame is not.
                 b.Cells.Add(visibility != null ? visibility.IndexOf(p) : -1);
 
-                // RADIUS ABOUT THE PIVOT, NOT ABOUT THE BOUNDING-BOX CENTRE — and the difference
-                // is a real bug, not a rounding concern. `bounds.extents.magnitude` alone is the
-                // radius of a sphere centred on `bounds.center`, while everything downstream
-                // (the frustum test, the shadow bounds padding) treats it as a radius about the
-                // INSTANCE ORIGIN. Kit pieces are base-origin by convention (golden rule 2), so a
-                // 3m stair or ladder carries a bounds centre ~1.5m above its pivot and the sphere
-                // fell short by exactly that — enclosing empty air below the piece instead of the
-                // piece.
-                //
-                // Field-reported as stairs and ladders vanishing when you stand at the top and
-                // pitch down: their pivot is at your feet and leaves the frustum long before the
-                // geometry does, so an under-sized sphere culls something filling the screen. It
-                // showed up on stairs and ladders first because they are the tallest things you
-                // stand directly on top of.
-                float r = (part.mesh.bounds.center.magnitude + part.mesh.bounds.extents.magnitude)
-                          * MaxScale(m) + 0.5f;
-                if (r > b.MaxRadius) b.MaxRadius = r;
-                var bb = new Bounds(p, Vector3.one * (r * 2f));
+                // Bound the actual geometry, including off-centre pivots and rotated
+                // non-uniform scales. Include both LODs and leave room for outlines.
+                Bounds local = mesh.bounds;
+                if (b.Distant) local.Encapsulate(b.Distant.bounds);
+                Vector3 e = local.extents;
+                Vector3 extent = new Vector3(
+                    Mathf.Abs(m.m00)*e.x + Mathf.Abs(m.m01)*e.y + Mathf.Abs(m.m02)*e.z,
+                    Mathf.Abs(m.m10)*e.x + Mathf.Abs(m.m11)*e.y + Mathf.Abs(m.m12)*e.z,
+                    Mathf.Abs(m.m20)*e.x + Mathf.Abs(m.m21)*e.y + Mathf.Abs(m.m22)*e.z);
+                var bb = new Bounds(m.MultiplyPoint3x4(local.center), (extent + Vector3.one * .2f) * 2f);
+                b.WorldBoxes.Add(bb);
+                bb.Encapsulate(p); // Whole-batch distance rejection uses pivots.
                 if (!b.HasBounds) { b.Bounds = bb; b.HasBounds = true; }
                 else b.Bounds.Encapsulate(bb);
             }
             InstanceCount++;
+        }
+
+        internal void BuildEffects(RoomStyle style, int salt)
+        {
+            var fx = gameObject.AddComponent<DungeonEffects>();
+            fx.Initialize(style, salt);
+            foreach (var b in batches)
+                fx.Register(b.Mesh, b.Material, b.Submesh, b.All, b.Tiles);
         }
 
         public void Commit()
@@ -339,11 +464,26 @@ namespace DungeonGen
 
                 // Pack visible instances into the scratch buffer, and the casting subset into
                 // its own. The straight copy survives only where neither cull applies.
-                int visible = 0, casting = 0;
+                int visible = 0, casting = 0, distant = 0;
+                bool useDetail = haveCam && b.Distant != null;
+                bool grouped = useDetail && b.TileReturnSq > 0 && !splitTileBatches;
+                float switchSq = grouped && b.TileWasDistant ? b.TileReturnSq : b.SwitchSq;
+                bool allDistant = grouped;
+                // The simplified silhouette can self-shadow the original surface up close.
+                // Keep the entire caster batch detailed near the player, including behind them.
+                bool useProxy = splitThis && b.ShadowProxy != null;
+                float proxySwitchSq = b.SwitchSq * (b.UsingShadowProxy ? .5f * .5f : .55f * .55f);
+                if (useDetail && !grouped && (b.FarScratch == null || b.FarScratch.Length < total))
+                {
+                    b.FarScratch = new Matrix4x4[total];
+                    if (b.TileReturnSq > 0) b.DistantTiles = new bool[total];
+                }
+                var tiles = occlude && !visibility.FailedOpen ? b.Tiles : null;
+                int frame = tiles != null ? Time.frameCount : 0;
                 Vector3 sMin = Vector3.zero, sMax = Vector3.zero;
 
                 s_Cull.Begin();
-                if (!cull && !splitThis && !frustum && !occlude)
+                if (!cull && !splitThis && !frustum && !occlude && !useDetail)
                 {
                     visible = total;
                     b.All.CopyTo(b.Scratch);
@@ -369,9 +509,11 @@ namespace DungeonGen
                         // distance-only, lit is distance AND frustum.
                         if (splitThis && dsq <= shadowSq)
                         {
+                            if (dsq < proxySwitchSq) useProxy = false;
                             b.ShadowScratch[casting] = all[k];
-                            if (casting == 0) { sMin = p; sMax = p; }
-                            else { sMin = Vector3.Min(sMin, p); sMax = Vector3.Max(sMax, p); }
+                            Bounds box = b.WorldBoxes[k];
+                            if (casting == 0) { sMin = box.min; sMax = box.max; }
+                            else { sMin = Vector3.Min(sMin, box.min); sMax = Vector3.Max(sMax, box.max); }
                             casting++;
                         }
 
@@ -381,28 +523,52 @@ namespace DungeonGen
                         // still throw a shadow through a doorway into view.
                         if (occlude && !visibility.IsVisible(cells[k])) continue;
 
-                        // Sphere test against the six planes, early-out on the first that rejects
-                        // — and most rejections come from the near plane on the first iteration,
-                        // which is what keeps this affordable at instance counts like these.
+                        // Project each box onto the frustum plane normal. A batch-wide
+                        // sphere overestimates thin objects such as floors and grates.
                         if (frustum)
                         {
-                            float r = b.MaxRadius;
+                            Bounds box = b.WorldBoxes[k];
+                            Vector3 c = box.center, e = box.extents;
                             bool outside = false;
                             for (int q = 0; q < 6; q++)
                             {
-                                if (planeNX[q] * p.x + planeNY[q] * p.y + planeNZ[q] * p.z
-                                    + planeD[q] < -r) { outside = true; break; }
+                                float x = planeNX[q], y = planeNY[q], z = planeNZ[q];
+                                float r = Mathf.Abs(x)*e.x + Mathf.Abs(y)*e.y + Mathf.Abs(z)*e.z;
+                                if (x*c.x + y*c.y + z*c.z + planeD[q] < -r) { outside = true; break; }
                             }
                             if (outside) continue;
                         }
 
+                        if (tiles != null && !tiles[k].Visible(camPos, frame)) continue;
+                        // RenderMeshInstanced always uses LOD0. Submit a separate
+                        // mesh at range and leave the independent shadow set intact.
+                        // By default a single nearby tile promotes the batch to full
+                        // detail. Tubes and opt-in split tiles switch independently.
+                        if (grouped)
+                        {
+                            if (dsq < switchSq) allDistant = false;
+                        }
+                        else if (useDetail)
+                        {
+                            bool far = dsq >= switchSq;
+                            if (b.DistantTiles != null)
+                            {
+                                far |= b.DistantTiles[k] && dsq >= b.TileReturnSq;
+                                b.DistantTiles[k] = far;
+                            }
+                            if (far)
+                            {
+                                b.FarScratch[distant++] = all[k];
+                                continue;
+                            }
+                        }
                         b.Scratch[visible++] = all[k];
                     }
                 }
                 s_Cull.End();
 
                 s_Submit.Begin();
-                if (visible > 0)
+                if (visible > 0 || distant > 0)
                 {
                     var rp = new RenderParams(b.Material)
                     {
@@ -417,17 +583,16 @@ namespace DungeonGen
                             ? ShadowCastingMode.On : ShadowCastingMode.Off,
                         receiveShadows = true,
                     };
-                    DrawChunked(rp, b, b.Scratch, visible);
+                    b.TileWasDistant = allDistant;
+                    if (visible > 0) DrawChunked(rp, b, b.Scratch, visible, allDistant ? b.Distant : null);
+                    if (distant > 0) DrawChunked(rp, b, b.FarScratch, distant, b.Distant);
                 }
 
                 if (splitThis && casting > 0)
                 {
-                    // Padded from instance ORIGINS out to geometry: sMin/sMax bound the pivots,
-                    // and a mesh straddles its own pivot. Under-padding here culls a caster whose
-                    // shadow was still on screen, which reads as flickering contact shadows.
+                    // All nearby casters contribute, even those behind the player.
                     var tight = new Bounds();
-                    Vector3 pad = Vector3.one * b.MaxRadius;
-                    tight.SetMinMax(sMin - pad, sMax + pad);
+                    tight.SetMinMax(sMin, sMax);
 
                     var rp = new RenderParams(b.Material)
                     {
@@ -445,7 +610,8 @@ namespace DungeonGen
                         // The docs' other line, that "GPU instancing" always uses LOD0, is the
                         // one that governs. See §5 before trying this again.
                     };
-                    DrawChunked(rp, b, b.ShadowScratch, casting);
+                    b.UsingShadowProxy = useProxy;
+                    DrawChunked(rp, b, b.ShadowScratch, casting, useProxy ? b.ShadowProxy : null);
                 }
                 s_Submit.End();
             }
@@ -536,20 +702,14 @@ namespace DungeonGen
             }
         }
 
-        static void DrawChunked(in RenderParams rp, Batch b, Matrix4x4[] buffer, int count)
+        static void DrawChunked(in RenderParams rp, Batch b, Matrix4x4[] buffer, int count, Mesh alternate = null)
         {
             for (int start = 0; start < count; start += 1023)
-                Graphics.RenderMeshInstanced(rp, b.Mesh, b.Submesh, buffer,
+                Graphics.RenderMeshInstanced(rp, alternate ?? b.Mesh, b.Submesh, buffer,
                                              Mathf.Min(1023, count - start), start);
         }
 
-        static float MaxScale(Matrix4x4 m)
-        {
-            float sx = ((Vector3)m.GetColumn(0)).magnitude;
-            float sy = ((Vector3)m.GetColumn(1)).magnitude;
-            float sz = ((Vector3)m.GetColumn(2)).magnitude;
-            return Mathf.Max(sx, Mathf.Max(sy, sz));
-        }
+
     }
 
     /// <summary>

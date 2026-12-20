@@ -78,7 +78,7 @@ namespace DungeonGen
 
         void OnGUI()
         {
-            if (!visible || !Application.isPlaying) return;
+            if (!visible || !Application.isPlaying || FloorTransition.Active) return;
 
             // Committed swings dim the crosshair: the outcome is already decided, so a
             // live reach readout during the swing would be noise.

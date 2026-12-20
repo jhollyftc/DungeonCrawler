@@ -60,6 +60,8 @@ namespace DungeonGen
         // held torch is the single most likely thing to gain one, and the failure would present
         // as "the ember setting does nothing" with no error anywhere.
         TorchFlicker flicker;
+        TorchIllumination illumination;
+        internal float Raise => t01;
 
         float t01 = 1f;      // 0 = fully stowed, 1 = fully held
         float target = 1f;
@@ -84,6 +86,8 @@ namespace DungeonGen
             }
 
             flicker = torchLight.GetComponent<TorchFlicker>();
+            illumination = gameObject.AddComponent<TorchIllumination>();
+            illumination.Init(this);
 
             baseIntensity = heldIntensity > 0f ? heldIntensity
                           : flicker != null ? flicker.BaseIntensity : torchLight.intensity;
@@ -116,6 +120,19 @@ namespace DungeonGen
             IsHeld = held;
             target = held ? 1f : 0f;
             if (debugTorch) Debug.Log($"[PlayerTorch] {(held ? "raised" : "stowed to ember")}.", this);
+        }
+
+        internal void FollowFlame(Vector3 point, float pulse)
+        {
+            if (!torchLight || !isActiveAndEnabled || !IsHeld) return;
+            if (illumination) illumination.Follow(point,pulse);
+            if (!flicker) torchLight.intensity = baseIntensity * Mathf.Lerp(stowedIntensityScale, 1f, t01) * (1 + pulse);
+        }
+
+        internal void ResetFlame()
+        {
+            if (!torchLight || !isActiveAndEnabled) return;
+            Apply(t01);
         }
 
         void Apply(float k)

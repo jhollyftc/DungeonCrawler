@@ -6,7 +6,7 @@ namespace DungeonGen
     [System.Serializable]
     public class FogSettings
     {
-        [Tooltip("Drive RenderSettings.fogColor at runtime toward the torch palette of the room the camera is in (or approaching). Fog itself must be enabled in Lighting > Environment — this only steers its color.")]
+        [Tooltip("Drive RenderSettings.fogColor at runtime toward the atmospheric palette of the room the camera is in (or approaching). Fog itself must be enabled in Lighting > Environment — this only steers its color.")]
         public bool dynamicFogColor = false;
         [Tooltip("Meters outside a room's bounds over which its color fades in as you approach — regardless of look direction (room air spills out of doorways).")]
         public float transitionDistance = 6f;
@@ -14,6 +14,18 @@ namespace DungeonGen
         public float lookDistance = 30f;
         [Tooltip("How quickly the fog color chases its target. Higher = snappier; ~1.5 gives a slow atmospheric drift.")]
         public float responseSpeed = 1.5f;
+        [Tooltip("Extra distance haze in open halls, relative to the scene's exponential fog. Zero keeps the scene density.")]
+        [Range(0, .8f)] public float depthBoost = .34f;
+        [Tooltip("Drifting ground mist in rooms and doorways. Requires a camera depth texture.")]
+        [Range(0, 2)] public float mistStrength = 1f;
+        [Tooltip("Depth-clipped light from stained glass in the instanced kit.")]
+        [Range(0, 2)] public float shaftStrength = 1f;
+        [Tooltip("Drifting dust caught in window light and torchlight.")]
+        [Range(0, 2)] public float dustStrength = 1f;
+        [Tooltip("Room light at thresholds, reflected torchlight at bends and room accents.")]
+        [Range(0, 2)] public float spillStrength = 1f;
+        [Tooltip("Spectral wisps, passing shadows and disturbances around engraved doors. Zero disables sightings.")]
+        [Range(0, 2)] public float hauntStrength = 1f;
     }
 
     /// <summary>
@@ -23,9 +35,8 @@ namespace DungeonGen
     /// camera's position resolves to a room (footprint-aware, so L-bites and
     /// hallways passing through a bbox don't mis-tint) or, in corridors, to
     /// the nearest room within transitionDistance; RenderSettings.fogColor
-    /// eases toward that room's torch color. Corridors and untyped space
-    /// target the style's default torch color — the same one corridor torches
-    /// burn with.
+    /// eases toward that room's atmospheric color. Corridors and untyped space
+    /// target the style's default fog tint.
     ///
     /// Spawned by DungeonVisualizer.BuildMesh when FogSettings.dynamicFogColor
     /// is on. Runtime references (generator) are non-serialized: if the
@@ -44,27 +55,10 @@ namespace DungeonGen
         public static Color FogColorFor(RoomStyle style, RoomType type)
         {
             var e = style.For(type);
-            return FogColor(e.torchColor, e.fogIntensity);
+            return FogColor(e.fogTint.maxColorComponent > 0 ? e.fogTint : e.torchColor, e.fogIntensity);
         }
 
-        /// <summary>
-        /// HUE FROM THE PALETTE, BRIGHTNESS FROM ITS OWN DIAL.
-        ///
-        /// Fog used to be assigned the torch colour verbatim, which quietly welded two
-        /// unrelated authoring decisions together: pushing a torch colour's HDR intensity up
-        /// so the flame VFX would bloom also washed the fog out, and there was no way to have
-        /// a punchy flame in a deep dark room. The magnitude is dropped and replaced.
-        ///
-        /// The SHARED HUE is the part that must not be broken (§7): fog, firelight, flame VFX
-        /// and emissive kit all come from one colour so a blue shrine cannot end up with
-        /// orange haze. That invariant is about hue, not brightness, so per-consumer
-        /// brightness costs nothing.
-        ///
-        /// Normalizing by the MAX CHANNEL rather than by luminance keeps the most saturated
-        /// channel at 1.0, so an LDR palette colour (the common case, max channel already 1)
-        /// passes through UNCHANGED at fogIntensity 1 — the old behaviour, exactly, for every
-        /// room that was authored before HDR was pushed into these swatches.
-        /// </summary>
+        // Normalize the hue so fog intensity remains independent of the swatch brightness.
         public static Color FogColor(Color palette, float fogIntensity)
         {
             Color hue = RoomStyle.Hue(palette);
@@ -79,6 +73,17 @@ namespace DungeonGen
         readonly List<RoomEntry> rooms = new List<RoomEntry>();
         Color current;
         bool initialized;
+        DungeonMist mist;
+        float? sceneDensity;
+
+        void OnDisable()
+        {
+            mist?.Hide();
+            if (sceneDensity.HasValue) RenderSettings.fogDensity = sceneDensity.Value;
+            sceneDensity = null;
+        }
+
+        void OnDestroy() => mist?.Dispose();
 
         public void Init(DungeonGenerator gen, RoomStyle style, float cellSize, Vector3 origin, FogSettings settings, PlayerRoomTracker tracker)
         {
@@ -98,6 +103,8 @@ namespace DungeonGen
                 rooms.Add(new RoomEntry { bounds = b, color = FogColorFor(style, r.Type) });
             }
             current = RenderSettings.fogColor;
+            if (Application.isPlaying && settings.mistStrength > 0)
+                mist = new DungeonMist(gen,style,cellSize,origin);
             initialized = true;
         }
 
@@ -105,12 +112,12 @@ namespace DungeonGen
         {
             if (!initialized || !Application.isPlaying) return;
             Camera cam = Camera.main;
-            if (cam == null) return;
+            if (cam == null) { mist?.Hide(); return; }
             Vector3 pos = cam.transform.position;
 
-            // Corridors / untyped space: the style's default torch color, at the default
-            // fog brightness.
-            Color target = FogColor(style.defaultTorchColor, style.DefaultFogIntensity);
+            // Unauthored fog tints inherit the torch palette for older room styles.
+            Color target = FogColor(style.defaultFogTint.maxColorComponent > 0 ? style.defaultFogTint : style.defaultTorchColor,
+                                    style.DefaultFogIntensity);
 
             // WHICH ROOM the player is in comes from PlayerRoomTracker; the camera position
             // above is still used for the PROXIMITY and VIEW terms below, which are about
@@ -203,6 +210,20 @@ namespace DungeonGen
             float k = 1f - Mathf.Exp(-settings.responseSpeed * Time.deltaTime);
             current = Color.Lerp(current, target, k);
             RenderSettings.fogColor = current;
+            if (!RenderSettings.fog) { mist?.Hide(); return; }
+
+            // The square exponential curve keeps melee distances clear. Let the
+            // far end of a vault disappear sooner than a short corridor or bore.
+            if (RenderSettings.fogMode == FogMode.ExponentialSquared)
+            {
+                sceneDensity ??= RenderSettings.fogDensity;
+                float weight = inside != null ? Mathf.InverseLerp(3, 8, Mathf.Max(inside.Bounds.size.x, inside.Bounds.size.z)) : .38f;
+                if (gen.IsCrawlwayCell(feetCell)) weight = 0;
+                else if (gen.IsChamberCell(feetCell)) weight = .85f;
+                float density = sceneDensity.Value * (1 + settings.depthBoost * weight);
+                RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, density, k);
+            }
+            mist?.Draw(cam,settings.mistStrength,transform);
         }
     }
 }

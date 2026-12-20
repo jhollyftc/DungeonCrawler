@@ -25,6 +25,28 @@ namespace DungeonGen
         [Tooltip("Room counts, grid size, corridor and prison/alcove/pit budgets. A DepthProfile, when assigned, DERIVES several of these from depth and wins outright — the mirrored fields here go dead (§9).")]
         public DungeonConfig config = new DungeonConfig();
 
+        [Header("Standalone frame pacing")]
+        [Tooltip("Frame cap in standalone players when VSync is off. Zero preserves the existing application setting.")]
+        [Min(0)] public int standaloneFrameLimit = 120;
+#if UNITY_STANDALONE && !UNITY_EDITOR
+        int previousCap, appliedCap;
+
+        void OnEnable()
+        {
+            if (standaloneFrameLimit <= 0 || QualitySettings.vSyncCount != 0) return;
+            previousCap = Application.targetFrameRate;
+            appliedCap = standaloneFrameLimit;
+            Application.targetFrameRate = appliedCap;
+        }
+
+        void OnDisable()
+        {
+            if (appliedCap > 0 && Application.targetFrameRate == appliedCap)
+                Application.targetFrameRate = previousCap;
+            appliedCap = 0;
+        }
+#endif
+
         [Header("═══ RUNTIME ═══")]
         [Tooltip("Generate the dungeon on Start. REQUIRED for builds — generated content is never saved into the scene (the procedural mesh, runtime materials, and the instancer's batches don't serialize), so a build has no dungeon unless it makes one at startup.")]
         public bool generateOnStart = true;
@@ -44,6 +66,7 @@ namespace DungeonGen
         [Tooltip("The whole per-space look: walls, floors, ceilings, openings and props for every room type, plus hallways, alcoves, prison cells and pits. Also the torch palette that drives fog and emissive tinting. Empty = the kit's generic pieces everywhere and uniform warm torches.")]
         public RoomStyle roomStyle;
         public TorchSettings torches = new TorchSettings();
+        internal readonly List<(Vector3 pos, Vector3 inward, string kind)> windowSites = new();
         [Tooltip("Runtime fog color blending toward the current/approaching room's torch palette. Needs a RoomStyle and fog enabled in Lighting > Environment.")]
         public FogSettings fog = new FogSettings();
 
@@ -148,7 +171,7 @@ namespace DungeonGen
             "DungeonMesh", "DungeonKit", "DungeonInstanced", "DungeonTorches",
             "DungeonDoors", "DungeonArchways", "DungeonColumns", "DungeonLadders",
             "DungeonKitColliders", "DungeonProps", "DungeonHallwayProps", "DungeonFog",
-            "DungeonNpcs",
+            "DungeonNpcs", "DungeonPotions", "DungeonWeathering",
             // EVERY placer's root must be listed here or its output accumulates on each
             // regenerate — F1 would stack a second dungeon's worth of props on the first.
             // "DungeonAlcoveProps" was missed when alcoves landed (already shipped);
@@ -186,7 +209,13 @@ namespace DungeonGen
             {
                 Transform child = transform.GetChild(i);
                 if (!names.Contains(child.name)) continue;
-                if (Application.isPlaying) Destroy(child.gameObject);
+                if (Application.isPlaying)
+                {
+                    // Destroy is deferred. Retire the old colliders before this
+                    // frame's bake, clearance tests and spawn reservations.
+                    child.gameObject.SetActive(false);
+                    Destroy(child.gameObject);
+                }
                 else DestroyImmediate(child.gameObject);
                 removed++;
             }
@@ -389,6 +418,8 @@ namespace DungeonGen
                  (kit.crawlwayMouthVariants != null && kit.crawlwayMouthVariants.Length > 0));
 
             InstancedDungeonRenderer sharedInstancer = null;
+            RoomStories stories = roomStyle && roomStyle.stories is { Length: > 0 } && cellSize >= 2.9f
+                ? new RoomStories() : null;
 
             // BUILT REGARDLESS OF GEOMETRY MODE, because both consumers need it and only one of
             // them is mode-specific: the instanced renderer exists in InstancedKit alone, while
@@ -405,6 +436,7 @@ namespace DungeonGen
             // the kit placer as walls emit, queried by the torch and prop
             // placers below (empty in GeneratedMesh mode = no restrictions).
             var wallFaces = new WallFaceRegistry();
+            windowSites.Clear();
 
             // Kit pieces that carry PropSockets, recorded as they emit and filled by
             // KitSocketPlacer below. Collected rather than spawned inline because `place`
@@ -450,6 +482,11 @@ namespace DungeonGen
                 // tagged -1 — which fails OPEN, so the symptom would be occlusion culling quietly
                 // doing nothing rather than anything visibly wrong.
                 ir.visibility = visibility;
+                if (roomStyle) ir.SetTileDetails(roomStyle.tileDetails, roomStyle.splitTileBatches,
+                    roomStyle.structureDetails, roomStyle.simplifyStructureShadows, roomStyle.propDetails);
+                if (roomStyle) ir.SetArchitecture(roomStyle.architecture, seed, config.depth, transform.position);
+                if (roomStyle && roomStyle.wallStories is { Length: > 0 } && cellSize >= 2.9f)
+                    ir.wallStories = new WallStories(roomStyle.wallStoryFloors);
                 // BEFORE anything else touches it. AddComponent runs Awake synchronously, and
                 // more to the point this component is rebuilt on every generate — so without
                 // this push its dials are C# defaults and an inspector edit lasts until the
@@ -466,9 +503,21 @@ namespace DungeonGen
                 kitColliders.transform.SetParent(transform, false);
 
                 var missing = new System.Collections.Generic.HashSet<string>();
+                // Resolve each kit asset once. Native prefab.name allocates a managed string.
+                var windowKinds = new Dictionary<GameObject, string>();
                 DungeonKitPlacer.Enumerate(gen, kit, missing, (prefab, posCells, rot, offset, cell) =>
                 {
                     var m = Matrix4x4.TRS(posCells * cellSize + offset + transform.position, rot, Vector3.one);
+                    if (Application.isPlaying && fog != null && fog.dynamicFogColor)
+                    {
+                        if (!windowKinds.TryGetValue(prefab, out string kind))
+                        {
+                            string asset = prefab.name;
+                            windowKinds[prefab] = kind = asset.StartsWith("Wall_StainedGlass", System.StringComparison.Ordinal)
+                                ? asset : null;
+                        }
+                        if (kind != null) windowSites.Add((m.GetColumn(3), rot * Vector3.forward, kind));
+                    }
 
                     // Per-room emissive tint. The piece's OWNING CELL is why PlaceCallback
                     // carries one: a wall's posCells sits on the face between two cells and
@@ -477,10 +526,11 @@ namespace DungeonGen
                     // candles can't drift away from its torches. Costs one extra batch per
                     // distinct colour; a cached variant per colour is what keeps it bounded.
                     Material tint = null;
+                    var stone = roomStyle ? roomStyle.stonework : null;
+                    Room r = roomStyle && (kit.emissiveMaterial || stone is { enabled: true }) ? gen.RoomAt(cell) : null;
                     if (kit.emissiveMaterial != null && roomStyle != null)
                     {
                         EmissiveMaterialVariants.debugLog = kit.debugEmissive;
-                        Room r = gen.RoomAt(cell);
                         // HUE ONLY — kit.emissiveIntensity is the brightness dial for glowing
                         // kit pieces; the palette's own HDR magnitude must not multiply into it.
                         Color c = RoomStyle.Hue(r != null ? roomStyle.For(r.Type).torchColor
@@ -496,7 +546,9 @@ namespace DungeonGen
                     // The shell still receives, so detail shadows (columns,
                     // arches, props — the placeWithCollider sink below and
                     // PropInstancer paths, which keep casting) fall across it.
-                    ir.AddInstance(prefab, m, castShadows: false, replaceMat: kit.emissiveMaterial, withMat: tint);
+                    var finish = stone is { enabled: true } && gen.Grid.InBounds(cell)
+                        ? stone.At(r, gen.Grid[cell] == CellType.Prison, cell, rot, seed, config.depth) : default;
+                    ir.AddInstance(prefab, m, castShadows: false, replaceMat: kit.emissiveMaterial, withMat: tint, finish: finish);
                 }, roomStyle, (prefab, posCells, rot, offset, cell) =>
                 {
                     Vector3 worldPos = posCells * cellSize + offset + transform.position;
@@ -510,7 +562,8 @@ namespace DungeonGen
                 // never dragged through the crate into the masonry behind it.
                 KitSurface.debug = debugSurfaceRefine;
                 KitSurface.Install(surfaceSites, cellSize, transform.position,
-                                   collision != null ? collision.GetComponent<Collider>() : null);
+                                   collision != null ? collision.GetComponent<Collider>() : null, ir);
+                ir.FinishSurfaces();
 
                 // Doors stay full GameObjects (they move). Archways split:
                 // mesh -> instancer, collider -> GameObject.
@@ -565,13 +618,29 @@ namespace DungeonGen
             // to hunt for. It also needs the doors to exist, which BuildDoors has already done.
             RunPass("Gates", () => GatePlacer.Build(gen, kit, cellSize, transform, wallFaces));
 
+            GameObject sconces = null;
             if (torches != null && torches.placeTorches)
-                RunPass("Torches", () => TorchPlacer.Build(gen, torches, cellSize, transform, sharedInstancer, roomStyle, wallFaces));
+                RunPass("Torches", () => sconces = TorchPlacer.Build(gen, torches, cellSize, transform, sharedInstancer, roomStyle, wallFaces));
+
+            if (Application.isPlaying && roomStyle && roomStyle.stonework != null && roomStyle.stonework.enabled)
+                RunPass("Weathering", () =>
+                {
+                    var weather = new GameObject("DungeonWeathering");
+                    weather.transform.SetParent(transform, false);
+                    weather.AddComponent<StoneWeathering>().Build(gen, cellSize, sconces ? sconces.transform : null);
+                });
 
             if (roomStyle != null)
             {
-                RunPass("RoomProps", () => RoomPropPlacer.Build(gen, kit, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
+                RunPass("RoomProps", () => RoomPropPlacer.Build(gen, kit, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing, stories));
                 RunPass("HallwayProps", () => HallwayPropPlacer.Build(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
+                if (Application.isPlaying) RunPass("CombatProps", () => CombatPropPlacer.Build(transform));
+                if (sharedInstancer && sharedInstancer.wallStories != null)
+                {
+                    var scenes = sharedInstancer.wallStories;
+                    sharedInstancer.wallStories = null;
+                    RunPass("WallStories", () => scenes.Place(this, gen, sharedInstancer, wallFaces, packing, stories));
+                }
                 // Silent per item, deliberately (it is décor), but NOT silent in aggregate —
                 // an entry whose clearance radius is far too large for the space would place
                 // almost nothing and read as an authoring value that "does nothing".
@@ -590,16 +659,28 @@ namespace DungeonGen
                 var fogGo = new GameObject("DungeonFog");
                 fogGo.transform.SetParent(transform, false);
                 fogGo.AddComponent<DungeonFogController>().Init(gen, roomStyle, cellSize, transform.position, fog, GetComponent<PlayerRoomTracker>());
+                if (Application.isPlaying && (fog.shaftStrength > 0 || fog.dustStrength > 0))
+                    RunPass("DungeonAir", () => fogGo.AddComponent<DungeonAir>().Build(this, sconces));
+                if (Application.isPlaying && fog.spillStrength > 0)
+                    RunPass("LightSpill", () => fogGo.AddComponent<DungeonLightSpill>().Build(this, sconces));
+                if (Application.isPlaying && fog.hauntStrength > 0)
+                    RunPass("Hauntings", () => fogGo.AddComponent<DungeonHaunt>().Build(this));
             }
 
             // Torch/prop meshes may have been added to the instancer after its
             // first Commit — re-bake so they render.
             if (sharedInstancer != null) sharedInstancer.Commit();
+            if (Application.isPlaying && sharedInstancer && roomStyle && roomStyle.detailEffects)
+                sharedInstancer.BuildEffects(roomStyle, gen.DecorSalt(11027));
 
             // NavMesh LAST: it bakes off the physics colliders placed above
             // (greybox shell, stairs, pillars, columns), so everything walkable
             // must already exist. Optional component — no baker, no NPCs.
             GetComponent<DungeonNavBaker>()?.Rebuild(gen);
+            if (stories != null)
+                RunPass("RoomStories", () => stories.Place(this, gen));
+            if (Application.isPlaying)
+                RunPass("HealthPotions", () => PotionPlacer.Build(gen, transform, cellSize, packing));
 
             // AFTER every placer, because it collects what they produced. Rebuilt per generate
             // rather than kept across one: ClearGenerated destroys the old roots, so a list held

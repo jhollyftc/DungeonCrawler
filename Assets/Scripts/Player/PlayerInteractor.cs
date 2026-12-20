@@ -21,6 +21,8 @@ namespace DungeonGen
         public bool debugInteractor = false;
 
         IInteractable current;
+        readonly RaycastHit[] nearbyProps = new RaycastHit[16];
+        int potionMask;
         PlayerCarry carry;
 
         void Awake()
@@ -34,21 +36,23 @@ namespace DungeonGen
             // rule: world queries exclude the Viewmodel layer.)
             int viewmodel = LayerMask.NameToLayer("Viewmodel");
             if (viewmodel >= 0) mask &= ~(1 << viewmodel);
+            potionMask = mask & LayerMask.GetMask("Props");
         }
 
         void Update()
         {
             current = null;
+            if (FloorTransition.Active) return;
 
             // Hands full: stand down. The carried prop floats right in front of the
             // camera and this SphereCast lands on it every frame (Physics.IgnoreCollision
             // spares the CONTACTS, not the QUERIES), so without this you'd get a
             // "Pick up Barrel" prompt for the barrel already in your arms and E would
             // mean two things at once. While something is held, PlayerCarry owns E.
-            if (carry != null && carry.IsCarrying) return;
+            if (carry != null && carry.HandsBusy) return;
 
-            if (cam != null &&
-                Physics.SphereCast(cam.position, castRadius, cam.forward, out RaycastHit hit,
+            if (!cam) return;
+            if (Physics.SphereCast(cam.position, castRadius, cam.forward, out RaycastHit hit,
                                    range, mask, QueryTriggerInteraction.Ignore))
             {
                 current = hit.collider.GetComponentInParent<IInteractable>();
@@ -59,6 +63,21 @@ namespace DungeonGen
                               $"at {hit.distance:0.00}m — nothing to interact with. Exclude that layer from the mask.", hit.collider);
             }
 
+            // Bottles are triggers so they never trip the player, stop arrows
+            // or deflect flying crate fragments. Respect the first solid hit.
+            float limit = hit.collider ? hit.distance : range;
+            int count = Physics.SphereCastNonAlloc(cam.position,castRadius,cam.forward,nearbyProps,
+                limit,potionMask,QueryTriggerInteraction.Collide);
+            for (int i=0;i<count;i++)
+            {
+                var candidate = nearbyProps[i];
+                if (candidate.distance <= limit && candidate.collider.isTrigger &&
+                    candidate.collider.TryGetComponent<HealingFlask>(out var flask))
+                {
+                    current = flask;
+                    limit = candidate.distance;
+                }
+            }
             if (current != null && Input.GetKeyDown(key))
                 current.Interact(transform);
         }

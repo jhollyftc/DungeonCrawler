@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.AI;
 
 namespace DungeonGen
 {
@@ -213,6 +213,8 @@ namespace DungeonGen
         int pitchTetherFrame = -1;
 
         CharacterController cc;
+        bool encounterTour;
+        int tourIndex;
         Vector3 externalVelocity;   // decaying dash/knockback velocity (horizontal), driven by AddImpulse
         float pitch;
         float verticalVelocity;
@@ -255,6 +257,11 @@ namespace DungeonGen
 
         void Start()
         {
+            if (health)
+            {
+                if (!TryGetComponent<PotionBelt>(out _)) gameObject.AddComponent<PotionBelt>();
+                PlayerVitals.Attach(health, cam);
+            }
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
 
@@ -268,22 +275,23 @@ namespace DungeonGen
             // live from the visualizer rather than caching a number that goes
             // stale the moment someone presses F1 for a new dungeon.
             dungeon = FindObjectOfType<DungeonVisualizer>();
+            encounterTour = dungeon && dungeon.TryGetComponent<DungeonPopulation>(out var population) && population.playtest;
         }
 
         void Update()
         {
-            // F1: new dungeon at the SAME depth (carry the current runtime depth
-            // across the reload; seed re-randomizes per the visualizer's setting).
-            if (Input.GetKeyDown(KeyCode.F1))
+            if (FloorTransition.Active) return;
+            if (Input.GetKeyDown(KeyCode.F1) && dungeon)
             {
-                if (dungeon != null) DungeonVisualizer.PendingDepth = dungeon.config.depth;
-                ReloadScene();
+                FloorTransition.Begin(dungeon.config.depth, dungeon.config.depth, null);
+                return;
             }
             // PgUp / PgDn: change depth but keep the SAME seed, so you can watch
             // one seed grow/shrink with depth. Pinning the seed is what makes the
             // comparison meaningful rather than just a different random dungeon.
             if (Input.GetKeyDown(KeyCode.PageUp)) ChangeDepth(+1);
             if (Input.GetKeyDown(KeyCode.PageDown)) ChangeDepth(-1);
+            if (encounterTour && Input.GetKeyDown(KeyCode.N)) NextEncounter();
 
             // Home / End: cycle the warp-target RoomType; F2: teleport there. Lets
             // you jump straight to a Throne/Shrine/etc. to check its props/lighting
@@ -417,9 +425,6 @@ namespace DungeonGen
                 Quit();
         }
 
-        /// <summary>Reload the active scene — the dungeon rebuilds from the (possibly overridden) seed/depth.</summary>
-        void ReloadScene() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-
         /// <summary>Bump run depth by delta, pin the current seed, and rebuild.</summary>
         void ChangeDepth(int delta)
         {
@@ -427,9 +432,7 @@ namespace DungeonGen
             int next = Mathf.Clamp(dungeon.config.depth + delta, 1, Mathf.Max(1, maxDebugDepth));
             if (next == dungeon.config.depth) return; // already at the clamp — nothing to rebuild
 
-            DungeonVisualizer.PendingDepth = next;
-            DungeonVisualizer.PendingSeed = dungeon.seed; // same seed, new depth
-            ReloadScene();
+            FloorTransition.Begin(dungeon.config.depth, next, dungeon.seed);
         }
 
         /// <summary>
@@ -583,6 +586,42 @@ namespace DungeonGen
             return openCell;
         }
 
+        // A preview-only shortcut. Find a standing spot with a clear view,
+        // never the mob's cell or a low tunnel on the Crawler surface.
+        void NextEncounter()
+        {
+            var root = dungeon.transform.Find("DungeonNpcs");
+            if (!root) return;
+            var filter = new NavMeshQueryFilter { agentTypeID = 0, areaMask = NavMesh.AllAreas };
+            for (int i=0; i<root.childCount; i++)
+            {
+                tourIndex %= root.childCount;
+                var mob = root.GetChild(tourIndex++);
+                if (!mob.TryGetComponent<NpcBrain>(out var brain) || !brain.isActiveAndEnabled) continue;
+                Vector3 focus = mob.position + Vector3.up * .85f;
+                for (int j=0; j<24; j++)
+                {
+                    Vector3 offset = Quaternion.Euler(0,45*(j%8),0)*mob.forward*(7-1.5f*(j/8));
+                    if (!NavMesh.SamplePosition(mob.position+offset,out var hit,.8f,filter)) continue;
+                    Vector3 p = hit.position;
+                    float r = cc.radius+.04f;
+                    if (Physics.CheckCapsule(p+Vector3.up*(r+.12f),p+Vector3.up*(cc.height-r+.12f),
+                        r,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) continue;
+                    if (Physics.Linecast(p+Vector3.up*1.5f,focus,out var wall,Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore) && !wall.transform.IsChildOf(mob)) continue;
+                    cc.enabled=false;
+                    transform.position=p+Vector3.up*(cc.height*.5f+.1f)-transform.TransformVector(cc.center);
+                    transform.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(focus-p,Vector3.up));
+                    pitch=7;
+                    cc.enabled=true;
+                    externalVelocity=Vector3.zero;
+                    verticalVelocity=0;
+                    Debug.Log($"[Tour] {mob.name} ({brain.post?.Role}) from {Vector3.Distance(p,mob.position):F1}m");
+                    return;
+                }
+            }
+        }
+
         /// <summary>Shared teleport, so every warp target snaps to the floor the same way.</summary>
         void WarpToCell(Vector3Int fc, string what)
         {
@@ -685,10 +724,12 @@ namespace DungeonGen
                 "RMB (hold) - Shield Block / tap to Parry\n" +
                 "MMB (hold, release) - Heavy Attack\n" +
                 "Q (hold, release) - Shield Bash\n" +
+                "H - Drink health potion\n" +
                 "\n" +
                 "Debug\n" +
                 "---------\n" +
                 "F1 - New Dungeon (same depth)\n" +
+                (encounterTour ? "N - Next encounter\n" : "") +
                 "PgUp/PgDn - Depth +/- (same seed)\n" +
                 "Home/End - Warp Target Room +/-\n" +
                 "F2 - Warp to Target Room\n" +

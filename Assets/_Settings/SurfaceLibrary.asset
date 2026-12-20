@@ -13,6 +13,43 @@ MonoBehaviour:
   m_Name: SurfaceLibrary
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.SurfaceLibrary
   impactMixerGroup: {fileID: 5146522473124394012, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  cuts:
+  - {fileID: 8300000, guid: be552f3cc84ab2f47a503c61fe0a2a12, type: 3}
+  - {fileID: 8300000, guid: 48a23debb25435c4fa4968b652b8c1c0, type: 3}
+  - {fileID: 8300000, guid: 34902eccef157b64d95c38022a6f713c, type: 3}
+  - {fileID: 8300000, guid: 8ffc14e34dd00344cb1e563fc94d94b2, type: 3}
+  heavyCuts:
+  - {fileID: 8300000, guid: c03a0cbeafb08a54db856d846ca496b7, type: 3}
+  - {fileID: 8300000, guid: b639c4a5006b11b4f980af3acd051dfb, type: 3}
+  - {fileID: 8300000, guid: da3781709dbbe9841a730c387089c613, type: 3}
+  - {fileID: 8300000, guid: 486983936995ebb42b3c6967fca5dbb2, type: 3}
+  punctures:
+  - {fileID: 8300000, guid: af4b346922066224cbe6925b2ebc1b7a, type: 3}
+  - {fileID: 8300000, guid: 4744d8204619d22478fff41ea87c1f2a, type: 3}
+  - {fileID: 8300000, guid: 5dfb2ac5471313c4f9d260e119bbd096, type: 3}
+  - {fileID: 8300000, guid: d6b6246c14c3d6c4bb4dd59068e7cb3f, type: 3}
+  finishers:
+  - {fileID: 8300000, guid: 42d26b85e0b8d064d9b0574b414e66ce, type: 3}
+  - {fileID: 8300000, guid: b77b623f7d444204aa8e2d3868ae1040, type: 3}
+  - {fileID: 8300000, guid: 66ecbde3a7424d44fa2ef85166121710, type: 3}
+  - {fileID: 8300000, guid: e058fb67dea3ed64ea96f87b078fb381, type: 3}
+  fleshGain: 1.42
+  heavyCutDamage: 14
+  guardMixerGroup: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  blockClips:
+  - {fileID: 8300000, guid: 06aa12d8eb4d584429a0ddcf079c84d5, type: 3}
+  - {fileID: 8300000, guid: 0921fcbec618d4c4cb331fc8e29782b2, type: 3}
+  - {fileID: 8300000, guid: dd962cf80c3a4c240ac2d47b0c5eb126, type: 3}
+  - {fileID: 8300000, guid: 7380d669b0ba69043a3aace45a7a0f60, type: 3}
+  - {fileID: 8300000, guid: fac6953cb338f3d45950e70c87fd879a, type: 3}
+  parryClips:
+  - {fileID: 8300000, guid: 1de25222f46f13d479cd5493342a687c, type: 3}
+  - {fileID: 8300000, guid: 7fda7eb360558d0499422290e4c4130c, type: 3}
+  - {fileID: 8300000, guid: 3a62947e6ae19204690474e4abd2b4e0, type: 3}
+  - {fileID: 8300000, guid: 7a80d3a044d2d8d43b495f93317eb095, type: 3}
+  - {fileID: 8300000, guid: 061be92967ecd30449a6c8ff70f4e592, type: 3}
+  blockVolume: 1
+  parryVolume: 1
   impactSpatial:
     spatialBlend: 1
     minDistance: 1
@@ -61,7 +98,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d1f6f77749f03724581baba33a40cb79, type: 3}
     - {fileID: 8300000, guid: 2eab51e73fe29554ebcecb766e9b8abd, type: 3}
     - {fileID: 8300000, guid: c8ca416b62501f7459a63d773164cb22, type: 3}
-    volume: 1
+    volume: 0.32
     pitchRange: {x: 0.95, y: 1.05}
     footsteps: []
     footstepVolume: 0.8
@@ -74,7 +111,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a8a061cd9f9675d469a5c7011b458ce4, type: 3}
     - {fileID: 8300000, guid: 60732f8bae7752c45b63f13690f8a075, type: 3}
     - {fileID: 8300000, guid: d39f946a797bffe42bb999eb3abd109d, type: 3}
-    volume: 1
+    volume: 0.31
     pitchRange: {x: 0.95, y: 1.05}
     footsteps:
     - {fileID: 8300000, guid: 97f6032c28b3e2344b2a4c11c7cad723, type: 3}
@@ -88,10 +125,11 @@ MonoBehaviour:
     vfx: {fileID: 9136566953809437027, guid: 60ec151a604cd324496c5d0a81fd42c9, type: 3}
     vfxLifetime: 2
     sfx:
-    - {fileID: 8300000, guid: 7d482db9349aec442ac6628e1d9449b1, type: 3}
-    - {fileID: 8300000, guid: f2f6e91da2ce7a142bd70de5d0ac5512, type: 3}
-    - {fileID: 8300000, guid: 2e8189e4e57223b4285bf873ff1c044e, type: 3}
-    - {fileID: 8300000, guid: fd532b40df7fd21438d2a4d050a5b386, type: 3}
+    - {fileID: 8300000, guid: 9391954db6a7c3042aa53a89b9729f25, type: 3}
+    - {fileID: 8300000, guid: 6f406d6dbdc260142865dd5c579da7cd, type: 3}
+    - {fileID: 8300000, guid: 32ba19bb0a98cde49b7bb5fe56aaee1a, type: 3}
+    - {fileID: 8300000, guid: d71773b2df6a8264882af7864894e6d0, type: 3}
+    - {fileID: 8300000, guid: 1ced7e13f945885488939c3223b459f7, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     footsteps: []
@@ -101,10 +139,11 @@ MonoBehaviour:
     vfx: {fileID: 5221993095556742822, guid: c88fb5495505c7a48821eae21d6f7d86, type: 3}
     vfxLifetime: 2
     sfx:
-    - {fileID: 8300000, guid: 7d482db9349aec442ac6628e1d9449b1, type: 3}
-    - {fileID: 8300000, guid: f2f6e91da2ce7a142bd70de5d0ac5512, type: 3}
-    - {fileID: 8300000, guid: 2e8189e4e57223b4285bf873ff1c044e, type: 3}
-    - {fileID: 8300000, guid: fd532b40df7fd21438d2a4d050a5b386, type: 3}
+    - {fileID: 8300000, guid: 4ad1f5243ed37bb4fa232982d2d26d5a, type: 3}
+    - {fileID: 8300000, guid: d219f16a27e46fc4a9b52c0e9fad4f44, type: 3}
+    - {fileID: 8300000, guid: 408eeb5942cbb04409209c5e61d6e893, type: 3}
+    - {fileID: 8300000, guid: 3d2a860032108944d86fcf2272fe4875, type: 3}
+    - {fileID: 8300000, guid: bfbadea0e5a1dcb4ca33f8a36fccb3de, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     footsteps: []
@@ -113,7 +152,12 @@ MonoBehaviour:
   - surface: 7
     vfx: {fileID: 0}
     vfxLifetime: 2
-    sfx: []
+    sfx:
+    - {fileID: 8300000, guid: e1bdd5344667c44469678b231635edaf, type: 3}
+    - {fileID: 8300000, guid: 474c2e63805d9ea4e8bc4da6bc1af3a5, type: 3}
+    - {fileID: 8300000, guid: 9fdc596020b920347b507046c7b418fd, type: 3}
+    - {fileID: 8300000, guid: ef52e7cd23a5fe4478ae8ca1fe83143b, type: 3}
+    - {fileID: 8300000, guid: ecd544b670ffda34fa1b5627a9f4aded, type: 3}
     volume: 1
     pitchRange: {x: 0.95, y: 1.05}
     footsteps:
@@ -132,7 +176,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f2f6e91da2ce7a142bd70de5d0ac5512, type: 3}
     - {fileID: 8300000, guid: 2e8189e4e57223b4285bf873ff1c044e, type: 3}
     - {fileID: 8300000, guid: fd532b40df7fd21438d2a4d050a5b386, type: 3}
-    volume: 0.9
+    volume: 0.46
     pitchRange: {x: 0.92, y: 1.08}
     footsteps:
     - {fileID: 8300000, guid: 74f45716a03abee43b65ac07d3889cc8, type: 3}

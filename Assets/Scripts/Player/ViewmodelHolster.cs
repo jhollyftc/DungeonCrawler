@@ -95,6 +95,10 @@ namespace DungeonGen
             duration = Mathf.Max(0f, time);
             fromT = from; toT = to;
             camOffset = offset;
+            // The wick can be below frame while its rising plume is still visible.
+            // Only extend travel for a currently visible torch, including carry stows.
+            if (GetComponentInChildren<HeldTorchFire>() != null)
+                camOffset.y = Mathf.Min(camOffset.y, -1.15f);
             elapsed = 0f;
             Lowered = to > 0.5f;
             onDone = done;

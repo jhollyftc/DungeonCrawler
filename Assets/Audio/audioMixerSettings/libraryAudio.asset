@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: libraryAudio
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.AudioProfile
   ambientBaseLayer: {fileID: 8300000, guid: 67a83247ccda9cb4d9c58d39379f4cee, type: 3}
-  ambientRoomLayer: {fileID: 0}
+  ambientRoomLayer: {fileID: 8300000, guid: 406ec0266760fd346add963245572a94, type: 3}
   oneShotPool:
   - {fileID: 8300000, guid: bf08020546eb13e4ca672a13b4a275f7, type: 3}
   - {fileID: 8300000, guid: 779071525b7be92458fc209123477706, type: 3}
@@ -24,7 +24,15 @@ MonoBehaviour:
     minDistance: 0.5
     maxDistance: 15
     rolloff: 0
+    customRolloff: 0
+    rolloffCurve:
+      serializedVersion: 2
+      m_Curve: []
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
     spread: 30
+  oneShotHeightRange: {x: 0.05, y: 0.85}
   floorSurface: 0
   overrideReverb: 0
   reverb:

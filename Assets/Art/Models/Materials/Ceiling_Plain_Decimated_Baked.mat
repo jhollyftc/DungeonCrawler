@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 203cef5400810ad4c9652acb62eda401, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _AGED_STONE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -48,6 +49,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _FinishMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -72,6 +77,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _StoneGrain:
+        m_Texture: {fileID: 2800000, guid: 2bde517c77adb6a4b8aa3b96199f3ef0, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
@@ -87,6 +96,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
+    - _AgedStone: 1
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _BandSoftness: 1
@@ -103,6 +113,7 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
+    - _FinishScatter: 0
     - _FlickerAmount: 0
     - _FlickerCellSize: 0
     - _FlickerSpeed: 1.5
@@ -129,13 +140,19 @@ Material:
     - _SrcBlendAlpha: 1
     - _Surface: 0
     - _UVSec: 0
+    - _UseBladeBlood: 0
+    - _UseCreatureEyes: 0
+    - _UseFinish: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
+    - _BladeBlood: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 0.9063317, g: 0.9063317, b: 0.9063317, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FinishAxes: {r: 0, g: 0, b: 0, a: 0}
+    - _FinishGrade: {r: 1, g: 1, b: 1, a: 1}
     - _OutlineColor: {r: 0.02, g: 0.02, b: 0.03, a: 1}
     - _RimColor: {r: 1, g: 0.93, b: 0.8, a: 1}
     - _ShadowTint: {r: 0.5, g: 0.5, b: 0.5, a: 1}
