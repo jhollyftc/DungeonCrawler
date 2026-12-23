@@ -78,6 +78,7 @@ namespace DungeonGen
 
         void OnGUI()
         {
+            if (Hitstop.Paused) return;
             if (!visible || !Application.isPlaying || FloorTransition.Active) return;
 
             // Committed swings dim the crosshair: the outcome is already decided, so a

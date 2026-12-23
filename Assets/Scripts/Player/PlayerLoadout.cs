@@ -18,7 +18,7 @@ namespace DungeonGen
     /// deactivating a root is what actually removes it from view.
     /// </summary>
     [DisallowMultipleComponent]
-    public class PlayerLoadout : MonoBehaviour
+    public partial class PlayerLoadout : MonoBehaviour
     {
         public enum Slot { Melee, Bow, Torch }
 
@@ -103,6 +103,8 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
+            TickTorch();
             if (Input.GetKeyDown(meleeKey)) TryEquip(Slot.Melee);
             else if (Input.GetKeyDown(bowKey)) TryEquip(Slot.Bow);
             else if (Input.GetKeyDown(torchKey)) TryEquip(Slot.Torch);
@@ -121,6 +123,14 @@ namespace DungeonGen
             if (dynamicMeleeViewmodel == root) return;
             dynamicMeleeViewmodel = root;
             Apply(Current, announce: false);
+        }
+
+        PlayerWeaponSlots spiritSlots;
+        internal void InstallBow(PlayerWeaponSlots slots)
+        {
+            spiritSlots=slots;
+            if(Current==Slot.Bow)Apply(Current,false);
+            else TryEquip(Slot.Bow);
         }
 
         public void TryEquip(Slot slot)
@@ -167,8 +177,8 @@ namespace DungeonGen
         /// </summary>
         void BeginSwap(Slot from, Slot to)
         {
-            if (melee != null) melee.enabled = to == Slot.Melee;
-            if (bow != null) bow.enabled = to == Slot.Bow;
+            if (melee != null) melee.enabled = to == Slot.Melee && (!spiritSlots || from!=Slot.Bow);
+            if (bow != null) bow.enabled = to == Slot.Bow && !spiritSlots;
 
             // A second swap mid-transition retargets rather than stacking: the pending exchange
             // is cancelled and rescheduled, so mashing 1-2-3 ends on the last key pressed instead
@@ -227,7 +237,8 @@ namespace DungeonGen
                 if (meleeViewmodels != null) foreach (var g in meleeViewmodels) yield return g;
                 if (dynamicMeleeViewmodel != null) yield return dynamicMeleeViewmodel;
             }
-            if (slot == Slot.Bow && bowViewmodels != null)
+            if(slot==Slot.Bow && spiritSlots)yield return spiritSlots.BowModel;
+            else if (slot == Slot.Bow && bowViewmodels != null)
                 foreach (var g in bowViewmodels) yield return g;
             if (slot == Slot.Torch && torchViewmodels != null)
                 foreach (var g in torchViewmodels) yield return g;
@@ -247,6 +258,7 @@ namespace DungeonGen
 
         bool IsBusy()
         {
+            if (TorchSwinging) return true;
             if (melee != null && melee.enabled && (melee.IsSwinging || melee.IsCharging || melee.IsBashing)) return true;
             if (bow != null && bow.enabled && bow.IsDrawing) return true;
             return false;
@@ -263,15 +275,16 @@ namespace DungeonGen
 
             // Disable the scripts BEFORE showing any set, so there's never a frame where two
             // are listening to the mouse.
-            if (melee != null) melee.enabled = isMelee;
-            if (bow != null) bow.enabled = isBow;
+            if (bow != null) bow.enabled = isBow && !spiritSlots;
+            if(spiritSlots)spiritSlots.SelectBow(isBow);
+            if (melee != null) melee.enabled = isMelee || (isBow && spiritSlots);
 
             // PlayerTorch is NOT toggled — it reads no input, and it has to keep driving the
             // light while stowed to hold the ember. It is told which state to ease toward.
             if (torch != null) torch.SetHeld(isTorch);
 
             SetActive(meleeViewmodels, isMelee);
-            SetActive(bowViewmodels, isBow);
+            SetActive(bowViewmodels, isBow && !spiritSlots);
             SetActive(torchViewmodels, isTorch);
 
             // The runtime-spawned weapon rides the melee slot exactly as the authored array

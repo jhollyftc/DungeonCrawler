@@ -65,7 +65,7 @@ namespace DungeonGen
         public GameObject[] prisonBarsPrefabs; // optional — skipped if empty, superseded by prisonDoorPrefabs
         [Tooltip("Hinged prison gate (needs a HingedDoor set up like the wooden door). Placed at every prison entrance as a real GameObject. When assigned, the static bars slot is ignored.")]
         public GameObject[] prisonDoorPrefabs; // optional — skipped if empty
-        [Tooltip("Chance a prison gate spawns locked (deterministic per seed). Lockpicking comes later.")]
+        [Tooltip("Sets the lock budget for stocked prison cells. Limited by accessible lockpicks.")]
         [Range(0f, 1f)] public float prisonDoorLockChance = 0.15f;
 
         [Header("Pillars & columns")]
@@ -742,6 +742,22 @@ namespace DungeonGen
                 {
                     Vector3Int nb = c + d;
                     Vector3 facePos = center + (Vector3)d * 0.5f;
+                    if(gen.Cavern?.Opens(c,d)==true)
+                    {
+                        wallFaces?.Record(i,d,false,false,false);
+                        wallFaces?.Claim(i,d);
+                        continue;
+                    }
+
+                    // The pocket's jambs and lining replace both vestibule side walls.
+                    // Keep their collision planes, but leave the panel track clear.
+                    if (gen.SecretDoor is DungeonDoor secret && style && style.HasArchive &&
+                        c == secret.HallwayCell + secret.Direction && Vector3.Dot(d,secret.Direction)==0)
+                    {
+                        wallFaces?.Record(i,d,false,false,false);
+                        wallFaces?.Claim(i,d);
+                        continue;
+                    }
 
                     // Wall against solid, facing into the open cell. Rooms with
                     // a RoomStyle set: capped assets come from the per-room
@@ -1354,6 +1370,8 @@ namespace DungeonGen
                     rot * prefab.transform.rotation,
                     root.transform);
                 go.isStatic = true;
+                if (Application.isPlaying && prefab.name == WindowPrisoner.WallName)
+                    WindowPrisoner.RegisterPrefab(go);
             }, style, null, wallFaces, socketSites);
 
             if (missing.Count > 0)
@@ -1428,6 +1446,13 @@ namespace DungeonGen
                 Vector3Int d = door.Direction;
                 Vector3 facePos = new Vector3(h.x + 0.5f + d.x * 0.5f, h.y, h.z + 0.5f + d.z * 0.5f);
 
+                if (door == gen.SecretDoor && style && style.HasArchive)
+                {
+                    ArchiveSkull.Build(gen,style,root.transform,parent.position+facePos*cellSize,cellSize);
+                    placedCount++;
+                    continue;
+                }
+
                 // Slot: styled by the room the door opens into (for satellite
                 // closets, RoomIndex IS the closet — a Treasury entry gets the
                 // treasury door); fall back to the kit's generic doors.
@@ -1474,7 +1499,7 @@ namespace DungeonGen
                     new Vector3Int( 0, 0, 1), new Vector3Int( 0, 0,-1),
                 };
                 int gates = 0, lockedGates = 0;
-                bool warnedNoHinge = false;
+
 
                 for (int i = 0; i < grid.Length; i++)
                 {
@@ -1496,19 +1521,13 @@ namespace DungeonGen
                         // Not static — gates are interactive.
 
                         bool locked = Hash(p, 59) % 10000 < Mathf.RoundToInt(kit.prisonDoorLockChance * 10000f);
+                        // The pool also contains open arches. Defer the lock until loot is known.
                         var hinged = go.GetComponentInChildren<HingedDoor>();
-                        if (hinged != null)
-                        {
-                            hinged.locked = locked;
-                        }
-                        else if (!warnedNoHinge)
-                        {
-                            Debug.LogWarning("[DungeonKit] Prison door prefab has no HingedDoor component — gates will be static decoration (and lock rolls do nothing).");
-                            warnedNoHinge = true;
-                        }
+                        if (hinged != null) hinged.locked = false;
 
                         var marker = go.AddComponent<PrisonDoorMarker>();
                         marker.prison = gen.PrisonAt(p);
+                        marker.lockRoll = locked;
                         marker.prisonCell = p;
                         marker.direction = d;
 
@@ -1518,7 +1537,7 @@ namespace DungeonGen
                 }
 
                 if (gates > 0)
-                    Debug.Log($"[Dungeon] {gates} prison gate(s) placed, {lockedGates} locked.");
+                    Debug.Log($"[Dungeon] {gates} prison gate(s) placed, {lockedGates} lock rolls before stocking.");
             }
 
             return root;
@@ -2446,8 +2465,8 @@ namespace DungeonGen
     }
 
     /// <summary>
-    /// Attached to every spawned prison gate — the future lockpick system's
-    /// hook. Locked state itself lives on the HingedDoor component.
+    /// Attached to every spawned prison gate. Physics gate locks are assigned
+    /// after stocking so a locked cell always has loot.
     /// </summary>
     public class PrisonDoorMarker : MonoBehaviour
     {
@@ -2457,6 +2476,7 @@ namespace DungeonGen
         // prison's). Nothing read the index yet, so this was cheap to correct before it grew a
         // consumer. Runtime-assigned; PrisonSpec is a plain class and does not serialize.
         [System.NonSerialized] public PrisonSpec prison;
+        [System.NonSerialized] public bool lockRoll;
         public Vector3Int prisonCell; // the cell behind this gate
         public Vector3Int direction;  // prison -> hallway
     }

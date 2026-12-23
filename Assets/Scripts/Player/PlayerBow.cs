@@ -189,6 +189,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             // One frame after a bool-authored Release was raised — long enough for the
             // Animator to have evaluated the transition, so it doesn't latch true and
             // block anything conditioned on Release == false.

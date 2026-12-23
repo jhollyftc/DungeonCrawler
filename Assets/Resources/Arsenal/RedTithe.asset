@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: RedTithe
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 3
+  power: 5
+  heavyDamage: 18
+  bonus: 2
+  tempo: 1.06
+  technique: Steal life with a charged hit
+  displayName: Red Tithe
+  viewmodelPrefab: {fileID: 6354452003487286574, guid: 93f1b0a1efab0944c97d960268a92ab7, type: 3}
+  worldPrefab: {fileID: 992447557429320140, guid: e2a67ea6527b6df4c9d5684bc11f7238, type: 3}
+  damage: 6
+  range: 1.76
+  sweepRadius: 0.06
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 5
+  poiseDamage: 23
+  moveSpeedMultiplier: 1
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

@@ -70,6 +70,7 @@ namespace DungeonGen
             if (now>=listenAt)
             {
                 listenAt=now+.35f;
+                score.BeginScan();
                 int n=Physics.OverlapSphereNonAlloc(ear,10,nearby,enemyMask,QueryTriggerInteraction.Collide);
                 for(int i=0;i<n;i++)
                 {
@@ -77,7 +78,7 @@ namespace DungeonGen
                     if (!brain || !brain.isActiveAndEnabled || !brain.IsAlerted) continue;
                     combatUntil=now+3.5f;
                     quietUntil=Mathf.Max(quietUntil,combatUntil);
-                    break;
+                    score.Observe(brain,tracker.player);
                 }
             }
             float target=now<combatUntil ? .52f : now<quietUntil ? .71f : .91f;

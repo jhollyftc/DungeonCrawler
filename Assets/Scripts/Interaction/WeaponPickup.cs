@@ -28,10 +28,11 @@ namespace DungeonGen
         [Tooltip("Log pickups and refusals.")]
         public bool debugPickup = false;
 
-        public string Prompt => weapon != null ? $"Pick up {weapon.Label}" : "Pick up weapon";
+        public string Prompt => weapon != null ? weapon.Summary : "Pick up weapon";
 
         public void Interact(Transform interactor)
         {
+            if (!isActiveAndEnabled) return;
             if (weapon == null)
             {
                 Debug.LogWarning($"[WeaponPickup] '{name}' has no WeaponDefinition assigned — " +
@@ -52,7 +53,10 @@ namespace DungeonGen
             // The slot spawns the replaced weapon's world form itself, so this object is simply
             // consumed. Destroying LAST means a refusal upstream leaves the weapon on the floor
             // rather than deleting it into nothing.
+            var hand = slots.melee;
+            if (!slots.weaponSocket || (hand && (hand.IsSwinging || hand.IsCharging || hand.IsBashing || hand.WindingBash))) return;
             slots.Equip(weapon);
+            enabled = false;
             Destroy(gameObject);
         }
     }

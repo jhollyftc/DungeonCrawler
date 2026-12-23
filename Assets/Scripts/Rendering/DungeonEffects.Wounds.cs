@@ -14,6 +14,7 @@ namespace DungeonGen
         struct Injury
         {
             public Health owner;
+            public bool goblin;
             public Transform primary, secondary;
             public WoundSurfaces.Sample site;
             public Vector3 cut, previous;
@@ -36,7 +37,7 @@ namespace DungeonGen
             if (hit.instigator)
                 front=(hit.instigator.transform.position-owner.transform.position).normalized;
             float best=.65f*.65f;
-            var wound=new Injury();
+            var wound=new Injury{goblin=owner.TryGetComponent<GoblinBodyLanguage>(out _)};
             Vector3 center=default;
             foreach (var renderer in renderers)
             foreach (var skin in surfaces.skins)
@@ -159,7 +160,7 @@ namespace DungeonGen
                     blood[nextDrop]=new Drop { start=tip,velocity=v,born=now,
                         life=flight,radius=size*1.23f,tail=.037f,shade=.185f };
                     nextDrop=(nextDrop+1)%blood.Length;
-                    Spatter(tip,v,flight,floor,now+flight,size*(2+Sample()*1.5f));
+                    Spatter(tip,v,flight,floor,now+flight,size*(2+Sample()*1.5f),w.goblin);
                 }
                 w.last=now;
                 w.offset=Clamp(w.offset+(Sample()-.5f)*.27f,-.6f,.6f);

@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Material_Candle_Emissive
-  m_Shader: {fileID: 4800000, guid: 203cef5400810ad4c9652acb62eda401, type: 3}
+  m_Shader: {fileID: 4800000, guid: 2d007a9cfb774b3b9550c58d35507189, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
@@ -144,7 +144,7 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 0.8751692, b: 0, a: 1}
     - _Color: {r: 1, g: 0.8751692, b: 0, a: 1}
-    - _EmissionColor: {r: 3.9533494, g: 0, b: 3.0993454, a: 1}
+    - _EmissionColor: {r: 3.45, g: 1.27, b: 0.32, a: 1}
     - _OutlineColor: {r: 0.02, g: 0.02, b: 0.03, a: 1}
     - _RimColor: {r: 1, g: 0.93, b: 0.8, a: 1}
     - _ShadowTint: {r: 0.5, g: 0.5, b: 0.5, a: 1}

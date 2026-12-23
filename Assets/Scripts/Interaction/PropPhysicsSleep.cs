@@ -48,7 +48,8 @@ namespace DungeonGen
 
         Rigidbody body;
         Collider[] ownColliders;
-        static readonly Collider[] neighbourScratch = new Collider[16];
+        // Recursive Wake calls must not overwrite the outer contact list.
+        Collider[] neighbourScratch;
 
         /// <summary>False while the prop is still kinematic and untouched.</summary>
         public bool IsAwake { get; private set; }
@@ -114,10 +115,15 @@ namespace DungeonGen
             if (wakeNeighbourMargin <= 0f) return;
             if (!TryGetBounds(out Bounds b)) return;
 
+            neighbourScratch ??= new Collider[24];
             int n = Physics.OverlapBoxNonAlloc(
                 b.center, b.extents + Vector3.one * wakeNeighbourMargin, neighbourScratch,
                 Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
 
+            if(n==neighbourScratch.Length){
+                neighbourScratch=Physics.OverlapBox(b.center,b.extents+Vector3.one*wakeNeighbourMargin,Quaternion.identity,~0,QueryTriggerInteraction.Ignore);
+                n=neighbourScratch.Length;
+            }
             for (int i = 0; i < n; i++)
             {
                 var c = neighbourScratch[i];

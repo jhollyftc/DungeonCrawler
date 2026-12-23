@@ -11,6 +11,8 @@ namespace DungeonGen
         [Range(0, 1.35f)] public float intensity = 1f;
         [Range(0.5f, 1.5f)] public float tempo = 1f;
         [Range(0, 1)] public float movingInfluence = 1f;
+        [SerializeField] internal GameObject[] scavengedProps;
+        SlimeStomach stomach;
 
         struct Joint
         {
@@ -31,6 +33,11 @@ namespace DungeonGen
         float stride, wound;
         SkinnedMeshRenderer skin;
         Bounds bounds;
+        float floorY;
+        bool floorFound;
+        Transform armature;
+        Vector3 rigPosition, rigScale;
+        bool pooled;
         float clock, pace, paceRate, squash, springRate;
         Vector2 travel, lag, lagRate;
         bool applied;
@@ -49,6 +56,9 @@ namespace DungeonGen
             }
 
             bounds = skin.localBounds;
+            armature = hub.parent;
+            if (combat && !TryGetComponent(out stomach))
+                stomach = gameObject.AddComponent<SlimeStomach>();
             var rig = new List<Joint>();
             foreach (Transform bone in hub.GetComponentsInChildren<Transform>(true))
             {
@@ -91,6 +101,12 @@ namespace DungeonGen
         // clip before Animator evaluation so offsets never feed back.
         void Restore()
         {
+            if (pooled)
+            {
+                armature.localPosition = rigPosition;
+                armature.localScale = rigScale;
+                pooled = false;
+            }
             if (!applied) return;
             for (int i = 0; i < joints.Length; ++i)
             {
@@ -219,7 +235,14 @@ namespace DungeonGen
             float thrust = 0, lash = 0, curl = 0, splash = 0;
             float ageDead = combat ? combat.DeathAge : -1;
             float death = Ease(0.16f,0.54f,ageDead);
-            float drain = Ease(1.43f,2.04f,ageDead);
+            // Pull the face beneath the separate pool while its leading edge spreads.
+            float drain = Ease(.37f,.72f,ageDead);
+            if (ageDead >= 0 && !floorFound)
+            {
+                floorFound = true;
+                floorY = Physics.Raycast(transform.position+Vector3.up*.3f,Vector3.down,out var hit,
+                    1.15f,1,QueryTriggerInteraction.Ignore) ? hit.point.y : transform.position.y;
+            }
             float weak = wound*wound;
             float limp = wound*(0.45f + 0.55f*pace);
             float stagger = Mathf.Sin(5.2f*t + 1.1f*Mathf.Sin(3.1f*t));
@@ -267,11 +290,25 @@ namespace DungeonGen
             Wave a = combat ? Sample(combat.Latest) : default;
             Wave b = combat ? Sample(combat.Earlier) : default;
             float response = (1-death)*(1-0.78f*hold);
+            // Pool around the pickup, pull it inward and send a pulse up the face.
+            float gulp = 0, reachLoot = 0;
+            Vector3 food = Vector3.zero;
+            if (stomach && stomach.MealAge < .96f && ageDead < 0)
+            {
+                float age = stomach.MealAge;
+                food = stomach.FoodDirection;
+                reachLoot = Ease(0,.21f,age)*(1-Ease(.25f,.48f,age))*(1-hold);
+                gulp = Ease(.26f,.48f,age)*(1-Ease(.49f,.69f,age))*(1-hold);
+                float settle = Ease(.5f,.67f,age)*(1-Ease(.67f,.94f,age))*(1-hold);
+                lift += -.32f*reachLoot + .45f*gulp - .16f*settle;
+                bend += food.x*(22*reachLoot-10*gulp);
+                pitch += food.z*(22*reachLoot-10*gulp);
+            }
             Vector2 kick = Vector2.ClampMagnitude(a.direction*a.recoil+b.direction*b.recoil, 0.85f)*response;
             bend += 46*kick.x;
             pitch += 46*kick.y;
             lift = Mathf.Clamp(lift - response*0.44f*(a.squeeze+b.squeeze), -0.62f,0.86f);
-            lift = Mathf.Lerp(lift,-0.55f,death);
+            lift = Mathf.Lerp(lift,-0.16f,death);
             float spread = Ease(0.28f,0.56f,ageDead) - 0.45f*Ease(0.56f,0.93f,ageDead);
             float width = 1f;
             for (int i = 0; i < joints.Length; ++i)
@@ -297,6 +334,8 @@ namespace DungeonGen
                     pos *= 1 - 0.42f*lift + amplitude*(ripple + pace*crawl) + 0.065f*melt*idle;
                     pos *= 1 + splash*0.48f + thrust*(0.28f - 0.15f*Mathf.Cos(j.angle));
                     float x = Mathf.Sin(j.angle), z = Mathf.Cos(j.angle);
+                    float towardFood = Mathf.Max(0,food.x*x + food.z*z);
+                    pos *= 1 + .34f*reachLoot*towardFood*towardFood - .09f*gulp;
                     if (Mathf.Abs(notice.reach) > 0.001f)
                     {
                         float facing = Mathf.Max(0,notice.direction.x*x + notice.direction.y*z);
@@ -312,7 +351,7 @@ namespace DungeonGen
                         float delay = 0.11f*Mathf.Sin(3*j.angle) + 0.08f*x;
                         float rippleAge = Mathf.Max(0,ageDead - 0.29f - j.radius*0.52f);
                         float ring = Mathf.Sin(21*rippleAge)*Mathf.Exp(-5*rippleAge);
-                        float recede = Ease(1.19f+delay,1.83f+delay,ageDead);
+                        float recede = Ease(.31f+delay,.62f+delay,ageDead);
                         pos *= 1 + 0.22f*ring*death - 0.72f*recede;
                     }
                     // The three links down the front lobe form a single whip.
@@ -348,12 +387,23 @@ namespace DungeonGen
                     Quaternion.Slerp(j.animatedRotation,rot,blend));
                 j.bone.localScale = Vector3.Lerp(j.animatedScale,scale,blend);
                 if (offset != Vector3.zero) j.bone.position += transform.TransformDirection(offset)*blend;
-                if (death > 0 && i == 0)
-                {
-                    float pool = (1+spread*0.18f)*(1-0.997f*drain);
-                    j.bone.localScale = Vector3.Scale(j.bone.localScale,
-                        new Vector3(pool,(1-0.93f*death)*(1-0.98f*drain),pool));
-                }
+            }
+            if (death>0)
+            {
+                // Compress the entire skeleton around the floor, including vertices
+                // outside the central chain. Keep ejected loot at world scale.
+                pooled = true;
+                rigPosition = armature.localPosition;
+                rigScale = armature.localScale;
+                float pool = (1+spread*.085f-.14f*death)*(1-.997f*drain);
+                float thickness = (1-.91f*death)*(1-.96f*drain);
+                Vector3 vertical = armature.InverseTransformDirection(Vector3.up);
+                Vector3 factor = Vector3.one*pool + Vector3.Scale(vertical,vertical)*(thickness-pool);
+                armature.localScale = Vector3.Scale(rigScale,factor);
+                var foot = transform.position;
+                var offset = armature.position-foot;
+                armature.position = foot + Vector3.Scale(offset,new Vector3(pool,thickness,pool))
+                    + Vector3.up*((floorY-foot.y+.032f)*death);
             }
             applied = true;
         }

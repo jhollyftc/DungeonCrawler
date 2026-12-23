@@ -125,7 +125,8 @@ namespace DungeonGen
 
         public bool IsCarrying => held != null;
         internal bool Drinking { get; set; }
-        internal bool HandsBusy => IsCarrying || Drinking;
+        internal bool PickingLock { get; set; }
+        internal bool HandsBusy => IsCarrying || Drinking || PickingLock;
         /// <summary>What's in hand, or null. Exposed so something being destroyed can
         /// check whether IT is the held prop and make the player let go first —
         /// otherwise the carry keeps gripping a destroyed object (DestructibleProp).</summary>
@@ -452,6 +453,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (!IsCarrying) return;
 
             // The interactor fires Interact() from ITS Update, which may run before

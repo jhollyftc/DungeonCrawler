@@ -18,6 +18,7 @@ namespace DungeonGen
     [Serializable]
     public class SwingDefinition
     {
+        internal SwingDefinition Copy() => (SwingDefinition)MemberwiseClone();
         [Tooltip("Label only (Right Slash, Left Slash, Overhead, Heavy…).")]
         public string name = "Swing";
 
@@ -30,6 +31,10 @@ namespace DungeonGen
         [Range(0.1f, 0.95f)] public float impactT = 0.42f;
         [Tooltip("Normalized t where the slash arc ends and recovery eases back.")]
         [Range(0.2f, 0.95f)] public float slashEnd = 0.55f;
+        [Tooltip("Fraction of the arc at contact. Zero retains the original shield/legacy curve.")]
+        [Range(0, .95f)] public float contactArc;
+        [Tooltip("Extra forward reach at the crest of the blade arc, in metres.")]
+        public float arcReach;
         [Tooltip("Extra seconds after the swing before the next can start.")]
         public float cooldown = 0.05f;
 
@@ -71,7 +76,7 @@ namespace DungeonGen
 
         /// <summary>
         /// The procedural arc as a pure function of normalized time: rest → windup
-        /// (coil) → slash (fast, front-loaded) → recovery (ease out). Shared by the
+        /// (coil) → slash → recovery (ease out). Shared by the
         /// live swing, the preview scrub, and the gizmo so they can't disagree.
         /// </summary>
         public void ComputePose(float nt, out Vector3 pos, out Vector3 euler, out float suppress)
@@ -85,10 +90,31 @@ namespace DungeonGen
             }
             else if (nt < slashEnd)
             {
-                // Front-loaded (k^0.6 rises steeply) — reads as a strike, not a wave.
-                float k = Mathf.Pow((nt - windupEnd) / Mathf.Max(0.0001f, slashEnd - windupEnd), 0.6f);
+                // Two Hermite segments meet at impact with the same velocity.
+                // The wrist leads the point into the cut and rolls back underneath on exit.
+                bool curved = contactArc > 0 && windupEnd < impactT && impactT < slashEnd;
+                float k;
+                if (curved)
+                {
+                    float entry = impactT - windupEnd, exit = slashEnd - impactT;
+                    float speed = Mathf.Min(1.65f / (entry + exit),
+                        2.6f * Mathf.Min(contactArc / entry, (1 - contactArc) / exit));
+                    bool inbound = nt < impactT;
+                    float u = inbound ? (nt - windupEnd) / entry : (slashEnd - nt) / exit;
+                    float distance = (inbound ? contactArc : 1 - contactArc) * u*u*(3 - 2*u)
+                        - speed * (inbound ? entry : exit) * u*u*(1 - u);
+                    k = inbound ? distance : 1 - distance;
+                }
+                else k = Mathf.Pow((nt - windupEnd) / Mathf.Max(0.0001f, slashEnd - windupEnd), 0.6f);
                 pos = Vector3.LerpUnclamped(windupPosition, slashPosition, k);
                 euler = Vector3.LerpUnclamped(windupEuler, slashEuler, k);
+                if (curved)
+                {
+                    float arc = 4 * k * (1 - k);
+                    pos.z += arcReach * arc;
+                    pos.y += .032f * arc;
+                    euler.z += 7 * arc * (1 - 2*k);
+                }
                 suppress = 1f;
             }
             else
@@ -96,6 +122,12 @@ namespace DungeonGen
                 float k = Mathf.SmoothStep(0f, 1f, (nt - slashEnd) / Mathf.Max(0.0001f, 1f - slashEnd));
                 pos = Vector3.Lerp(slashPosition, Vector3.zero, k);
                 euler = Vector3.Lerp(slashEuler, Vector3.zero, k);
+                if (contactArc > 0)
+                {
+                    float gather = 4 * k * (1 - k);
+                    pos += new Vector3(.035f, -.085f, -.11f) * gather;
+                    euler.z -= 13 * gather;
+                }
                 suppress = 1f - k;
             }
         }

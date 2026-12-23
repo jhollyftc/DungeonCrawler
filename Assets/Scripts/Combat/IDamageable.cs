@@ -10,7 +10,7 @@ namespace DungeonGen
     // tuned for a hurled barrel where being lifted off your feet sells a body blow. An
     // arrow is a puncture, not a shove — reusing Thrown launched NPCs skyward when shot
     // from above (real bug).
-    public enum DamageType { Melee, Thrown, Fall, Environment, Projectile }
+    public enum DamageType { Melee, Thrown, Fall, Environment, Projectile, Venom, Burn }
 
     /// <summary>
     /// Everything about one instance of harm. Passed by ref (in) — it's a struct
@@ -19,6 +19,7 @@ namespace DungeonGen
     public struct DamageInfo
     {
         public float amount;
+        public WeaponDefinition.Power element; // Delivery (melee, etc.) still determines guard and reaction.
         public Vector3 point;        // world contact
         public Vector3 direction;    // normalized travel of the blow, including across the target
         // Horizontal knockback discards pitch. Keep the downward component

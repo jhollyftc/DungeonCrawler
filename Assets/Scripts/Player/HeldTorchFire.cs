@@ -40,6 +40,7 @@ namespace DungeonGen
         uint random = 7139;
         bool tracking;
         static readonly int Flow = Shader.PropertyToID("_TimeSeconds");
+        static readonly int Loss = Shader.PropertyToID("_ShadeLoss");
         static readonly int Step = Shader.PropertyToID("_Step");
 
         float Sample()
@@ -161,6 +162,8 @@ namespace DungeonGen
                         + (Mathf.PerlinNoise(7.21f, clock * 11f) - .5f) * .115f;
             float length = height * Mathf.Clamp(1.02f + pulse + Vector3.Dot(wake, up) * .35f
                 - .29f * bend.magnitude, .6f, 1.28f);
+            float loss = ShadeLight.Loss(previous)*(worldFire?1f:.72f);
+            length *= 1f-.74f*loss;
             float width = radius * (1.20f - pulse * .4f);
             Vector3 drift = height * .73f * bend;
             // Cut the plume back-to-front around its curved spine. The lower
@@ -184,12 +187,13 @@ namespace DungeonGen
                     vertices[v+1] = center + extent;
                 }
             }
+            properties.SetFloat(Loss, loss);
             properties.SetFloat(Flow, clock);
             properties.SetFloat(Step, worldFire ? .92f : spacing / .016f);
             target.SetPropertyBlock(properties);
             if (owner) owner.FollowFlame(previous + up * (length * .32f) + drift * .15f, pulse);
 
-            credit = Mathf.Min(2f, credit + sparksPerSecond * dt * (1 + wind.magnitude * .6f));
+            credit = Mathf.Min(2f, credit + sparksPerSecond * dt * (1f-loss) * (1 + wind.magnitude * .6f));
             for (int i = 0; i < Count; i++)
             {
                 ref Spark s = ref sparks[i];

@@ -111,6 +111,7 @@ namespace DungeonGen
         /// </summary>
         SurfaceType Resolve(Transform feet)
         {
+            if (feet && (LimestoneGrotto.Wade(feet) || HallRunoff.Step(feet.position))) return SurfaceType.Water;
             if (Surface.TryBelow(feet, probeUp, probeDown, probeMask, out SurfaceType tagged))
                 return tagged;
 

@@ -350,10 +350,17 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 949024ce5fc5f024aa2f545e3e18ca71, type: 3}
   - {fileID: 8300000, guid: 7a7875eb68ee0e14db986d6bee9ce532, type: 3}
   landClip: {fileID: 0}
+  stoneSteps:
+  - {fileID: 8300000, guid: 7cb29f2d3acf498a95a65e880ca9f580, type: 3}
+  - {fileID: 8300000, guid: c302874e930e4e6881f973350940b950, type: 3}
+  - {fileID: 8300000, guid: 402941aefd0b42caa4cc96ec4f441594, type: 3}
+  - {fileID: 8300000, guid: ed42babd4d5340d390c15135f80085b1, type: 3}
+  - {fileID: 8300000, guid: 864f7e0b26a747969498a47e25e9a54a, type: 3}
+  - {fileID: 8300000, guid: 7b17a578c20b45e99f406fe2566aa090, type: 3}
   stepDistance: 1.12
   scaleStrideBySpeed: 1
   crouchStride: 0.8
-  sprintStride: 1.7
+  sprintStride: 1.42
   volume: 0.2
   speedVolumeInfluence: 1
   fullVolumeSpeed: 0
@@ -621,9 +628,11 @@ MonoBehaviour:
   lightCombo:
   - name: Slash
     duration: 0.6
-    windupEnd: 0.3
+    windupEnd: 0.17
     impactT: 0.335
-    slashEnd: 0.37
+    slashEnd: 0.52
+    contactArc: 0.59
+    arcReach: 0.095
     cooldown: 0.01
     windupPosition: {x: 0.22, y: 0.46, z: 0}
     windupEuler: {x: -72, y: 49.88, z: 0.5}
@@ -639,19 +648,21 @@ MonoBehaviour:
     hitRetractTime: 0.185
     globalDipDuration: 0.04
     globalDipScale: 0.19
-    hitKickEuler: {x: 1.65, y: 0.85, z: -1.35}
-    swingKickEuler: {x: -0.5, y: 0.3, z: 0.7}
+    hitKickEuler: {x: 2, y: 1.25, z: -2.35}
+    swingKickEuler: {x: -0.65, y: 0.42, z: 0.88}
     blowForwardBias: 0.12
     blowVerticalScale: 0
   - name: Stab
     duration: 0.6
-    windupEnd: 0.3
+    windupEnd: 0.2
     impactT: 0.35
-    slashEnd: 0.4
+    slashEnd: 0.48
+    contactArc: 0.69
+    arcReach: 0.075
     cooldown: 0.01
     windupPosition: {x: 0.07, y: 0.33, z: -0.39}
     windupEuler: {x: 53.6, y: 52, z: 82.88}
-    slashPosition: {x: -0.26, y: 0.475, z: 0.38}
+    slashPosition: {x: -0.21, y: 0.435, z: 0.38}
     slashEuler: {x: 33, y: 18, z: 82.88}
     damage: 5
     knockback: 5
@@ -663,20 +674,22 @@ MonoBehaviour:
     hitRetractTime: 0.205
     globalDipDuration: 0.032
     globalDipScale: 0.24
-    hitKickEuler: {x: 1.25, y: 0, z: -0.15}
-    swingKickEuler: {x: -0.5, y: 0.3, z: 0.7}
+    hitKickEuler: {x: 1.7, y: 0, z: -0.35}
+    swingKickEuler: {x: -0.33, y: 0, z: 0.18}
     blowForwardBias: 0.86
     blowVerticalScale: 0
   - name: Left Slash
     duration: 0.6
-    windupEnd: 0.3
+    windupEnd: 0.155
     impactT: 0.326
-    slashEnd: 0.4
+    slashEnd: 0.53
+    contactArc: 0.47
+    arcReach: 0.13
     cooldown: 0.01
     windupPosition: {x: -0.93, y: 0.36, z: 0.04}
-    windupEuler: {x: 5.68, y: -2.7, z: 100.9}
+    windupEuler: {x: -15, y: -2.7, z: 110}
     slashPosition: {x: 0.41, y: 0.201, z: 0.15}
-    slashEuler: {x: 6, y: 128.84, z: 99.1}
+    slashEuler: {x: -18, y: 128.84, z: 105}
     damage: 7
     knockback: 7
     poiseDamage: 20
@@ -687,8 +700,8 @@ MonoBehaviour:
     hitRetractTime: 0.355
     globalDipDuration: 0.059
     globalDipScale: 0.12
-    hitKickEuler: {x: 2.15, y: -1, z: 1.6}
-    swingKickEuler: {x: -0.5, y: 0.3, z: 0.7}
+    hitKickEuler: {x: 2.15, y: -1.4, z: 2.55}
+    swingKickEuler: {x: -0.25, y: -0.75, z: -1.05}
     blowForwardBias: 0.2
     blowVerticalScale: 0.704
   comboResetWindow: 1.5
@@ -697,8 +710,10 @@ MonoBehaviour:
     name: Heavy Overhead
     duration: 1
     windupEnd: 0.4
-    impactT: 0.45
-    slashEnd: 0.5
+    impactT: 0.52
+    slashEnd: 0.68
+    contactArc: 0.67
+    arcReach: 0.14
     cooldown: 0.05
     windupPosition: {x: -0.41, y: 0.7, z: -0.11}
     windupEuler: {x: -68.8, y: 14.2, z: 16.9}
@@ -714,8 +729,8 @@ MonoBehaviour:
     hitRetractTime: 0.405
     globalDipDuration: 0.092
     globalDipScale: 0.065
-    hitKickEuler: {x: 3.6, y: 0.15, z: -0.4}
-    swingKickEuler: {x: -0.5, y: 0.3, z: 0.7}
+    hitKickEuler: {x: 4.35, y: 0.1, z: -0.65}
+    swingKickEuler: {x: -1.05, y: 0.1, z: 0.4}
     blowForwardBias: 0.06
     blowVerticalScale: 0.713
   chargeMoveScale: 0.6
@@ -813,7 +828,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 501273cd3d8232f418564914d71be9d3, type: 3}
   - {fileID: 8300000, guid: 4880c7e2b5598724c9fa3057fdf22bcc, type: 3}
   heavyWhoosh:
-  - {fileID: 8300000, guid: ce86a5c84520c9c4ea76ed8a9c413102, type: 3}
+  - {fileID: 8300000, guid: eaaded8443574389ac4491999b1652fe, type: 3}
   bashWhoosh: []
   volume: 0.9
   pitchRange: {x: 0.94, y: 1.06}

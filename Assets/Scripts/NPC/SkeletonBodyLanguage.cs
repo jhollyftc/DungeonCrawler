@@ -39,8 +39,10 @@ namespace DungeonGen
         Quaternion basis, inverse;
         const float Cycle = 10.8f;
 
+        ShrineNecromancer caster;
         void Awake()
         {
+            caster = GetComponent<ShrineNecromancer>();
             brain = GetComponent<NpcBrain>();
             combat = GetComponent<SkeletonCombat>();
             body = GetComponent<NpcLocomotion>();
@@ -232,7 +234,8 @@ namespace DungeonGen
             if (collapsing) { Collapse(elapsed); return; }
             bool attacking = combat && combat.Active;
             bool armed = combat && combat.Guard;
-            if ((!armed && !attacking && weight <= 0 && moving < 0.001f && elapsed > 1 && wound <= 0 && attention.focus < 0.001f) || !animator.enabled || health.IsDead ||
+            bool casting = caster && caster.Casting;
+            if ((!casting && !armed && !attacking && weight <= 0 && moving < 0.001f && elapsed > 1 && wound <= 0 && attention.focus < 0.001f) || !animator.enabled || health.IsDead ||
                 (!skin.isVisible && !skin.updateWhenOffscreen)) return;
             for (int i=0; i<bones.Length; ++i) incoming[i] = bones[i].localRotation;
             applied = true;
@@ -260,7 +263,23 @@ namespace DungeonGen
                 weight = prior;
             }
             weight = intensity;
-            if (attention.focus >= 0.001f) Gesture(armed);
+            if (casting)
+            {
+                weight=caster.Pose;
+                float lift=Ramp(.14f,.85f,caster.Phase);
+                float snap=Ramp(.86f,1.03f,caster.Phase);
+                float reach=caster.Raising ? 30+98*lift : 70+30*lift;
+                Turn(chest,10-22*lift+28*snap,12*(1-snap),0);
+                Turn(skull,-12+20*lift-16*snap,0,7);
+                Aim(right,elbowR,reach-28*snap,.48f-.29f*snap);
+                Aim(elbowR,handR,123+35*lift-65*snap,-.15f);
+                Aim(left,elbowL,reach-22*snap,-.62f);
+                Aim(elbowL,handL,128+27*lift-42*snap,.14f);
+                Turn(handR,-32+59*snap,0,18);
+                Turn(handL,-34+40*snap,0,-18);
+                weight=intensity;
+            }
+            else if (attention.focus >= 0.001f) Gesture(armed);
             if (wound > 0)
             {
                 // The damaged joints give briefly under load, followed by

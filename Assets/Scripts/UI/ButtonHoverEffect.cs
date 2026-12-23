@@ -38,13 +38,20 @@ namespace DungeonGen
         void Update()
         {
             Vector3 targetScale = hovered ? baseScale * hoverScale : baseScale;
-            rt.localScale = Vector3.Lerp(rt.localScale, targetScale, transitionSpeed * Time.deltaTime);
+            rt.localScale = Vector3.Lerp(rt.localScale, targetScale, transitionSpeed * Time.unscaledDeltaTime);
 
             if (targetGraphic != null)
             {
                 Color targetColor = hovered ? hoverColor : baseColor;
-                targetGraphic.color = Color.Lerp(targetGraphic.color, targetColor, transitionSpeed * Time.deltaTime);
+                targetGraphic.color = Color.Lerp(targetGraphic.color, targetColor, transitionSpeed * Time.unscaledDeltaTime);
             }
+        }
+
+        void OnDisable()
+        {
+            hovered = false;
+            if (rt) rt.localScale = baseScale;
+            if (targetGraphic) targetGraphic.color = baseColor;
         }
 
         public void OnPointerEnter(PointerEventData eventData) => hovered = true;

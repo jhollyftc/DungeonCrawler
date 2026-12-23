@@ -7,6 +7,7 @@ namespace DungeonGen
     // beside the prop so fracture can retire it without cutting the fire short.
     public sealed class HazardFire : MonoBehaviour
     {
+        internal static event System.Action<Vector3> Detonated;
         enum Phase { Fuse, Blast, Wood }
         Phase phase;
         PowderBarrel powder;
@@ -92,6 +93,9 @@ namespace DungeonGen
                 nextTick=Time.time+.9f;
                 hops=2;
                 powder.Burst();
+                LimestoneGrotto.Tremor(transform.position,5f);
+                LimestoneGrotto.Element(WeaponDefinition.Power.Flame,transform.position,transform.position,gameObject);
+                Detonated?.Invoke(transform.position);
                 if (hiss) hiss.Stop();
                 if (library) OneShotAudioPool.Play(Resources.Load<AudioClip>("CombatProps/Blast"),
                     transform.position,.76f,1,library.impactMixerGroup,library.impactSpatial);

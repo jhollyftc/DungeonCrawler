@@ -159,6 +159,8 @@ namespace DungeonGen
     {
         public BoundsInt Bounds;               // bounding box of the footprint
         public RoomType Type = RoomType.Generic;
+        public bool ApproachVault;
+        public bool SecretVault;
         /// <summary>Actual floor-plan cells. For box rooms this is the full
         /// bounds; for L/T/plus/notch shapes the corner bites are absent.
         /// Empty set = treat as a full box (legacy safety).</summary>
@@ -250,6 +252,7 @@ namespace DungeonGen
     public class DungeonGenerator
     {
         public Grid3D<CellType> Grid { get; private set; }
+        public CavernBranch Cavern {get; internal set;}
         public List<Room> Rooms { get; } = new List<Room>();
         public List<DEdge> DelaunayEdges { get; private set; } = new List<DEdge>();
         public List<DEdge> MstEdges { get; private set; } = new List<DEdge>();
@@ -261,6 +264,8 @@ namespace DungeonGen
         /// Feature prop, which needs the recess's Direction frame.</summary>
         public List<PrisonSpec> Prisons { get; } = new List<PrisonSpec>();
         public List<DungeonDoor> Doors { get; } = new List<DungeonDoor>();
+        public DungeonDoor SecretDoor { get; private set; }
+        internal bool SecretMapped, SecretOpened;
         public List<LadderSpec> Ladders { get; } = new List<LadderSpec>();
         /// <summary>Lattice points (cell-corner coords) + floor level + height where interior columns go.</summary>
         public List<(Vector3Int latticePoint, int yFloor, int heightCells)> ColumnPoints { get; }
@@ -1740,6 +1745,80 @@ namespace DungeonGen
 
                 TryAttachSatellite(host, rule.Value.satellite);
             }
+
+            var vault = cfg.depthProfile.SatelliteFor(RoomType.Generic, cfg.depth);
+            if (vault.HasValue && vault.Value.satellite == RoomType.ChestVault && vault.Value.chance > 0)
+            {
+                PlaceApproachVault();
+                PlaceSecretVault(n);
+            }
+        }
+
+        // A real cul-de-sac. The vestibule puts solid masonry on both sides
+        // of the moving panel. No graph edge, lever or second entrance.
+        void PlaceSecretVault(int hosts)
+        {
+            if (Prisons.Count == 0) return;
+            foreach (var type in new[]{RoomType.Library, RoomType.Generic, RoomType.ThroneRoom})
+                for (int i=0;i<hosts;i++)
+                {
+                    var host=Rooms[i];
+                    if (host.Type != type) continue;
+                    int turn=DungeonKitPlacer.Hash(host.Bounds.min,DecorSalt(28121))%4;
+                    for(int j=0;j<4;j++)
+                    {
+                        var dir=HorizontalDirs[(turn+j)%4];
+                        if (!TryAttachOnSide(host,RoomType.ChestVault,dir,2,2,j%2)) continue;
+                        SecretDoor=Doors[Doors.Count-1];
+                        Rooms[SecretDoor.RoomIndex].SecretVault=true;
+                        return;
+                    }
+                }
+        }
+
+        // Search along the actual approach corridor, never across walls or floors.
+        // Reuse the single-door closet checks without advancing the layout RNG.
+        void PlaceApproachVault()
+        {
+            int start = Rooms.FindIndex(r => r.Type == RoomType.Start);
+            if (start < 0) return;
+            var seen = new HashSet<Vector3Int>();
+            var queue = new Queue<(Vector3Int cell, int steps)>();
+            foreach (var door in Doors)
+                if (door.RoomIndex == start &&
+                    Grid[door.HallwayCell] == CellType.Hallway && seen.Add(door.HallwayCell))
+                    queue.Enqueue((door.HallwayCell, 0));
+
+            while (queue.Count > 0)
+            {
+                var (cell, steps) = queue.Dequeue();
+                if (steps >= 3 && !Doors.Exists(d => d.HallwayCell == cell))
+                {
+                    var host = new Room { Bounds = new BoundsInt(cell, Vector3Int.one) };
+                    foreach (var dir in HorizontalDirs)
+                        if (TryAttachOnSide(host, RoomType.ChestVault, dir, 2, 2, 0) ||
+                            TryAttachOnSide(host, RoomType.ChestVault, dir, 1, 3, 0))
+                        {
+                            Rooms[Rooms.Count - 1].ApproachVault = true;
+                            return;
+                        }
+                }
+                if (steps >= 12) continue;
+                foreach (var stair in Stairs.Values)
+                {
+                    var exit = stair.Entry + stair.Dir * 3 + Vector3Int.up;
+                    if (cell != stair.Entry && cell != exit) continue;
+                    var landing = cell == exit ? stair.Entry : exit;
+                    if (Grid[landing] == CellType.Hallway && seen.Add(landing))
+                        queue.Enqueue((landing, steps + 3));
+                }
+                foreach (var dir in HorizontalDirs)
+                {
+                    var next = cell + dir;
+                    if (Grid.InBounds(next) && Grid[next] == CellType.Hallway && seen.Add(next))
+                        queue.Enqueue((next, steps + 1));
+                }
+            }
         }
 
         static bool IsSatelliteType(RoomType t) =>
@@ -1898,6 +1977,10 @@ namespace DungeonGen
                         cells.Add(slabFront + d * i + perp * (j - offset));
 
                 if (!SatelliteFits(cells, doorHostCell)) continue;
+                // Keep a usable reward site beyond the reserved threshold.
+                // The furnishing pass rejects blocking props beside stairs.
+                if (satType == RoomType.ChestVault &&
+                    !cells.Exists(p => p != vestibule && !PropSnap.NearStair(Grid,p))) continue;
 
                 Vector3Int bbMin = cells[0], bbMax = cells[0];
                 foreach (var p in cells)
@@ -1953,9 +2036,8 @@ namespace DungeonGen
                 if (!Grid.InBounds(p) || Grid[p] != CellType.Empty)
                     return false;
 
-            // The satellite must touch a Room (its host) on exactly one face and
-            // be surrounded by solid rock otherwise — so it can't accidentally
-            // open into a second room or a corridor. Count Room-adjacencies.
+            // A single shared face with the host room or designated approach
+            // corridor. Every other face must be surrounded by solid rock.
             int roomAdjacencies = 0;
             var dirs = new[] { Vector3Int.right, Vector3Int.left,
                                new Vector3Int(0,0,1), new Vector3Int(0,0,-1) };
@@ -1966,7 +2048,7 @@ namespace DungeonGen
                     if (footprint.Contains(nb)) continue;
                     if (!Grid.InBounds(nb)) continue;
                     CellType t = Grid[nb];
-                    if (t == CellType.Room)
+                    if (t == CellType.Room || (t == CellType.Hallway && nb == doorHostCell))
                     {
                         // This shared face IS the closet's doorway — so it must not
                         // already be spoken for by a wall-mounted LADDER.
@@ -3308,6 +3390,9 @@ namespace DungeonGen
                     CellType t = Grid[open];
                     if (t != CellType.Room && t != CellType.Hallway) continue;
                     if (IsChamberCell(open)) continue;      // that is the chamber's own grate
+                    // A second entrance can turn a narrow vault into a through-route
+                    // and force its centrepiece out to preserve the crawlway.
+                    if (t == CellType.Room && RoomAt(open)?.Type == RoomType.ChestVault) continue;
                     candidates.Add((bore, open, -d));
                 }
 
@@ -3585,7 +3670,7 @@ namespace DungeonGen
             for (int i = 0; i < Doors.Count; i++)
             {
                 var d = Doors[i];
-                if (!d.HasDoor || d.OnLoopEdge) continue;
+                if (!d.HasDoor || d.OnLoopEdge || d == SecretDoor) continue;
                 // An elevated threshold is served by an interior stair or a ladder column; a
                 // kinematic door in that space interacts badly with both.
                 if (d.IsElevated) continue;

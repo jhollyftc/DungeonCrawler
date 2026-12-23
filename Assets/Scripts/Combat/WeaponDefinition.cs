@@ -29,6 +29,37 @@ namespace DungeonGen
     [CreateAssetMenu(menuName = "Dungeon/Weapon Definition", fileName = "Weapon_")]
     public class WeaponDefinition : ScriptableObject
     {
+        public enum Form { Original, Cut, Thrust, Hook, Knife, Axe, Maul, Staff, SpiritBow }
+        public enum Power { None, Flame, Frost, Storm, Bloom, Siphon, Execution, Rally, Rupture, Pierce }
+        [Header("Arsenal")]
+        public Form form;
+        public Power power;
+        public float heavyDamage, bonus, tempo = 1;
+        public string technique;
+        public bool Casts => form == Form.Staff || form == Form.SpiritBow;
+        // Shared by first-person trails and melee audio. Spells keep their own cues.
+        internal enum Edge { None, Ember, Rime, Volt, Tithe, Venom, Fang, Thorn }
+        internal Edge Element => form==Form.SpiritBow ? Edge.None : power switch
+        {
+            Power.Flame => Edge.Ember,
+            Power.Frost => Edge.Rime,
+            Power.Storm => Edge.Volt,
+            Power.Siphon => Edge.Tithe,
+            Power.Bloom when form==Form.Knife => Edge.Fang,
+            Power.Bloom when form==Form.Staff => Edge.Thorn,
+            Power.Bloom => Edge.Venom,
+            _ => Edge.None
+        };
+        public int ManaCost(bool heavy)
+        {
+            if (form == Form.SpiritBow) return heavy ? 22 : 8;
+            if (form != Form.Staff || !heavy) return 0;
+            return power switch { Power.Storm => 25, Power.Flame => 30, Power.Frost => 28, _ => 24 };
+        }
+        string CostLabel => !Casts ? "" : form == Form.SpiritBow ?
+            $"   {ManaCost(false)}/{ManaCost(true)} MP" : $"   RMB {ManaCost(true)} MP";
+        public string Summary => form == Form.Original ? Label :
+            $"{Label}   {damage} / {heavyDamage}   {(bonus > 0 ? $"+{bonus} {power}" : "")}{CostLabel}\n{technique}";
         [Header("Identity")]
         [Tooltip("Shown in the interact prompt: \"Pick up Iron Sword\". Falls back to the asset name when blank.")]
         public string displayName = "";

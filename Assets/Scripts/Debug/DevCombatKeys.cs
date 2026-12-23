@@ -18,6 +18,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (Input.GetKeyDown(damageNearestNpcKey)) DamageNearestNpc();
             if (Input.GetKeyDown(damageSelfKey)) DamageSelf();
         }

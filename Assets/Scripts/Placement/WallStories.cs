@@ -49,6 +49,9 @@ namespace DungeonGen
         internal void Place(DungeonVisualizer vis, DungeonGenerator gen, InstancedDungeonRenderer renderer,
                             WallFaceRegistry faces, DecorPacking packing, RoomStories stories)
         {
+            foreach (var site in candidates)
+                if (site.anchor == Anchor.Tallies)
+                    faces.ReserveMarking(gen.Grid.Index(site.cell), Vector3Int.RoundToInt(site.rotation * Vector3.back));
             if (candidates.Count == 0 || dry.Count == 0) return;
             var doors = new HashSet<Vector3Int>();
             foreach (var door in gen.Doors) doors.Add(door.HallwayCell);

@@ -36,7 +36,18 @@ namespace DungeonGen
             return true;
         }
 
-        IEnumerator Reload(Scene scene, int depth, int? seed, float duration)
+        public static void Enter(string destination, float duration)
+        {
+            if (Active) return;
+            var root = new GameObject("Dungeon entrance");
+            DontDestroyOnLoad(root);
+            current = root.AddComponent<FloorTransition>();
+            current.heading = "The Dungeon";
+            current.direction = "D E S C E N D I N G";
+            current.StartCoroutine(current.Reload(default, 0, null, duration, destination));
+        }
+
+        IEnumerator Reload(Scene scene, int depth, int? seed, float duration, string destination = null)
         {
             try
             {
@@ -45,9 +56,12 @@ namespace DungeonGen
                 // Present the fully opaque frame before scene activation. Generation
                 // and the NavMesh bake still require the main thread.
                 yield return null;
-                DungeonVisualizer.PendingDepth = depth;
+                DungeonVisualizer.PendingDepth = destination == null ? depth : (int?)null;
                 DungeonVisualizer.PendingSeed = seed;
                 AsyncOperation loading;
+                if (destination != null)
+                    loading = SceneManager.LoadSceneAsync(destination);
+                else
 #if UNITY_EDITOR
                 if (scene.buildIndex < 0)
                     loading = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(

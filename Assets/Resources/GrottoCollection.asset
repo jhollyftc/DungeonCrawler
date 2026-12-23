@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd343de922cd2af40ab96a2e13aba671, type: 3}
+  m_Name: GrottoCollection
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.GrottoCollection
+  caps: {fileID: 5853266439331084631, guid: 8d7c42b1a111bb54384a68449e43ef82, type: 3}
+  azurite: {fileID: 1900698204985652693, guid: b00deaa3e33072649ac7066d38344965, type: 3}
+  expedition: {fileID: 7555085687573464472, guid: dbd635bf10ff6d94a89f2b4e88990d7d, type: 3}
+  camp: {fileID: 203009840189621237, guid: e7e6cc8ce178ac849a448c54140a5eba, type: 3}
+  lantern: {fileID: 1025035614630884431, guid: 6497cfabfc59a1241b871c4d4c49c4c8, type: 3}
+  hammer: {fileID: 919132149155446097, guid: d72cd7173cde9bb4a9fe23716239a1f4, type: 3}
+  chest: {fileID: 6030789269779412111, guid: 82f79d5c05277a84fa11157c42ca45d7, type: 3}
+  egg: {fileID: 601751255056694194, guid: 2c87ed569e983a5478201a68bf01a7e6, type: 3}

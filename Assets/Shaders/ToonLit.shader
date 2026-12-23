@@ -10,12 +10,21 @@ Shader "Dungeon/ToonLit"
     {
         _BaseMap ("Albedo", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
+        [Toggle(_SLIME_GEL)] _Gel ("Slime transmission (queue 2960)", Float) = 0
+        [HideInInspector] _GelDst ("Gel destination blend", Float) = 0
+        [HideInInspector] _GelLoot ("Suspended item", Vector) = (0,0,0,0)
+        [HideInInspector] _GelTint ("Absorbed element", Vector) = (0,0,0,0)
+        [HideInInspector] _BasinFlow ("Fountain patina", Vector) = (0,0,0,0)
         [Toggle(_STONE_FINISH)] _UseFinish ("Painted stone", Float) = 0
         [Toggle(_AGED_STONE)] _AgedStone ("Weather plain stone", Float) = 0
         [NoScaleOffset] _StoneGrain ("Stone grain and deposits", 2D) = "gray" {}
         [Toggle(_BLADE_BLOOD)] _UseBladeBlood ("Sword coating", Float) = 0
+        [Toggle(_TUNNEL_COAT)] _TunnelCoat ("Tunnel coat", Float) = 0
         [Toggle(_CREATURE_EYES)] _UseCreatureEyes ("Textured creature eyes", Float) = 0
         [HideInInspector] _BladeBlood ("Edges, point, freshness", Vector) = (0,0,0,0)
+        [HideInInspector] _EdgeMagic ("Enchantment", Vector) = (0,0,0,0)
+        [HideInInspector] _Affliction ("Burn, frost, shock, poison", Vector) = (0,0,0,0)
+        [HideInInspector] _BladeSection ("Half width, shoulder, length", Vector) = (.00036,.00190,.00674,0)
         [NoScaleOffset] _FinishMap ("Stone finish", 2D) = "black" {}
         _FinishAxes ("Object projection (X, Y, Z)", Vector) = (0,0,0,0)
         _FinishScatter ("Wear variation", Range(0,1)) = 0
@@ -50,6 +59,8 @@ Shader "Dungeon/ToonLit"
 
         [Header(Outline)]
         [ToggleUI] _OutlineEnabled ("Outline", Float) = 1
+        [HideInInspector] _GrottoAir ("Cavern fog", Float) = 0
+        [HideInInspector] _LanternBand ("Lantern glass", Vector) = (0,0,0,0)
         _OutlineColor ("Outline Color", Color) = (0.02, 0.02, 0.03, 1)
         _OutlineWidth ("Outline Width (meters)", Range(0, 0.06)) = 0.015
 
@@ -92,10 +103,19 @@ Shader "Dungeon/ToonLit"
         SAMPLER(sampler_BaseMap);
         float4 _DungeonFireReturn;
 
+        #include "Assets/Shaders/GrottoAir.hlsl"
         CBUFFER_START(UnityPerMaterial)
+            float4 _CaveAxis;
+            float _CaveStart;
             float4 _BaseMap_ST;
             float4 _FinishAxes;
             float4 _BladeBlood;
+            float4 _EdgeMagic;
+            float4 _Affliction;
+            float4 _GelLoot;
+            float4 _GelTint;
+            float4 _BasinFlow;
+            float4 _BladeSection;
             float4 _FinishGrade;
             float _FinishScatter;
             half4  _BaseColor;
@@ -108,6 +128,8 @@ Shader "Dungeon/ToonLit"
             half   _SpecPower;
             half   _SpecSoftness;
             half4  _OutlineColor;
+            half   _GrottoAir;
+            float4 _LanternBand;
             half   _OutlineWidth;
             half   _OutlineEnabled;
             half4  _RimColor;
@@ -189,11 +211,12 @@ Shader "Dungeon/ToonLit"
         {
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
+            Blend One [_GelDst], One Zero
 
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES
+            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES _TUNNEL_COAT _SLIME_GEL _FOUNTAIN_STONE
             #if defined(_AGED_STONE) || defined(_STONE_FINISH)
             #include "WeatherStone.hlsl"
             #endif
@@ -231,6 +254,9 @@ Shader "Dungeon/ToonLit"
                 // Constant across the piece (it is per-INSTANCE, not per-vertex), so it is
                 // resolved once in the vertex stage rather than three sines per pixel.
                 half   emissionFlicker : TEXCOORD5;
+                #if defined(_TUNNEL_COAT)
+                half3 coat : TEXCOORD8;
+                #endif
                 #if defined(_STONE_FINISH)
                 float2 finishUV : TEXCOORD6;
                 #elif defined(_BLADE_BLOOD)
@@ -309,6 +335,9 @@ Shader "Dungeon/ToonLit"
                 o.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 // After UNITY_SETUP_INSTANCE_ID — it reads unity_ObjectToWorld.
                 o.emissionFlicker = EmissionFlicker(input.positionOS.xyz, input.color);
+                #if defined(_TUNNEL_COAT)
+                o.coat = input.color.rgb;
+                #endif
                 #if defined(_STONE_FINISH)
                 // FBX local XY on the flags, YZ on masonry. Both LODs use the same pivot.
                 float3 p = input.positionOS.xyz * _FinishAxes.xyz;
@@ -323,12 +352,11 @@ Shader "Dungeon/ToonLit"
                 #elif defined(_BLADE_BLOOD)
                 // Sword.fbx runs down -Z from the guard to the point. Project
                 // through both faces so stains meet around the cutting edges.
-                o.blade = float2(input.positionOS.y / .00036, (-input.positionOS.z - .00190) / .00674);
+                o.blade = float2(input.positionOS.y / _BladeSection.x, (-input.positionOS.z - _BladeSection.y) / _BladeSection.z);
                 #endif
                 return o;
             }
 
-            #if defined(_BLADE_BLOOD)
             float BladeHash(float2 p)
             {
                 float3 h = frac(p.xyx * float3(.1031,.1030,.0973));
@@ -343,6 +371,7 @@ Shader "Dungeon/ToonLit"
                             lerp(BladeHash(i+float2(0,1)),BladeHash(i+1),f.x),f.y);
             }
 
+            #if defined(_BLADE_BLOOD)
             half BloodFilm(float2 p)
             {
                 if (p.y <= 0 || !any(_BladeBlood.xyz)) return 0;
@@ -369,6 +398,16 @@ Shader "Dungeon/ToonLit"
 
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = paint.rgb * _BaseColor.rgb;
+                #if defined(_SLIME_GEL)
+                // Preserve painted shading, bubbles and dark eye sockets across hues.
+                half3 imbued = dot(paint.rgb,half3(.28,.65,.07))*_GelTint.rgb;
+                albedo = lerp(albedo,imbued,_GelTint.a);
+                #endif
+                #if defined(_TUNNEL_COAT)
+                // Grime follows the rigged coat and thickens toward paws and belly.
+                half value = dot(albedo,half3(.24,.66,.10));
+                albedo = lerp(albedo, value*half3(1.05,.91,.78),.31)*input.coat;
+                #endif
                 #if defined(_CREATURE_EYES)
                 // The iris mask travels with the eye. NpcFace drives dilation
                 // and the wounded tint independently for each goblin.
@@ -414,6 +453,24 @@ Shader "Dungeon/ToonLit"
                 // Metals glint in their own color (gold glints gold) and a
                 // touch stronger; dielectrics use the material's spec color.
                 half3 specTint = lerp(_SpecColor.rgb, albedo, metal) * (1.0h + metal);
+                #if defined(_FOUNTAIN_STONE)
+                // Match the imported fountain's axes and water level. Mineral
+                // traces remain when a spring dries up, specular wetness does not.
+                float3 raw=TransformWorldToObject(input.positionWS)*200;
+                float3 basin=float3(-raw.y,raw.z,-raw.x);
+                float grit=sin(41*basin.x+sin(18*basin.z))+sin(98*basin.x+basin.y*5);
+                float course=basin.y-.509+grit*.011;
+                float lip=1-smoothstep(.018,.123,abs(course));
+                float run=(1-smoothstep(.04,.185,abs(basin.x)+grit*.024))*
+                    (1-smoothstep(.97,1.04,basin.y))*(1-smoothstep(.5,.61,basin.z));
+                float wet=saturate(lip+run+(.64-smoothstep(-.14,.052,course))*.66)*saturate(_BasinFlow.x*2);
+                float salt=1-smoothstep(.002,.022,abs(course-.02));
+                albedo=lerp(albedo,albedo*half3(.5,.63,.62),wet);
+                albedo+=salt*half3(.045,.039,.023);
+                albedo*=1-_BasinFlow.z*lip*half3(.43,.23,.49);
+                smoothness=lerp(smoothness,.9,wet);
+                specTint+=wet*half3(.29,.37,.37);
+                #endif
                 #if defined(_AGED_STONE) || defined(_STONE_FINISH)
                 WeatherStone(input.positionWS,normalize(input.normalWS),normalTS,normalWS,albedo,smoothness,specTint);
                 #endif
@@ -467,6 +524,34 @@ Shader "Dungeon/ToonLit"
                 }
                 #endif
 
+                #if defined(_BLADE_BLOOD)
+                if (_EdgeMagic.a>0 && input.blade.y>0)
+                {
+                    float2 p=input.blade;
+                    float flow=BladeNoise(p*float2(4,12)-float2(0,_Time.y*2.5));
+                    float rim=pow(saturate(1-dot(normalWS,viewDir)),3);
+                    float edgeBand=smoothstep(.58,.87,abs(p.x)+.26*(flow-.5));
+                    float heat=.055+rim*.48+.63*edgeBand+.43*smoothstep(.68,.82,flow);
+                    color+=_EdgeMagic.rgb*(_EdgeMagic.a*heat*smoothstep(.07,.36,p.y)*(1-.68*film));
+                }
+                #endif
+
+                // Texture-space crystals and scorch patterns stay on moving skin.
+                UNITY_BRANCH
+                if(any(_Affliction>0))
+                {
+                    float2 tile=input.uv*56;
+                    half grain=BladeNoise(tile)*.68+BladeNoise(tile*3.9)*.32;
+                    half rim=pow(saturate(1-dot(normalWS,viewDir)),2);
+                    half ice=_Affliction.y*saturate(.28+grain+rim);
+                    half crust=smoothstep(.42,.69,grain);
+                    color=lerp(color, color*.55+half3(.08,.29,.45)*(.4+crust)
+                        +half3(.28,.78,1)*rim*(.5+crust),ice);
+                    half coal=smoothstep(.47,.77,grain+.09*sin(_Time.y*13+tile.y));
+                    color+=half3(1.65,.18,.009)*_Affliction.x*(coal+rim*.27);
+                    color+=half3(.48,.16,1.3)*_Affliction.z*rim*(.43+.27*sin(_Time.y*31));
+                    color+=half3(.12,.63,.055)*_Affliction.w*(.45*rim+crust);
+                }
                 // EMISSION LAST, before fog. It is unaffected by the light bands on purpose
                 // — a candle flame is a source, not a lit surface, so banding it would make
                 // it darken in shadow. Fogged with everything else so a glowing piece still
@@ -476,11 +561,41 @@ Shader "Dungeon/ToonLit"
                 // without a keyword or a separate shader variant.
                 UNITY_BRANCH
                 if (any(_EmissionColor.rgb != 0.0h))
+                {
+                    #if defined(_SLIME_GEL)
+                    half rimLight = pow(1-saturate(dot(normalWS,viewDir)),2);
+                    color += lerp(paint.rgb*_EmissionColor.rgb,imbued*(.36h+.42h*rimLight),_GelTint.a);
+                    #else
                     color += SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb
                              * _EmissionColor.rgb * input.emissionFlicker;
+                    #endif
+                }
 
                 color = MixFog(color, input.fogFactor);
+                UNITY_BRANCH if (_GrottoAir > 0)
+                {
+                    if (_GrottoAir > 1.5h)
+                    {
+                        float h = (TransformWorldToObject(input.positionWS).z-_LanternBand.x)*_LanternBand.y;
+                        half pane = 1-smoothstep(.095,.17,abs(h-.34));
+                        color += half3(4,1.46h,.22h)*pane*smoothstep(.01h,.1h,paint.r)*(.94h+.06h*sin(6*_Time.y));
+                    }
+                    color = GrottoMist(color,input.positionWS,_CaveAxis,_CaveStart);
+                }
+                #if defined(_SLIME_GEL)
+                // Project a soft pocket around the actual bottle. Preserve surface
+                // glints and ink, and keep the rim dense away from the pickup.
+                float3 toItem = _GelLoot.xyz - input.positionWS;
+                float along = -dot(toItem,viewDir);
+                float3 radial = toItem + along*viewDir;
+                half pocket = _GelLoot.w * (1-smoothstep(.008,.042,dot(radial,radial)))
+                    * smoothstep(0,.09,along) * (1-smoothstep(.62,.95,along));
+                half window = smoothstep(.12, .83, saturate(dot(viewDir,normalize(input.normalWS))));
+                half transmission = lerp(.23h*window,.74h,pocket);
+                return half4(lerp(color, specular, transmission), 1-transmission);
+                #else
                 return half4(color, 1);
+                #endif
             }
             ENDHLSL
         }
@@ -555,6 +670,8 @@ Shader "Dungeon/ToonLit"
             half4 OutlineFrag(Varyings input) : SV_Target
             {
                 half3 color = MixFog(_OutlineColor.rgb, input.fogFactor);
+                if (_GrottoAir > 0)
+                    color = GrottoMist(color,ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS),input.positionCS.z,UNITY_MATRIX_I_VP),_CaveAxis,_CaveStart);
                 return half4(color, 1);
             }
             ENDHLSL

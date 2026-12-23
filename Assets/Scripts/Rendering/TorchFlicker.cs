@@ -80,7 +80,7 @@ namespace DungeonGen
         {
             baseIntensity = intensity;
             if (li == null) li = FindLight();
-            if (li != null) li.intensity = intensity;   // no dark frame before the first Update
+            if (li != null) li.intensity = intensity * (1f - (ShadeLight.Active ? ShadeLight.Loss(li.transform.position) : 0));   // no dark frame before the first Update
         }
 
         /// <summary>The intensity being flickered around — the value a culler should restore to.</summary>
@@ -133,7 +133,8 @@ namespace DungeonGen
             float n = Mathf.PerlinNoise(Time.time * speed, noiseSeed * 0.7919f);
             float swing = (n - 0.5f) * 2f;
 
-            if (li != null) li.intensity = baseIntensity * (1f + swing * amount);
+            float loss = ShadeLight.Active ? ShadeLight.Loss(li ? li.transform.position : transform.position) : 0;
+            if (li != null) li.intensity = baseIntensity * (1f + swing * amount) * (1f-loss);
 
             if (driveFlame)
             {
@@ -141,7 +142,7 @@ namespace DungeonGen
                 // bloom both read (§7), so scaling it pulses the fire without touching its hue
                 // — the room's palette survives, which a lerp toward black would not do.
                 float k = Mathf.Max(0f, 1f + swing * amount * flameAmount) * flameFade;
-                flame.SetVector4(flameColorId, flameBaseColor * k);
+                flame.SetVector4(flameColorId, flameBaseColor * (k*(1f-loss)));
             }
         }
     }

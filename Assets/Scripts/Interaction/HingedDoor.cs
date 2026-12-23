@@ -42,7 +42,8 @@ namespace DungeonGen
         bool facingCached;
         Vector3 facing;               // world-space normal of the closed door plane
 
-        public string Prompt => locked ? "Locked" : isOpen ? "Close" : "Open";
+        public string Prompt => locked ? (GetComponentInParent<PrisonDoorMarker>() ? "Pick lock (1 lockpick)" : "Locked")
+            : isOpen ? "Close" : "Open";
 
         void Awake()
         {
@@ -67,7 +68,17 @@ namespace DungeonGen
         {
             if (locked)
             {
-                Play(lockedClip);
+                var belt=interactor ? interactor.GetComponentInParent<PotionBelt>() : null;
+                if(!GetComponentInParent<PrisonDoorMarker>() || !belt || belt.Lockpicks==0)
+                {
+                    Play(lockedClip);
+                    if(GetComponentInParent<PrisonDoorMarker>())PlayerMessage.Show("Find a lockpick in a crate");
+                    return;
+                }
+                var marker=GetComponentInParent<PrisonDoorMarker>();
+                var face=(Vector3)marker.direction;
+                var socket=marker.transform.position+Vector3.up*.88f+Vector3.Cross(face,Vector3.up)*.57f+face*.1f;
+                PlayerLockpicking.Begin(belt,this,socket,face);
                 return;
             }
 

@@ -133,12 +133,25 @@ namespace DungeonGen
 
         /// <summary>Scales movement speed. Carry load, injury, stagger. 1 = normal.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
+        internal float ElementSpeed { get; set; } = 1f;
 
         const float arriveSlack = 0.35f;
 
         float verticalVelocity;
         Vector3 impulse;
         float impulseTimer;
+        float unsteadyUntil;
+        bool checkedStone;
+        float shoveRemaining;
+        Vector3 shoveDistance;
+
+        internal void ShieldDisplacement(Vector3 distance)
+        {
+            checkedStone=false;
+            unsteadyUntil=Time.time+1.65f;
+            shoveRemaining=1;
+            shoveDistance=distance;
+        }
         Vector3 plowVelocity;
         float plowTimer;
         float lastGroundedY;
@@ -272,6 +285,7 @@ namespace DungeonGen
             // zero while a path is still being computed — don't mistake that for
             // "blocked" or the NPC stutters at the start of every walk.
             Vector3 want = Agent.pathPending ? Vector3.zero : Agent.desiredVelocity * SpeedMultiplier;
+            want *= ElementSpeed;
 
             if (debugNav) TickNavDebug(want);
 
@@ -308,10 +322,24 @@ namespace DungeonGen
             // bash fires Hitstop, and the victim shouldn't stop being carried because the
             // world briefly froze.
             Vector3 horizontalIntent = (want + sep) * dt + (impulse + plowVelocity) * udt;
+            // Integrate a quadratic ease-out exactly. The controller still clips the
+            // displacement against walls, and blocked travel never carries over.
+            if (shoveRemaining>0)
+            {
+                float next=Mathf.Max(0,shoveRemaining-dt/.23f);
+                horizontalIntent+=shoveDistance*(shoveRemaining*shoveRemaining-next*next);
+                shoveRemaining=next;
+            }
+            if(Time.time<unsteadyUntil && Controller.isGrounded)
+                horizontalIntent+=LimestoneGrotto.CurrentAt(transform.position)*dt;
             Vector3 motion = horizontalIntent + Vector3.up * verticalVelocity * dt;
 
             Vector3 beforePos = transform.position;
             Controller.Move(motion);
+            if(!checkedStone && Time.time<unsteadyUntil && shoveRemaining<=0 && plowTimer<=0){
+                checkedStone=true;
+                LimestoneGrotto.Tremor(transform.position,1.5f);
+            }
 
             // Reject-unwanted-push only engages while NOTHING legitimate is driving the
             // NPC (impulseTimer <= 0 — no active knockback). That's the one condition
@@ -593,6 +621,8 @@ namespace DungeonGen
         /// </summary>
         public void SetPlowVelocity(Vector3 velocity, float holdSeconds = 0.1f)
         {
+            if(plowTimer<=0)checkedStone=false;
+            unsteadyUntil=Time.time+1.65f;
             plowVelocity = new Vector3(velocity.x, 0f, velocity.z);
             plowTimer = Mathf.Max(plowTimer, holdSeconds);
         }

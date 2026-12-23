@@ -12,6 +12,7 @@ namespace DungeonGen
         public const float Uncork = .52f, Swallow = .94f, Lowered = 1.67f;
         MeshRenderer glass;
         MaterialPropertyBlock liquid;
+        internal bool IsMana { get; set; }
 
         void Awake()
         {
@@ -47,6 +48,7 @@ namespace DungeonGen
             flask.localRotation = tiltRotation;
             flask.localPosition = rim-tiltRotation*(Vector3.up*.075f);
             liquid.SetFloat("_Drink",S(.96f,1.22f));
+            liquid.SetFloat("_Mana",IsMana ? 1 : 0);
             glass.SetPropertyBlock(liquid);
 
             Vector3 cork = rim+tiltRotation*(Vector3.up*.010f);

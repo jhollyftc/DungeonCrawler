@@ -19,6 +19,7 @@ Shader "Dungeon/HeldTorchFire"
             CBUFFER_START(UnityPerMaterial)
                 float _TimeSeconds;
                 float _Step;
+                float _ShadeLoss;
             CBUFFER_END
             struct Input { float3 offset : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; };
             struct Output { float4 pos : SV_POSITION; float3 local : TEXCOORD1; float2 uv : TEXCOORD0; half4 color : COLOR; };
@@ -36,7 +37,7 @@ Shader "Dungeon/HeldTorchFire"
                 float2 q = i.uv * 2 - 1;
                 if (i.color.r > .5)
                 {
-                    half ember = saturate(1-dot(q,q)) * i.color.a;
+                    half ember = saturate(1-dot(q,q)) * i.color.a * (1-_ShadeLoss);
                     return half4(lerp(half3(5,1.8,.21),half3(1,.072,.002),i.color.g)*ember,0);
                 }
                 // Sample the same moving density field on every depth slice.
@@ -72,7 +73,7 @@ Shader "Dungeon/HeldTorchFire"
                 float haze = exp2(-3.3*dot(section,section)-6*(h-.08)*(h-.08))*.022*_Step;
                 float smoke = saturate(.63-r+gas.b)*smoothstep(.46,1,h)*.022*_Step;
                 float feather = (1-smoothstep(1.42,1.73,length(section))) * (1-smoothstep(1.16,1.42,h)) * smoothstep(-.48,-.4,h);
-                return half4(color*a + half3(1,.16,.009)*haze + half3(.14,.093,.078)*smoke, a+smoke)*feather;
+                return half4((color*a + half3(1,.16,.009)*haze)*(1-_ShadeLoss) + half3(.14,.093,.078)*smoke, a+smoke)*feather;
             }
             ENDHLSL
         }

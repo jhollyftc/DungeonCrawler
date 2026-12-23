@@ -119,6 +119,17 @@ namespace DungeonGen
         Vector3Int lastPlayerCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
         int drawnFloor = int.MinValue;
         bool dirty = true;
+        static readonly string[] ArchiveCross = { "#....#", ".#..#.", "..##..", "..##..", ".#..#.", "#....#" };
+        bool archiveOpen;
+
+        internal void CopyArchive(DungeonGenerator gen)
+        {
+            if (cachedGen != gen || gen.SecretDoor == null) return;
+            gen.SecretMapped = true;
+            dirty = true;
+            int floor = gen.SecretDoor.HallwayCell.y - lowestOccupiedY + 1;
+            PlayerMessage.Show($"Marked on your map · Floor {floor} · Turn the skull among the books");
+        }
         GUIStyle labelStyle;
 
         /// <summary>The live map image, for wiring into custom UI.</summary>
@@ -148,6 +159,13 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Expanded)
+            {
+                UpdateScroll();
+                AdvanceInk();
+                return;
+            }
+            if (Hitstop.Paused) return;
             if (!Application.isPlaying) return;
             if (Input.GetKeyDown(toggleKey)) visible = !visible;
 
@@ -165,6 +183,7 @@ namespace DungeonGen
             // what wipes the old dungeon's exploration instead of carrying it into a
             // completely different layout.
             if (!ReferenceEquals(vis.Generator, cachedGen)) ResetForNewDungeon();
+            if (archiveOpen != cachedGen.SecretOpened) { archiveOpen = cachedGen.SecretOpened; dirty = true; }
 
             // ONE shared answer, not a copy of the same arithmetic. This used to compute
             // the cell itself and claim it "can never disagree" with the fog and the room
@@ -181,6 +200,15 @@ namespace DungeonGen
             if (tracker == null || !tracker.HasPlayer) return;
             tracker.Refresh();
             Vector3Int cell = tracker.CurrentCell;
+            bool inside=cachedGen.Cavern!=null && tracker.player &&
+                cachedGen.Cavern.Contains(tracker.player.position-vis.transform.position);
+            if(inside!=below){below=inside;dirty=true;}
+            if(inside)
+            {
+                cell=cachedGen.Cavern.Cell;
+                TraceGallery(tracker.player.position);
+                SurveyCavern(tracker.player.position);
+            }
             if (cell != lastPlayerCell)
             {
                 lastPlayerCell = cell;
@@ -192,7 +220,17 @@ namespace DungeonGen
             if (CurrentFloor != drawnFloor) dirty = true;
             if (revealAll != lastRevealAll) { lastRevealAll = revealAll; dirty = true; }
 
-            if (dirty) Redraw();
+            if (dirty) { Redraw(); refit=false; }
+            else if(scroll && refit && display)
+            {
+                refit=false;
+                FrameSurvey();
+                ProjectChart();
+            }
+            else if (scroll && display) CheckLandmarkChanges();
+            if(scroll && below && display && grotto)
+                heading.anchoredPosition=(undergroundPosition-center)*Scale;
+            if(scroll && visible)AdvanceInk();
             if (heading && display && tracker.player)
                 heading.localRotation=Quaternion.Euler(0,0,-tracker.player.eulerAngles.y);
         }
@@ -200,9 +238,16 @@ namespace DungeonGen
         void ResetForNewDungeon()
         {
             cachedGen = vis.Generator;
+            inkFloor=int.MinValue;
+            strokes.Clear();
             triedTracker = false;   // the player and its tracker are rebuilt with the dungeon
             exploredRooms.Clear();
             exploredCells.Clear();
+            visited.Clear();
+            foreach(var pin in pins.Values) if(pin.icon) Destroy(pin.icon.gameObject);
+            pins.Clear();
+            ResetSurvey();
+            IndexLandmarks();
             BuildConnectorSets();
             MeasureOccupiedFloors();
             lastPlayerCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
@@ -284,6 +329,7 @@ namespace DungeonGen
         {
             var gen = cachedGen;
             if (gen == null || !gen.Grid.InBounds(cell)) return;
+            if (gen.Grid[cell]!=CellType.Empty) visited.Add(cell.y);
 
             // In a room: take the whole footprint. Room membership is authoritative
             // (RoomAt), so this also correctly reveals an L-shaped room's real cells
@@ -321,28 +367,33 @@ namespace DungeonGen
             return idx >= 0 && exploredRooms.Contains(idx);
         }
 
+        int rasterStep;
         void Redraw()
         {
             var gen = cachedGen;
             if (gen == null) return;
 
             int w = gen.Grid.Width, d = gen.Grid.Depth;
-            EnsureTexture(w * pixelsPerCell, d * pixelsPerCell);
+            // Keep the small HUD texture inexpensive. The atlas uses finer pen strokes.
+            rasterStep = Expanded ? Mathf.Max(pixelsPerCell, Mathf.Min(44, 1600 / Mathf.Max(w,d))) : pixelsPerCell;
+            EnsureTexture(w * rasterStep, d * rasterStep);
+            edges.Clear();
 
             Color32 unexplored = unexploredColor;
             for (int i = 0; i < pixels.Length; i++) pixels[i] = unexplored;
 
-            int floor = CurrentFloor;
+            int floor = DisplayFloor;
 
             // Ghost layers FIRST so the current floor always paints over them — the
             // floor you're standing on must never be ambiguous. Ghosts are drawn flat:
             // no walls, no connector colors. A dim silhouette is the point, and a
             // ghosted wall grid plus ghosted stair/ladder/drop colors becomes noise you
             // have to decode rather than context you absorb.
-            if (showFloorBelow) PaintFloor(gen, floor - 1, ghostStrength, detailed: false);
-            if (showFloorAbove) PaintFloor(gen, floor + 1, ghostStrength, detailed: false);
+            if (!Expanded && showFloorBelow) PaintFloor(gen, floor - 1, ghostStrength, detailed: false);
+            if (!Expanded && showFloorAbove) PaintFloor(gen, floor + 1, ghostStrength, detailed: false);
 
             PaintFloor(gen, floor, 1f, detailed: true);
+            if (scroll) SketchWalls();
 
             // Symbols go on AFTER the floor and its walls, so they sit on top of the
             // architecture rather than being overwritten by the next cell's wall edge.
@@ -350,14 +401,27 @@ namespace DungeonGen
             DrawDoorMarks(gen, floor);
             DrawConnectorGlyphs(gen, floor);
             DrawRoomGlyphs(gen, floor);
+            if (gen.SecretMapped && !gen.SecretOpened && gen.SecretDoor.HallwayCell.y == floor)
+            {
+                var clue = gen.SecretDoor.HallwayCell + gen.SecretDoor.Direction;
+                floorCells.Add(clue); // include the ink in the scroll crop, without exploring the room
+                DrawGlyph(clue, ArchiveCross, new Color32(151, 29, 12, 255));
+            }
 
             // Player marker last, so it's never painted over. Inset so it sits INSIDE
             // the cell's walls rather than covering them.
             if (scroll) EngraveFloor(w,d);
             else if (lastPlayerCell.y == floor)
-                PaintCell(lastPlayerCell, playerColor, Mathf.Max(1, pixelsPerCell / 4));
+                PaintCell(lastPlayerCell, playerColor, Mathf.Max(1, rasterStep / 4));
 
-            tex.SetPixels32(pixels);
+            if (Expanded)
+            {
+                strokes.Clear();
+                inkFloor=int.MinValue;
+                tex.SetPixels32(pixels);
+            }
+            else if(scroll)QueueInk(floor);
+            else tex.SetPixels32(pixels);
             tex.Apply(false);
             if (target != null) target.texture = tex;
             if (floorLabel != null) floorLabel.text = FloorLabelText();
@@ -463,10 +527,6 @@ namespace DungeonGen
         static readonly string[] GlyphStart = {      // planted flag
             "##.....", "#.###..", "#.###..", "#.###..", "#......", "#......", "#......",
         };
-        static readonly string[] GlyphTreasure = {   // chest
-            ".......", ".#####.", "#######", "#..#..#", "#######", "#######", ".......",
-        };
-
         static string[] GlyphForRoom(RoomType type)
         {
             switch (type)
@@ -475,8 +535,6 @@ namespace DungeonGen
                 case RoomType.Exit: return GlyphExit;
                 case RoomType.Merchant: return GlyphMerchant;
                 case RoomType.ThroneRoom: return GlyphThrone;
-                case RoomType.Treasury:
-                case RoomType.ChestVault: return GlyphTreasure;
                 default: return null;   // ordinary rooms stay unmarked — glyph everything and nothing stands out
             }
         }
@@ -484,11 +542,12 @@ namespace DungeonGen
         /// <summary>Blit a glyph centred in a cell, at the largest whole-pixel scale that fits.</summary>
         void DrawGlyph(Vector3Int cell, string[] glyph, Color32 color)
         {
+            if (scroll && SketchSymbol(cell,glyph,color)) return;
             int gw = glyph[0].Length, gh = glyph.Length;
-            int scale = Mathf.Max(1, pixelsPerCell / gw);
+            int scale = Mathf.Max(1, rasterStep / gw);
             int drawW = gw * scale, drawH = gh * scale;
-            int px = cell.x * pixelsPerCell + (pixelsPerCell - drawW) / 2;
-            int py = cell.z * pixelsPerCell + (pixelsPerCell - drawH) / 2;
+            int px = cell.x * rasterStep + (rasterStep - drawW) / 2;
+            int py = cell.z * rasterStep + (rasterStep - drawH) / 2;
 
             for (int gy = 0; gy < gh; gy++)
             {
@@ -594,12 +653,12 @@ namespace DungeonGen
 
         void PaintCell(Vector3Int c, Color32 color, int inset = 0)
         {
-            int px = c.x * pixelsPerCell;
-            int py = c.z * pixelsPerCell;   // grid Z → texture Y (map is top-down)
-            for (int y = inset; y < pixelsPerCell - inset; y++)
+            int px = c.x * rasterStep;
+            int py = c.z * rasterStep;   // grid Z → texture Y (map is top-down)
+            for (int y = inset; y < rasterStep - inset; y++)
             {
                 int row = (py + y) * texW;
-                for (int x = inset; x < pixelsPerCell - inset; x++)
+                for (int x = inset; x < rasterStep - inset; x++)
                 {
                     int i = row + px + x;
                     if (i >= 0 && i < pixels.Length) pixels[i] = color;
@@ -623,19 +682,27 @@ namespace DungeonGen
             if (!walls || wallThickness <= 0) return;
 
             Color32 w = Fade(wallColor, strength);
-            int px = c.x * pixelsPerCell;
-            int py = c.z * pixelsPerCell;
-            int t = Mathf.Min(wallThickness, pixelsPerCell / 2);
+            int px = c.x * rasterStep;
+            int py = c.z * rasterStep;
+            int t = Mathf.Min(wallThickness, rasterStep / 2);
 
-            if (IsSolid(gen, c + new Vector3Int(0, 0, 1))) FillRect(px, py + pixelsPerCell - t, pixelsPerCell, t, w); // +Z
-            if (IsSolid(gen, c + new Vector3Int(0, 0, -1))) FillRect(px, py, pixelsPerCell, t, w);                    // -Z
-            if (IsSolid(gen, c + new Vector3Int(1, 0, 0))) FillRect(px + pixelsPerCell - t, py, t, pixelsPerCell, w); // +X
-            if (IsSolid(gen, c + new Vector3Int(-1, 0, 0))) FillRect(px, py, t, pixelsPerCell, w);                    // -X
+            bool Closed(Vector3Int d)=>gen.Cavern?.Opens(c,d)!=true && IsSolid(gen,c+d);
+            if (scroll)
+            {
+                foreach (var d in CompassEdges)
+                    if (Closed(d)) edges.Add((c,d));
+                return;
+            }
+            if (Closed(Vector3Int.forward)) FillRect(px, py + rasterStep - t, rasterStep, t, w); // +Z
+            if (Closed(Vector3Int.back)) FillRect(px, py, rasterStep, t, w);
+            if (Closed(Vector3Int.right)) FillRect(px + rasterStep - t, py, t, rasterStep, w);
+            if (Closed(Vector3Int.left)) FillRect(px, py, t, rasterStep, w);
         }
 
         /// <summary>Solid = nothing walkable there. Off-grid counts as solid, so the dungeon's outer edge gets walls.</summary>
         static bool IsSolid(DungeonGenerator gen, Vector3Int c)
-            => !gen.Grid.InBounds(c) || gen.Grid[c] == CellType.Empty;
+            => !gen.Grid.InBounds(c) || gen.Grid[c] == CellType.Empty ||
+               (!gen.SecretOpened && gen.SecretDoor != null && c == gen.SecretDoor.HallwayCell + gen.SecretDoor.Direction);
 
         void FillRect(int x0, int y0, int w, int h, Color32 color)
         {
@@ -662,11 +729,11 @@ namespace DungeonGen
             if (!showDoors || wallThickness <= 0) return;
 
             Color32 col = doorColor;
-            int t = Mathf.Max(1, Mathf.Min(wallThickness, pixelsPerCell / 2));
+            int t = Mathf.Max(1, Mathf.Min(wallThickness, rasterStep / 2));
 
             foreach (var door in gen.Doors)
             {
-                if (!door.HasDoor) continue;
+                if (!door.HasDoor || (door == gen.SecretDoor && !gen.SecretOpened)) continue;
 
                 Vector3Int a = door.HallwayCell;
                 Vector3Int b = a + door.Direction;
@@ -678,13 +745,13 @@ namespace DungeonGen
 
                 if (door.Direction.x != 0)
                 {
-                    int edgeX = Mathf.Max(a.x, b.x) * pixelsPerCell;
-                    FillRect(edgeX - t / 2, a.z * pixelsPerCell, Mathf.Max(1, t), pixelsPerCell, col);
+                    int edgeX = Mathf.Max(a.x, b.x) * rasterStep;
+                    FillRect(edgeX - t / 2, a.z * rasterStep, Mathf.Max(1, t), rasterStep, col);
                 }
                 else if (door.Direction.z != 0)
                 {
-                    int edgeZ = Mathf.Max(a.z, b.z) * pixelsPerCell;
-                    FillRect(a.x * pixelsPerCell, edgeZ - t / 2, pixelsPerCell, Mathf.Max(1, t), col);
+                    int edgeZ = Mathf.Max(a.z, b.z) * rasterStep;
+                    FillRect(a.x * rasterStep, edgeZ - t / 2, rasterStep, Mathf.Max(1, t), col);
                 }
             }
         }
@@ -710,14 +777,19 @@ namespace DungeonGen
 
         void OnGUI()
         {
+            if (Hitstop.Paused) return;
             if (!visible || target != null || tex == null || !Application.isPlaying) return;
 
-            GUI.DrawTexture(overlayRect, tex, ScaleMode.ScaleToFit, true);
+            var corner=overlayRect;
+            corner.width=Mathf.Min(corner.width,Screen.width*.31f);
+            corner.height=Mathf.Min(corner.height,Screen.height*.34f);
+            corner.x=Screen.width-corner.width-overlayRect.x;
+            GUI.DrawTexture(corner, tex, ScaleMode.ScaleToFit, true);
 
             if (!showFloorLabel) return;
             if (labelStyle == null)
                 labelStyle = new GUIStyle { fontSize = 14, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(overlayRect.x, overlayRect.yMax + 2f, overlayRect.width, 20f),
+            GUI.Label(new Rect(corner.x, corner.yMax + 2f, corner.width, 20f),
                       FloorLabelText(), labelStyle);
         }
 

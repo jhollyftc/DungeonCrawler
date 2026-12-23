@@ -80,6 +80,7 @@ namespace DungeonGen
 
         Poise poise;
         PlayerMelee melee;
+        PlayerLoadout loadout;
         MeleeAttack attack;     // for aimSource — the camera is where the player believes they face
         PlayerCarry carry;
         float raisedAt = -999f;
@@ -90,6 +91,7 @@ namespace DungeonGen
         {
             poise = GetComponent<Poise>();
             melee = GetComponent<PlayerMelee>();
+            loadout = GetComponent<PlayerLoadout>();
             attack = GetComponent<MeleeAttack>();
             carry = GetComponent<PlayerCarry>();
 
@@ -111,6 +113,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             bool wants = Input.GetMouseButton(guardMouseButton)
                          && Cursor.lockState == CursorLockMode.Locked;
 
@@ -118,6 +121,7 @@ namespace DungeonGen
             // attack owns the arms until it resolves. Checked every frame rather than only on
             // press, so a swing STARTED while guarding also drops the guard.
             if (carry != null && carry.HandsBusy) wants = false;
+            if (loadout && (loadout.TorchSwinging || loadout.Current==PlayerLoadout.Slot.Bow)) wants = false;
             if (melee != null && (melee.IsSwinging || melee.IsCharging || melee.IsBashing)) wants = false;
 
             if (wants && !IsGuarding)
@@ -144,7 +148,7 @@ namespace DungeonGen
         /// </summary>
         public Mitigation Mitigate(ref DamageInfo info)
         {
-            if (!IsGuarding || !isActiveAndEnabled) return Mitigation.None;
+            if (info.type==DamageType.Venom || info.type==DamageType.Burn || !IsGuarding || !isActiveAndEnabled) return Mitigation.None;
             if (!IsInFront(info)) return Mitigation.None;
 
             bool parried = parryArmed && Time.time - raisedAt <= parryWindow;

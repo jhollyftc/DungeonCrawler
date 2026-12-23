@@ -24,6 +24,7 @@ namespace DungeonGen
         public event Action<DamageInfo> OnDied;
 
         public float Current { get; private set; }
+        internal float LastDamage { get; private set; }
         public float Health01 => max > 0f ? Current / max : 0f;
         // Ease into visible strain before the AI's usual 35% retreat decision.
         // Animation drivers blend this out during attacks and on healing.
@@ -62,7 +63,13 @@ namespace DungeonGen
             }            
         }
 
-        public void TakeDamage(in DamageInfo info)
+        public void TakeDamage(in DamageInfo info) => ApplyDamage(info,false);
+
+        // A burn or poison pulse changes health without retriggering weapon
+        // impacts, interrupting attacks, or pushing a rat back every tick.
+        internal void TakePeriodicDamage(in DamageInfo info) => ApplyDamage(info,true);
+
+        void ApplyDamage(in DamageInfo info,bool periodic)
         {
             if (IsDead) return;
 
@@ -91,15 +98,19 @@ namespace DungeonGen
             }
             LastMitigation = result;
 
-            Current = Mathf.Max(0f, Current - Mathf.Max(0f, blow.amount));
+            LastDamage = Mathf.Min(Current,Mathf.Max(0f,blow.amount));
+            Current -= LastDamage;
 
             if (debugDamage)
                 Debug.Log($"[Health] {name} took {blow.amount:0.#} {blow.type} damage " +
                           $"from {(blow.instigator != null ? blow.instigator.name : "the world")}" +
                           $"{(LastOutcome != DamageOutcome.None ? $" [{LastOutcome}, was {info.amount:0.#}]" : "")} — {Current:0.#}/{max:0.#} HP.", this);
 
-            SurfaceImpact.ReportDamage(this, blow);
-            OnDamaged?.Invoke(blow);
+            if (!periodic || Current<=0)
+            {
+                SurfaceImpact.ReportDamage(this, blow);
+                OnDamaged?.Invoke(blow);
+            }
 
             if (Current <= 0f)
             {

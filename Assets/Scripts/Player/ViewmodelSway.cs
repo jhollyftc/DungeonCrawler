@@ -55,6 +55,8 @@ namespace DungeonGen
 
         Vector3 restPos;
         Quaternion restRot;
+        internal Quaternion RestRotation => restRot;
+        internal Vector3 RestPosition => restPos;
         Vector3 posOffset, posVelocity;
         Vector3 rotOffset, rotVelocity;             // euler degrees
         float bobPhase;
@@ -117,6 +119,7 @@ namespace DungeonGen
 
         void LateUpdate()
         {
+            if (Hitstop.Paused) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 

@@ -196,7 +196,7 @@ namespace DungeonGen
                         actors.Add(new NpcVisuals { root = actor });
                     continue;
                 }
-                if (IsExcluded(child.name)) continue;
+                if (child.name=="DungeonGrotto" || IsExcluded(child.name)) continue;
 
                 buffer.Clear();
                 child.GetComponentsInChildren(true, buffer);

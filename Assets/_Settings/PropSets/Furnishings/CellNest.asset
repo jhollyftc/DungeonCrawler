@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CellNest
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
   entries:
-  - label: Rubble
+  - label: SpiderEgg
     prefabs:
     - {fileID: 919132149155446097, guid: 1297603cc58f97b4f9eaf3dd4b57a7ac, type: 3}
     - {fileID: 919132149155446097, guid: 2bba699ace2ac254fa82d837a32bfdd0, type: 3}

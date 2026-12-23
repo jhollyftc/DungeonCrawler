@@ -128,7 +128,7 @@ namespace DungeonGen
             if(!firstImpact && t>=.68f)
             {
                 firstImpact=true;
-                if(feedback)feedback.Land(transform.TransformPoint(Vector3.forward*(z*height-.12f)),basis,.84f,0,.21f);
+                if(feedback)feedback.Land(transform.TransformPoint(Vector3.forward*(z*height-.12f)),basis,.84f,0,.21f,debris:false);
             }
             if(!lastImpact && t>=1.48f)
             {
@@ -136,7 +136,7 @@ namespace DungeonGen
                 bool hasFall = TryGetComponent<CreatureAudio>(out var sound) && sound.isActiveAndEnabled
                     && sound.fall != null && sound.fall.Length > 0;
                 if (hasFall) sound.Fall();
-                if(feedback)feedback.Land(transform.TransformPoint(Vector3.forward*((z+sign*.25f)*height-.12f)),basis,1.18f,1,.4f,!hasFall);
+                if(feedback)feedback.Land(transform.TransformPoint(Vector3.forward*((z+sign*.25f)*height-.12f)),basis,1.18f,1,.4f,!hasFall,debris:false);
             }
             if(t>=FallDuration)
             {

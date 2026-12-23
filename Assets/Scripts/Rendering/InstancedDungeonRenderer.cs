@@ -55,6 +55,7 @@ namespace DungeonGen
         class Batch
         {
             public Mesh Mesh;
+            public HashSet<int> Animated;
             public Mesh Distant;
             public float SwitchSq;
             public Matrix4x4[] FarScratch;
@@ -80,6 +81,7 @@ namespace DungeonGen
 
         class Proto
         {
+            public bool Prisoner;
             public List<(Mesh mesh, int submesh, Material mat, Matrix4x4 local)> Parts
                 = new List<(Mesh, int, Material, Matrix4x4)>();
         }
@@ -283,6 +285,8 @@ namespace DungeonGen
 
                 Matrix4x4 m = placement * part.local;
                 Vector3 p = m.GetColumn(3);
+                if (proto.Prisoner && part.submesh == WindowPrisoner.Slot)
+                    RegisterPrisoner(b,m,mat);
                 b.All.Add(m);
                 b.Tiles?.Add(crawlway);
                 b.Positions.Add(p);
@@ -329,9 +333,20 @@ namespace DungeonGen
             }
         }
 
+        void RegisterPrisoner(Batch batch, Matrix4x4 placement, Material material)
+        {
+            int index = batch.All.Count;
+            WindowPrisoner.Register(transform,placement,material,active =>
+            {
+                if (active) (batch.Animated ??= new HashSet<int>()).Add(index);
+                else if (batch.Animated != null && batch.Animated.Remove(index) && batch.Animated.Count == 0)
+                    batch.Animated = null;
+            });
+        }
+
         Proto BuildProto(GameObject prefab)
         {
-            var proto = new Proto();
+            var proto = new Proto { Prisoner = Application.isPlaying && prefab.name == WindowPrisoner.WallName };
             Transform root = prefab.transform;
             Matrix4x4 rootCorrection =
                 Matrix4x4.TRS(Vector3.zero, root.rotation, root.lossyScale) * root.worldToLocalMatrix;
@@ -414,6 +429,7 @@ namespace DungeonGen
             if (frustum)
             {
                 GeometryUtility.CalculateFrustumPlanes(cam, frustumPlanes);
+                if (occlude && Application.isPlaying && visibility.CavernHidesKit(camPos, frustumPlanes)) return;
                 for (int p = 0; p < 6; p++)
                 {
                     Vector3 n = frustumPlanes[p].normal;
@@ -483,7 +499,7 @@ namespace DungeonGen
                 Vector3 sMin = Vector3.zero, sMax = Vector3.zero;
 
                 s_Cull.Begin();
-                if (!cull && !splitThis && !frustum && !occlude && !useDetail)
+                if (!cull && !splitThis && !frustum && !occlude && !useDetail && b.Animated == null)
                 {
                     visible = total;
                     b.All.CopyTo(b.Scratch);
@@ -495,6 +511,7 @@ namespace DungeonGen
                     var cells = b.Cells;
                     for (int k = 0; k < total; k++)
                     {
+                        if (b.Animated != null && b.Animated.Contains(k)) continue;
                         Vector3 p = positions[k];
                         Vector3 d = p - camPos;
                         float dsq = d.x * d.x + d.y * d.y + d.z * d.z;

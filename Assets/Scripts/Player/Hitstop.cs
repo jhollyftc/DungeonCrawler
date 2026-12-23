@@ -13,20 +13,26 @@ namespace DungeonGen
     /// prolong itself). Keep dips SHORT (≤0.1s) — timeScale also slows
     /// FixedUpdate, so a long dip visibly stalls doors and thrown props.
     ///
-    /// If a pause menu ever needs timeScale = 0, route it through here too —
-    /// two owners of Time.timeScale is the same oscillation bug as two writers
-    /// of a viewmodel pose.
+    /// The pause menu supersedes any transient combat dip.
     /// </summary>
     public static class Hitstop
     {
         static float restoreAtUnscaled;
         static bool active;
         static HitstopRunner runner;
+        public static bool Paused { get; private set; }
+        internal static void Pause(bool paused)
+        {
+            active = false;
+            restoreAtUnscaled = 0;
+            Paused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+        }
 
         /// <summary>Dip global time to `scale` for `duration` seconds (unscaled).</summary>
         public static void Request(float duration, float scale)
         {
-            if (duration <= 0f) return;
+            if (Paused || duration <= 0f) return;
             scale = Mathf.Clamp(scale, 0f, 1f);
 
             EnsureRunner();
@@ -60,6 +66,7 @@ namespace DungeonGen
             active = false;
             restoreAtUnscaled = 0f;
             runner = null;
+            Paused = false;
             Time.timeScale = 1f;
         }
     }

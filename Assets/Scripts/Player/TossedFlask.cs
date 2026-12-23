@@ -8,7 +8,9 @@ namespace DungeonGen
     public sealed class TossedFlask : MonoBehaviour
     {
         const float Radius = .055f;
-        static readonly int Solid = LayerMask.GetMask("Default","Doors","DoorJam","Props","Destructible","DoorBarred");
+        static int solid;
+        static int Solid => solid != 0 ? solid :
+            (solid=LayerMask.GetMask("Default","Doors","DoorJam","Props","Destructible","DoorBarred"));
         Vector3 velocity, spin;
         AudioClip impact, tap;
         AudioMixerGroup bus;
@@ -33,6 +35,7 @@ namespace DungeonGen
             go.name = "Empty flask";
             go.layer = 0;
             var empty = new MaterialPropertyBlock();
+            source.GetComponent<MeshRenderer>().GetPropertyBlock(empty);
             empty.SetFloat("_Drink",1);
             go.GetComponent<MeshRenderer>().SetPropertyBlock(empty);
             var bottle = go.AddComponent<TossedFlask>();

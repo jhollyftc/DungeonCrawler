@@ -1,0 +1,156 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+namespace DungeonGen
+{
+    // Hallway sightings and room rolls have independent budgets and random
+    // streams. Only one shade can be active anywhere on the floor.
+    internal sealed class ShadowAmbush : MonoBehaviour
+    {
+        DungeonVisualizer level;
+        DungeonGenerator gen;
+        DungeonHaunt haunting;
+        PlayerRoomTracker tracker;
+        System.Random rng, roomRandom;
+        readonly HashSet<Room> pending=new();
+        float hallwayAt;
+        bool waitingForClear;
+        int remaining, solid, occupied, voiceIndex;
+        float checkAt;
+        Vector3 last;
+        ShadowSpirit active;
+        readonly List<Vector3> spent=new();
+        readonly Collider[] contacts=new Collider[32];
+
+        internal void Build(DungeonVisualizer dungeon,PlayerRoomTracker player,int budget,float shrineChance)
+        {
+            level=dungeon;
+            gen=level.Generator;
+            tracker=player;
+            remaining=budget;
+            voiceIndex=(gen.DecorSalt(91344)&int.MaxValue)%3;
+            rng=new System.Random(gen.DecorSalt(91342));
+            solid=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
+            occupied=solid|LayerMask.GetMask("NPC");
+            roomRandom=new System.Random(gen.DecorSalt(91343));
+            foreach(var room in gen.Rooms)
+                if((room.Type is RoomType.Shrine or RoomType.Reliquary) && roomRandom.NextDouble()<shrineChance)
+                    pending.Add(room);
+            hallwayAt=Time.time+22;
+            checkAt=Time.time+2;
+            last=Vector3.positiveInfinity;
+        }
+
+        void OnDisable()=>ShadeLight.Clear(this);
+
+        void Update()
+        {
+            ShadeLight.Tick(this,active);
+            if(active || Time.time<checkAt || !tracker.player)return;
+            if(waitingForClear){
+                waitingForClear=false;
+                checkAt=Time.time+3;
+                return;
+            }
+            checkAt=Time.time+.42f;
+            var room=tracker.CurrentRoom;
+            bool shrine=room!=null;
+            if(shrine){
+                if(room.Type is not (RoomType.Shrine or RoomType.Reliquary) || pending.Count==0)return;
+            }else if(remaining<=0 || Time.time<hallwayAt || gen.IsCrawlwayCell(tracker.CurrentCell) ||
+                gen.IsChamberCell(tracker.CurrentCell))return;
+            if(!tracker.player.TryGetComponent<FirstPersonController>(out var motor) || !motor.cam ||
+                !tracker.player.TryGetComponent<Health>(out var target) || target.IsDead)return;
+            var cam=motor.cam;
+            var eye=cam.position;
+            if(!shrine){
+                if((eye-last).sqrMagnitude<1.44f)return;
+                last=eye;
+            }
+            if(!haunting)haunting=level.GetComponentInChildren<DungeonHaunt>();
+            if(haunting && haunting.Playing)return;
+            int n=Physics.OverlapSphereNonAlloc(eye,7,contacts,1<<LayerMask.NameToLayer("NPC"),QueryTriggerInteraction.Ignore);
+            for(int i=0;i<n;i++){
+                var brain=contacts[i].GetComponentInParent<NpcBrain>();
+                if(brain && brain.IsAlerted)return;
+                if(contacts[i].TryGetComponent<DungeonRat>(out var rat) && rat.Giant)return;
+            }
+            var forward=Vector3.ProjectOnPlane(cam.forward,Vector3.up).normalized;
+            if(shrine){
+                ProbeRoom(room,cam,target,forward);
+                return;
+            }
+            for(int i=0;i<4;i++){
+                var ahead=eye+forward*(3.2f+i*.9f);
+                var tile=Vector3Int.FloorToInt((ahead-level.transform.position)/level.cellSize);
+                if(!gen.Grid.InBounds(tile) || gen.Grid[tile]!=CellType.Hallway ||
+                    gen.IsChamberCell(tile) || gen.IsCrawlwayCell(tile) || gen.IsManholeOpening(tile) || gen.IsAlcoveCell(tile))continue;
+                var centre=level.transform.position+level.cellSize*(tile+new Vector3(.5f,0,.5f));
+                if(!TryRise(centre,cam,target,forward,rng,false))continue;
+                spent.Add(centre);
+                hallwayAt=Time.time+54+rng.Next(28);
+                remaining--;
+                break;
+            }
+        }
+
+        void ProbeRoom(Room here,Transform cam,Health target,Vector3 forward)
+        {
+            // Fan out around altars and furniture. A small reliquary can also
+            // be seen through its open door before the player steps inside.
+            bool own=pending.Contains(here);
+            if(!own && here.Type!=RoomType.Shrine)return;
+            var side=Vector3.Cross(Vector3.up,forward);
+            for(int i=0;i<12;i++){
+                float distance=(i/3) switch {0=>3.95f,1=>2.75f,2=>1.8f,_=>5.1f};
+                var point=cam.position+forward*distance+side*(i%3==0?0:i%3==1?.94f:-.94f);
+                var tile=Vector3Int.FloorToInt((point-level.transform.position)/level.cellSize);
+                tile.y=here.Bounds.yMin;
+                if(!gen.Grid.InBounds(tile) || gen.Grid[tile]!=CellType.Room)continue;
+                var site=own?here:gen.RoomAt(tile);
+                if(site==null || !site.Contains(tile) || site.Holes.Contains(tile) ||
+                    (!own && (site.Type!=RoomType.Reliquary || !pending.Contains(site))))continue;
+                point.y=level.transform.position.y+tile.y*level.cellSize;
+                if(!TryRise(point,cam,target,forward,roomRandom,true))continue;
+                pending.Remove(site);
+                return;
+            }
+        }
+
+        bool TryRise(Vector3 centre,Transform cam,Health target,Vector3 forward,System.Random random,bool room)
+        {
+            var eye=cam.position;
+            if(!Physics.Raycast(centre+Vector3.up*.55f,Vector3.down,out var ground,.72f,1,QueryTriggerInteraction.Ignore)
+                || ground.normal.y<.94f)return false;
+            var floor=ground.point;
+            var chest=floor+Vector3.up*1.07f;
+            var delta=chest-eye;
+            if((room ? delta.x*delta.x+delta.z*delta.z<2.25f : delta.sqrMagnitude<10) || delta.sqrMagnitude>38 || Mathf.Abs(delta.y)>1.25f ||
+                Vector3.Dot(delta.normalized,cam.forward)<(room?.66f:.78f))return false;
+            bool visited=false;
+            if(!room)foreach(var p in spent)if((floor-p).sqrMagnitude<100){visited=true;break;}
+            if(visited || Physics.CheckCapsule(floor+Vector3.up*.4f,floor+Vector3.up*1.48f,.36f,occupied,QueryTriggerInteraction.Ignore)
+                || Physics.Linecast(eye,chest,solid,QueryTriggerInteraction.Ignore)
+                || Physics.SphereCast(chest,.26f,-delta.normalized,out _,delta.magnitude,solid,QueryTriggerInteraction.Ignore))return false;
+            Vector3 wall=Vector3.zero;
+            if(random.Next(3)!=0){
+                var side=Vector3.Cross(Vector3.up,forward);
+                var d=Mathf.Abs(side.x)>Mathf.Abs(side.z)?Vector3.right:Vector3.forward;
+                if(random.Next(2)==0)d=-d;
+                for(int j=0;j<2;j++,d=-d){
+                    if(!Physics.Raycast(chest,d,out var hit,level.cellSize*.59f,occupied,QueryTriggerInteraction.Ignore)
+                        || hit.collider.gameObject.layer!=0 || hit.distance<.94f || Vector3.Dot(hit.normal,-d)<.93f)continue;
+                    var start=chest+d*(hit.distance-.39f);
+                    if(Physics.Linecast(eye,start,solid,QueryTriggerInteraction.Ignore) ||
+                        Physics.CheckSphere(start,.32f,occupied,QueryTriggerInteraction.Ignore))continue;
+                    if(room && (start-eye).sqrMagnitude<2.25f)continue;
+                    wall=d*(hit.distance-.39f);
+                    break;
+                }
+            }
+            active=ShadowSpirit.Rise(transform,target,cam,floor,wall,solid,random.Next(2)==0?-1:1,voiceIndex++%3);
+            waitingForClear=true;
+            return true;
+        }
+    }
+}

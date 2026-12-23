@@ -172,7 +172,7 @@ MonoBehaviour:
   - label: Barrel
     prefabs:
     - {fileID: 8418309518360107936, guid: 26210594d958cc14ebdec7eb22c3ae0f, type: 3}
-    - {fileID: 6154846084994668213, guid: f3a632176cfd83b44b667cbbb8936833, type: 3}
+    - {fileID: 6030789269779412111, guid: 82f79d5c05277a84fa11157c42ca45d7, type: 3}
     - {fileID: 3505821494461039929, guid: 051b9939b063eaf4aa08cd78886ea85f, type: 3}
     anchor: 0
     tier: 3

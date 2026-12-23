@@ -215,6 +215,7 @@ namespace DungeonGen
             body.enabled = false;
             if (body.Controller != null) body.Controller.enabled = false;
             DropEquipment(info);
+            if(TryGetComponent<SkeletonBreakup>(out var remains))remains.RememberDeath(info.instigator);
 
             // MUST disable before ragdoll.Die() takes the bones over: NpcFlinch's
             // LateUpdate keeps forcibly overwriting bone.localRotation on a timer
@@ -251,8 +252,11 @@ namespace DungeonGen
             StartCoroutine(animated ? Despawn() : ToppleAndDespawn(info));
         }
 
-        void DropEquipment(DamageInfo blow)
+        bool gearReleased;
+        internal void DropEquipment(DamageInfo blow)
         {
+            if (gearReleased) return;
+            gearReleased=true;
             // Goblin variants are nested inside the mace socket. Release only
             // the selected mesh, never the whole hierarchy of alternatives.
             if (goblin && TryGetComponent<RandomMeshSelector>(out var selector) && selector.meshObjects != null)

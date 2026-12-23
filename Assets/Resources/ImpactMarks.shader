@@ -64,6 +64,14 @@ Shader "Dungeon/Impact Marks"
                 float cracks=(1-smoothstep(.012,.065,side))*smoothstep(.32,.69,grain);
                 float mask=max(1-smoothstep(-.03,.05,d),cracks*.78);
                 float lip=smoothstep(-.14,-.02,d)*(ridge<0?.96:.46);
+                if(stone)
+                {
+                    // Let the lit masonry show through a broken mineral scuff.
+                    float flake=smoothstep(.28,.68,chip+.24*grain);
+                    float worn=mask*flake*smoothstep(.08,.36,strength)*(1-smoothstep(.56,.96,dz))*(1-smoothstep(.54,.97,abs(p.x)));
+                    float3 dust=lerp(float3(.077,.056,.038),float3(.26,.205,.143),grain);
+                    return half4(dust,worn*(.18+.31*lip));
+                }
                 float3 exposed=wood?float3(.44,.2,.065):stone?float3(.35,.32,.26):float3(.57,.51,.4);
                 float3 color=lerp(float3(.009,.005,.003),exposed*(.35+.65*grain),lip);
                 return half4(color,mask*smoothstep(0,.18,strength)*(1-smoothstep(.76,1,dz))*(1-smoothstep(.78,1,abs(p.x))));

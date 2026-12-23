@@ -160,7 +160,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.ChestHinge
   lid: {fileID: 3148799300349984119}
   rotationAxis: 1
-  openAngle: 60
+  treasure: 1
+  openAngle: 96
   rotationSpeed: 180
   startOpen: 0
   audioSource: {fileID: 0}

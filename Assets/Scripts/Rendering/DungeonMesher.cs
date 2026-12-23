@@ -96,6 +96,7 @@ namespace DungeonGen
                     // generator on a mouth prefab actually existing, so a half-authored kit
                     // leaves the wall solid rather than opening a 3m hole (§5).
                     if (gen.IsCrawlwayMouthFace(c, d)) continue;
+                    if (gen.Cavern?.Opens(c,d)==true) continue;
                     Vector3 fmin = FaceMin(c, d, c.y) - (Vector3)d * marginCells;
                     Vector3 span = new Vector3(Mathf.Abs(d.z), 0, Mathf.Abs(d.x)); // face runs perpendicular to d
                     AddQuad(sub,

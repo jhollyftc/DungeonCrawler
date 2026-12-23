@@ -41,6 +41,7 @@ namespace DungeonGen
 
         void OnDisable()
         {
+            DropBoulder();
             if(vitality)
             {
                 vitality.OnDamaged-=Flinch;

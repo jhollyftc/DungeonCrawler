@@ -29,7 +29,8 @@ namespace DungeonGen
             AudioSource sfxSource = null, bool playSfx = true, DamageOutcome outcome = DamageOutcome.None,
             Health victim = null, float damage = 0, bool projectile = false, RaycastHit strike = default)
         {
-            if (lib == null) return;
+            // The sac emits its own fluid, membrane and wet impact sound.
+            if (lib == null || (victim && (victim.TryGetComponent<SpiderEgg>(out _) || victim.TryGetComponent<ShadowSpirit>(out _)))) return;
             var e = lib.For(surface);
             if (e == null) return;
             bool scenery = Scenery != null && strike.collider && outcome == DamageOutcome.None &&

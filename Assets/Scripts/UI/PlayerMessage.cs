@@ -56,8 +56,14 @@ namespace DungeonGen
             instance = this;
         }
 
+        internal static void Clear()
+        {
+            if (instance) instance.text = null;
+        }
+
         void OnGUI()
         {
+            if (Hitstop.Paused) return;
             if (string.IsNullOrEmpty(text)) return;
 
             float age = Time.time - shownAt;

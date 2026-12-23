@@ -7,7 +7,7 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public sealed class MeleeStamina : MonoBehaviour
     {
-        public const float Light=18, Heavy=34, Bash=38;
+        public const float Light=18, Heavy=34, Bash=38, Shove=24;
         public float Current { get; private set; } = 100;
         public bool Exhausted { get; private set; }
         float resume, alpha, trail=100, lastSpend, warning;
@@ -54,9 +54,11 @@ namespace DungeonGen
             alpha=Mathf.MoveTowards(alpha,Current<100 ? 1 : 0,Time.deltaTime*(Current<100 ? 12 : 2));
         }
 
+        internal bool InVitals { get; set; }
         void OnGUI()
         {
-            if (Event.current.type!=EventType.Repaint || alpha<=0) return;
+            if (Hitstop.Paused) return;
+            if (InVitals || Event.current.type!=EventType.Repaint || alpha<=0) return;
             Color old=GUI.color;
             Draw(Screen.width,Screen.height,DrawRect);
             GUI.color=old;
@@ -70,13 +72,13 @@ namespace DungeonGen
 
         internal void Draw(int width,int height,System.Action<Rect,Color> rect)
         {
-            if (alpha<=0 || (hp && hp.IsDead)) return;
-            float scale=Mathf.Clamp(height/900f,.8f,2.4f);
+            if ((alpha<=0 && !InVitals) || (hp && hp.IsDead)) return;
+            float scale=Mathf.Min(Mathf.Clamp(height/900f,.8f,2.4f),width/355f);
             float w=Mathf.Round(218*scale), h=Mathf.Round(7*scale);
-            float x=Mathf.Round((width-w)*.5f), y=Mathf.Round(height*.896f);
+            float x=Mathf.Round(42*scale), y=Mathf.Round(49*scale);
             void Bar(float left,float top,float length,float thickness,Color c)
             {
-                c.a*=alpha;
+                c.a*=InVitals ? 1 : alpha;
                 rect(new Rect(left,top,length,thickness),c);
             }
             Bar(x-4,y-3,w+8,h+6,new Color(.045f,.027f,.015f,.88f));

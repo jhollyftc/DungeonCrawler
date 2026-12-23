@@ -22,7 +22,7 @@ namespace DungeonGen
             if(source)source.priority=AudioPriority.NpcFootstep;
         }
 
-        internal void Land(Vector3 point,Quaternion facing,float strength,int side,float spread=0,bool playStep=true)
+        internal void Land(Vector3 point,Quaternion facing,float strength,int side,float spread=0,bool playStep=true,bool debris=true)
         {
             if (!isActiveAndEnabled) return;
             point+=facing*Vector3.forward*(.13f*transform.lossyScale.y);
@@ -47,6 +47,7 @@ namespace DungeonGen
                     kick.Kick(new Vector3(amount,0,(side==0?-.26f:.26f)*amount),Vector3.down*(amount*.033f));
                 }
             }
+            if (!debris) return;
             if (GroundStrike!=null)
             {
                 GroundStrike(point,strength,spread);

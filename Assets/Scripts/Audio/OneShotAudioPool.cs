@@ -39,6 +39,12 @@ namespace DungeonGen
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => instance = null;
 
+        internal static void StopAll()
+        {
+            if (!instance) return;
+            foreach (var source in instance.sources) if (source) source.Stop();
+        }
+
         static OneShotAudioPool Instance
         {
             get

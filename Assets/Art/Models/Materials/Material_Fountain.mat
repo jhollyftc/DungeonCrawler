@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 203cef5400810ad4c9652acb62eda401, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _FOUNTAIN_STONE
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1

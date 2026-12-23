@@ -77,7 +77,19 @@ namespace DungeonGen
 
         void Interrupt(DamageInfo hit)
         {
+            if(rig.CurrentAttack==OgreBodyLanguage.Attack.Hurl)rig.CancelAttack();
             if(melee.PoseDriven) melee.CancelSwing();
+        }
+
+        float nextHurl;
+        internal bool TryHurl(Transform target,float distance)
+        {
+            if(!rig.cavernTroll || Busy || Time.time<nextHurl || distance<4.1f || distance>12 ||
+               !senses.SeesTarget || !melee.CanAttack || body.IsPlowed || !brain.cavern)return false;
+            var direction=Vector3.ProjectOnPlane(target.position-transform.position,Vector3.up).normalized;
+            if(Vector3.Dot(transform.forward,direction)<.96f || !rig.BeginHurl(target))return false;
+            nextHurl=Time.time+8.5f;
+            return true;
         }
 
         // The player origin is at capsule centre, the Ogre origin is at its feet.
@@ -102,11 +114,20 @@ namespace DungeonGen
                 opening ? OgreBodyLanguage.Attack.Hook :
                 distance<1.15f && previous!=OgreBodyLanguage.Attack.Stomp ? OgreBodyLanguage.Attack.Stomp :
                 previous==OgreBodyLanguage.Attack.Hook ? OgreBodyLanguage.Attack.Slam : OgreBodyLanguage.Attack.Hook;
+            if(rig.cavernTroll)
+            {
+                if(previous==OgreBodyLanguage.Attack.None || previous==OgreBodyLanguage.Attack.Stomp)
+                    move=OgreBodyLanguage.Attack.Slam;
+                else if(previous==OgreBodyLanguage.Attack.Hook && !guarded && distance<1.85f)
+                    move=OgreBodyLanguage.Attack.Stomp;
+            }
             if(!rig.TryAttack(move))return;
             bool slam=move==OgreBodyLanguage.Attack.Slam, stomp=move==OgreBodyLanguage.Attack.Stomp;
             melee.damage=slam ? slamDamage : stomp ? stompDamage : hookDamage;
             melee.windup=rig.ContactTime;
             melee.recovery=rig.AttackDuration-rig.ContactTime+.24f;
+            // Leave a counterattack window while the player regains footing.
+            if(brain.cavern)melee.recovery+=slam ? .62f : .32f;
             melee.poiseDamage=slam ? 45 : stomp ? 34 : 22;
             melee.knockback=slam ? 6 : stomp ? 4 : 3;
             melee.originHeight=slam ? .65f : stomp ? .48f : 1.14f;
@@ -131,6 +152,7 @@ namespace DungeonGen
                 _ => 0
             };
             if (victim.LastOutcome==DamageOutcome.Blocked) distance*=.2f;
+            else if(rig.cavernTroll)distance*=1.22f;
             player.AddImpulse(away.normalized * (distance * Mathf.Clamp(player.externalDamping,0,12)));
         }
 
@@ -139,6 +161,7 @@ namespace DungeonGen
             if(!health.IsDead && !rig.Staggered && !melee.Suppressed && melee.PoseDriven)
             {
                 melee.PoseImpact();
+                if(move==OgreBodyLanguage.Attack.Slam)LimestoneGrotto.Tremor(rig.GroundContact,8f);
                 if (move != OgreBodyLanguage.Attack.Hook)
                     melee.BreakNearbyCover(rig.GroundContact,move == OgreBodyLanguage.Attack.Slam);
             }

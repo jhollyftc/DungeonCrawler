@@ -49,13 +49,18 @@ namespace DungeonGen
         readonly List<Vector2> uv = new(8192);
         readonly List<Color> colors = new(8192);
         readonly List<int> indices = new(16384);
+        readonly List<int> insectIndices = new(4096);
+        Material insects;
+        bool drawingRoach;
         readonly Plane[] planes = new Plane[6];
         Vector3 eye, right, up;
+        ChestHinge[] chests;
         static readonly Vector3 Y = Vector3.up;
 
         internal void Initialize(RoomStyle style, int seed)
         {
             salt = seed;
+            chests = transform.parent.GetComponentsInChildren<ChestHinge>();
             ambience = GetComponentInParent<AmbientDirector>();
             if (!ambience) ambience = FindFirstObjectByType<AmbientDirector>();
             for(int i=0;i<drops.Length;i++) drops[i]=Resources.Load<AudioClip>("DungeonAtmosphere/Drop"+(i+1));
@@ -69,7 +74,9 @@ namespace DungeonGen
             child.transform.SetParent(transform, true);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             output = child.AddComponent<MeshRenderer>();
-            output.sharedMaterial = material;
+            // Keep airborne sparks above ground mist, floor insects beneath it.
+            insects=new Material(material){name="Under ground fog",renderQueue=2988};
+            output.sharedMaterials=new[]{material,insects};
             output.enabled = false;
             output.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             output.receiveShadows = false;
@@ -129,7 +136,12 @@ namespace DungeonGen
 
         void OnEnable()
         {
+            PlayerMelee.ArcaneBurst += RecordSpell;
+            SlimeCombat.ElementHit += RecordSpell;
+            PlayerMelee.StaffImpact += RefractSpell;
+            HazardFire.Detonated += RefractBlast;
             OgreFootfall.GroundStrike += OgreStrike;
+            SkeletonAmbush.Gathering += GatherBones;
             KoboldBodyLanguage.ClawSweep += SweepClaws;
             KoboldBodyLanguage.JawSnap += SnapDroplets;
             SurfaceImpact.Contact += Impact;
@@ -138,7 +150,16 @@ namespace DungeonGen
         }
         void OnDisable()
         {
+            PlayerMelee.ArcaneBurst -= RecordSpell;
+            SlimeCombat.ElementHit -= RecordSpell;
+            PlayerMelee.StaffImpact -= RefractSpell;
+            HazardFire.Detonated -= RefractBlast;
+            waveCount=0;
+            puddleCount=0;
+            if (spellLight) spellLight.enabled=false;
+            if (sourceLight) sourceLight.enabled=false;
             OgreFootfall.GroundStrike -= OgreStrike;
+            SkeletonAmbush.Gathering -= GatherBones;
             KoboldBodyLanguage.ClawSweep -= SweepClaws;
             KoboldBodyLanguage.JawSnap -= SnapDroplets;
             SurfaceImpact.Contact -= Impact;
@@ -150,6 +171,9 @@ namespace DungeonGen
         }
         void OnDestroy()
         {
+            if(insects)Destroy(insects);
+            if(waveMaterial)Destroy(waveMaterial);
+            if(puddleMaterial)Destroy(puddleMaterial);
             if (mesh) Destroy(mesh);
             if (trailMesh) Destroy(trailMesh);
             if (gelPose) Destroy(gelPose);
@@ -159,9 +183,12 @@ namespace DungeonGen
 
         void LateUpdate()
         {
+            charge=0;
             var cam = Camera.main;
             if (!mesh || !cam || !material)
             {
+                if (spellLight) spellLight.enabled=false;
+                if (sourceLight) sourceLight.enabled=false;
                 if (output) output.enabled = false;
                 if (ribbon) ribbon.enabled = false;
                 return;
@@ -170,11 +197,20 @@ namespace DungeonGen
             right = cam.transform.right;
             up = cam.transform.up;
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
-            vertices.Clear(); indices.Clear(); colors.Clear(); uv.Clear();
+            insectIndices.Clear(); vertices.Clear(); indices.Clear(); colors.Clear(); uv.Clear();
             float now = Time.time;
+            DrawWaves(cam,now);
+            DrawPuddles(cam,now);
+            DrawChestGlints(now);
             Viewmodel(cam, now);
+            DrawSpells(now);
+            DrawAfflictions(now);
             DrawHits(now);
+            DrawSpiderEffects(now);
+            LimestoneGrotto.HazardVisuals(this,now);
+            Crumbling(cam,now);
             DrawBursts(now);
+            DrawBoneLight();
             DrawKoboldStrikes(now);
             DrawScars(now);
             foreach (var s in sites)
@@ -194,10 +230,10 @@ namespace DungeonGen
                     case Kind.Roach:
                         var w = s.insect;
                         bool spider = s.kind == Kind.Web;
-                        groundLit=!spider;
+                        drawingRoach=groundLit=!spider;
                         Bug(s.p, spider ? s.normal : Y, w.forward, spider ? .043f : w.size,
                             w.stride, spider, Clamp01(w.speed * 12));
-                        groundLit=false;
+                        drawingRoach=groundLit=false;
                         break;
                     case Kind.Drip: Drip(s.p,t,s.phase); break;
                     case Kind.Spores: Spores(s.p,t); break;
@@ -207,21 +243,64 @@ namespace DungeonGen
             if (!output.enabled) return;
             mesh.Clear();
             mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetUVs(0,uv);
-            mesh.SetTriangles(indices,0);
+            mesh.subMeshCount=2;
+            mesh.SetTriangles(indices,0,false);
+            mesh.SetTriangles(insectIndices,1,false);
+            mesh.RecalculateBounds();
 
         }
 
-        bool groundLit;
-        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color tint, float soft = 0)
+        readonly List<Vector4> boneLight = new(36);
+        void GatherBones(Vector3 p,float age)
+        {
+            if (boneLight.Count<72 && (eye-p).sqrMagnitude<100)
+                boneLight.Add(new Vector4(p.x,p.y,p.z,age));
+        }
+        void DrawBoneLight()
+        {
+            for(int i=0;i<boneLight.Count;i++)
+            {
+                var light=boneLight[i];
+                float a=Sin(PI*light.w);
+                Vector3 p=light;
+                Glow(p,.19f,new Color(.04f,.54f,.61f,.48f*a));
+                for(int j=0;j<4;j++)
+                {
+                    float t=light.w*8+i+j*1.57f;
+                    var q=p+Radial(t)*(.12f*a)+Y*(.1f*Sin(t*2));
+                    Glow(q,.015f,new Color(.37f,1.56f,1.78f,.93f*a));
+                }
+            }
+            boneLight.Clear();
+        }
+        bool groundLit, arcane;
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color tint, float soft = 0, float uvBand = 0)
         {
             int i = vertices.Count;
             vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
-            float x=groundLit ? 4 : 0;
+            float x=groundLit ? 4 : arcane && uvBand==0 ? 8 : uvBand;
             uv.Add(new(x-soft,-soft)); uv.Add(new(x-soft,soft)); uv.Add(new(x+soft,soft)); uv.Add(new(x+soft,-soft));
             for (int j=0;j<4;j++) colors.Add(tint);
-            indices.Add(i); indices.Add(i+1); indices.Add(i+2);
-            indices.Add(i); indices.Add(i+2); indices.Add(i+3);
+            var list=drawingRoach?insectIndices:indices;
+            list.Add(i); list.Add(i+1); list.Add(i+2);
+            list.Add(i); list.Add(i+2); list.Add(i+3);
         }
+        void DrawChestGlints(float now)
+        {
+            foreach (var chest in chests)
+            {
+                if (!chest || !chest.isActiveAndEnabled || !chest.HasTreasureGlint) continue;
+                var t = chest.transform;
+                Vector3 p = t.position - t.right*.343f + Vector3.up*.36f;
+                Vector3 delta = eye - p;
+                if (delta.sqrMagnitude > 144 || Vector3.Dot(delta,t.right) >= 0) continue;
+                float pulse = Pow(Max(0, Cos(now*1.9f + p.x + p.z)), 12);
+                float alpha = (1 - SmoothStep(0,1,InverseLerp(7,12,delta.magnitude)));
+                Glow(p,.115f,new Color(1,.46f,.09f,alpha*(.16f+.32f*pulse)));
+                Glow(p,.027f+.019f*pulse,new Color(2.6f,1.45f,.42f,alpha*(.46f+.54f*pulse)));
+            }
+        }
+
         void Glow(Vector3 p, float r, Color c) =>
             Quad(p-right*r-up*r,p-right*r+up*r,p+right*r+up*r,p+right*r-up*r,c,1);
         void Line(Vector3 a, Vector3 b, float w, Color c, float taper=1)

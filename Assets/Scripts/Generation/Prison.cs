@@ -53,6 +53,18 @@ namespace DungeonGen
         /// the reasoning and the bug that came from enforcing it).</summary>
         public bool IsEnterable => Depth + (Width > 1 ? 1 : 0) >= 2;
 
+        // Stable order, including the offset row of a wide prison.
+        internal IEnumerable<Vector3Int> Interior(DungeonGenerator gen)
+        {
+            for(int x=Bounds.xMin;x<Bounds.xMax;x++)
+            for(int z=Bounds.zMin;z<Bounds.zMax;z++)
+            {
+                var cell=new Vector3Int(x,MouthCell.y,z);
+                if(cell!=MouthCell && Cells.Contains(cell) && !gen.IsManholeOpening(cell))
+                    yield return cell;
+            }
+        }
+
         public bool Contains(Vector3Int c) => Cells.Contains(c);
     }
 }

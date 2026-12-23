@@ -6,8 +6,8 @@ namespace DungeonGen
 {
     /// <summary>
     /// Minimal first-person controller. WASD to move, mouse to look,
-    /// Space to jump, Left Shift to sprint. Escape releases the cursor,
-    /// left-click recaptures it. Legacy Input Manager (same note as FlyCamera:
+    /// Space to jump, Left Shift to sprint. Escape pauses gameplay.
+    /// Legacy Input Manager (same note as FlyCamera:
     /// set Active Input Handling to "Both" if you're on the new Input System).
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -242,8 +242,20 @@ namespace DungeonGen
             ? warpRoomTypes[warpTypeIndex].ToString()
             : warpSpaces[warpTypeIndex - warpRoomTypes.Length];
 
+        [Min(0)] public float sprintCostPerSecond=16;
+        MeleeStamina stamina;
+        bool sprintSpent;
+
+        bool WantsSprint(bool held,Vector3 input)
+        {
+            if (!held || input.sqrMagnitude<.01f) { sprintSpent=false; return false; }
+            if (stamina.Exhausted) sprintSpent=true;
+            return !sprintSpent && !IsCrouching;
+        }
+
         void Awake()
         {
+            if (!TryGetComponent(out stamina)) stamina=gameObject.AddComponent<MeleeStamina>();
             cc = GetComponent<CharacterController>();
             cc.slopeLimit = maxSlopeAngle;
             cc.stepOffset = maxStepHeight;
@@ -262,6 +274,7 @@ namespace DungeonGen
                 if (!TryGetComponent<PotionBelt>(out _)) gameObject.AddComponent<PotionBelt>();
                 PlayerVitals.Attach(health, cam);
             }
+            if (!TryGetComponent<PauseMenu>(out _)) gameObject.AddComponent<PauseMenu>();
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
 
@@ -280,7 +293,16 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (FloorTransition.Active) return;
+            if (Input.GetKeyDown(KeyCode.F10) && dungeon)
+            {
+                ToggleGrotto();
+                return;
+            }
+            if (grotto && grotto.activeSelf && (Input.GetKeyDown(KeyCode.F1) ||
+                Input.GetKeyDown(KeyCode.F2) || Input.GetKeyDown(KeyCode.PageUp) ||
+                Input.GetKeyDown(KeyCode.PageDown))) ToggleGrotto();
             if (Input.GetKeyDown(KeyCode.F1) && dungeon)
             {
                 FloorTransition.Begin(dungeon.config.depth, dungeon.config.depth, null);
@@ -305,11 +327,6 @@ namespace DungeonGen
             }
 
             // Cursor capture.
-            if (Input.GetKeyDown(KeyCode.Escape))
-            {
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
-            }
             if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
             {
                 Cursor.lockState = CursorLockMode.Locked;
@@ -320,7 +337,7 @@ namespace DungeonGen
             // reads as loaded — same mass signal as the move-speed penalty.
             if (Cursor.lockState == CursorLockMode.Locked)
             {
-                float look = lookSensitivity;
+                float look = lookSensitivity * GameOptions.Sensitivity;
                 if (carry != null) look *= carry.CarryTurnMultiplier;
                 transform.Rotate(0f, Input.GetAxis("Mouse X") * look, 0f);
                 float pitchBefore = pitch;
@@ -346,9 +363,16 @@ namespace DungeonGen
 
             // Move.
             Vector3 input = new Vector3(Input.GetAxis("Horizontal"), 0f, Input.GetAxis("Vertical"));
+            MovePlayer(input,Input.GetKey(KeyCode.LeftShift));
+        }
+
+        void MovePlayer(Vector3 input,bool shift)
+        {
             input = Vector3.ClampMagnitude(input, 1f);
+            bool climbing=OnLadder();
+            bool sprint=!climbing && WantsSprint(shift,input);
             float speed = IsCrouching ? crouchSpeed
-                        : Input.GetKey(KeyCode.LeftShift) ? sprintSpeed
+                        : sprint ? sprintSpeed
                         : walkSpeed;
             // Carrying something heavy drags you down — mass is the one dial for
             // weight across carry lag, throw force, and now movement.
@@ -378,7 +402,7 @@ namespace DungeonGen
             IntendedVelocity = new Vector3(horizontal.x, 0f, horizontal.z);
             IntendedSpeed = IntendedVelocity.magnitude;
 
-            if (OnLadder())
+            if (climbing)
             {
                 // Climb: gravity off, W/S map to up/down, horizontal damped
                 // (enough to adjust or step off at the top). Exiting the zone
@@ -400,6 +424,8 @@ namespace DungeonGen
             }
 
             Vector3 horizontalIntent = (horizontal + externalVelocity + ActiveSustained) * Time.deltaTime;
+            if (!climbing && cc.isGrounded)
+                horizontalIntent += LimestoneGrotto.CurrentAt(transform.TransformPoint(cc.center)-Vector3.up*(cc.height*.5f))*Time.deltaTime;
             Vector3 beforePos = transform.position;
             cc.Move(horizontalIntent + Vector3.up * verticalVelocity * Time.deltaTime);
 
@@ -408,6 +434,8 @@ namespace DungeonGen
             // is left alone (gravity/jump/ladder resolution is legitimate).
             Vector3 afterPos = transform.position;
             Vector3 rawHorizontal = new Vector3(afterPos.x - beforePos.x, 0f, afterPos.z - beforePos.z);
+            if (sprint && sprintCostPerSecond>0 && Vector3.Dot(rawHorizontal, horizontal.normalized)>.1f*Time.deltaTime)
+                stamina.Drain(sprintCostPerSecond*Time.deltaTime);
             float intendedMag = horizontalIntent.magnitude;
             float overshoot = rawHorizontal.magnitude - intendedMag;
             if (overshoot > pushTolerance)
@@ -421,8 +449,6 @@ namespace DungeonGen
             // The dash/knockback burst bleeds off exponentially (frame-rate independent).
             externalVelocity *= Mathf.Exp(-externalDamping * Time.deltaTime);
 
-            if (Input.GetKeyDown(KeyCode.Escape))
-                Quit();
         }
 
         /// <summary>Bump run depth by delta, pin the current seed, and rebuild.</summary>
@@ -622,6 +648,54 @@ namespace DungeonGen
             }
         }
 
+        GameObject grotto;
+        CavernBranch visiting;
+        Vector3 returnPoint;
+        Quaternion returnFacing;
+        float returnPitch;
+
+        internal void ToggleGrotto()
+        {
+            var branch=dungeon.Generator?.Cavern;
+            if(branch!=null)
+            {
+                bool arriving=visiting!=branch;
+                if(arriving)
+                {
+                    returnPoint=transform.position;
+                    returnFacing=transform.rotation;
+                    returnPitch=pitch;
+                }
+                visiting=arriving?branch:null;
+                cc.enabled=false;
+                var approach=dungeon.transform.position+branch.Entrance-(Vector3)branch.Direction*1.5f;
+                transform.SetPositionAndRotation(arriving ? approach+Vector3.up*(cc.height*.5f+.13f)-cc.center : returnPoint,
+                    arriving?Quaternion.LookRotation(branch.Direction):returnFacing);
+                pitch=arriving?0:returnPitch;
+                cc.enabled=true;
+                externalVelocity=Vector3.zero;
+                verticalVelocity=0;
+                return;
+            }
+            if (!grotto) grotto = LimestoneGrotto.Create(dungeon);
+            bool entering = !grotto.activeSelf;
+            if (entering)
+            {
+                returnPoint = transform.position;
+                returnFacing = transform.rotation;
+                returnPitch = pitch;
+            }
+            grotto.SetActive(entering);
+            cc.enabled = false;
+            transform.SetPositionAndRotation(entering ? grotto.transform.position +
+                Vector3.up * (3.25f + cc.height * .5f) : returnPoint,
+                entering ? Quaternion.identity : returnFacing);
+            pitch = entering ? 0 : returnPitch;
+            cc.enabled = true;
+            externalVelocity = Vector3.zero;
+            verticalVelocity = 0;
+        }
+
         /// <summary>Shared teleport, so every warp target snaps to the floor the same way.</summary>
         void WarpToCell(Vector3Int fc, string what)
         {
@@ -688,6 +762,7 @@ namespace DungeonGen
         /// </summary>
         void OnGUI()
         {
+            if (Hitstop.Paused) return;
             if (!showControls || style == null) return;
 
             // Seed + depth first, so a tester who hits an edge case can read the
@@ -723,7 +798,8 @@ namespace DungeonGen
                 "LMB (carrying) - Throw (winds up)\n" +
                 "RMB (hold) - Shield Block / tap to Parry\n" +
                 "MMB (hold, release) - Heavy Attack\n" +
-                "Q (hold, release) - Shield Bash\n" +
+                "Q - Push / hold and release to charge Bash\n" +
+                "3 then LMB - Swing torch / sword cuts vines\n" +
                 "H - Drink health potion\n" +
                 "\n" +
                 "Debug\n" +
@@ -733,6 +809,7 @@ namespace DungeonGen
                 "PgUp/PgDn - Depth +/- (same seed)\n" +
                 "Home/End - Warp Target Room +/-\n" +
                 "F2 - Warp to Target Room\n" +
+                "F10 - Limestone cavern / return\n" +
                 "M - Map\n" +
                 "P - Path to Exit\n" +
                 "F3 - NPC Awareness  F4/F5 - Sight/Hearing off\n" +
@@ -740,7 +817,7 @@ namespace DungeonGen
                 "F8 - Torch Shadows on/off\n" +
                 "F9 - Frame time / FPS\n" +
                 "K / L - Damage Nearest NPC / Self\n" +
-                "Esc - Quit";
+                "Esc - Pause";
 
             // SIZED FROM THE TEXT, not from authored numbers. A hardcoded Rect is a second
             // thing to keep in sync with the list, and it fails in the same silent way: add
@@ -858,14 +935,6 @@ namespace DungeonGen
         }
 
         bool climbing;
-        void Quit()
-            {
-        #if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-        #else
-                Application.Quit();
-        #endif
-            }
         
     }
 }

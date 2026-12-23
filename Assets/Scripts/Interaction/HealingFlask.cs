@@ -5,22 +5,29 @@ namespace DungeonGen
     public sealed class HealingFlask : MonoBehaviour, IInteractable
     {
         public const int Healing = 30;
+        public bool isMana;
         public AudioClip pickup;
         public AudioClip[] drinks;
-        public string Prompt => "Take health potion";
+        public string Prompt => isMana ? "Take mana potion" : "Take health potion";
         bool used;
 
-        internal static void Drop(GameObject container)
+        internal static void Drop(GameObject container, bool mana = false)
         {
+            var flask = Resources.Load<GameObject>(mana ? "CombatProps/ManaFlask" : "CombatProps/HealingFlask");
+            if (flask && TryDropPoint(container,out var point))
+                Instantiate(flask,point,Quaternion.identity,container.transform.parent);
+        }
+
+        internal static bool TryDropPoint(GameObject container,out Vector3 position)
+        {
+            position=default;
             var collider = container.GetComponentInChildren<Collider>();
-            if (!collider) return;
+            if (!collider) return false;
             var start = collider.bounds.center;
             // Keep the reward out of the fragment simulation. A thrown
             // container over a pit should not leave a pickup in midair.
             if (!Physics.Raycast(start, Vector3.down,out var ground,4,1,QueryTriggerInteraction.Ignore)
-                || ground.normal.y < .65f) return;
-            var flask = Resources.Load<GameObject>("CombatProps/HealingFlask");
-            if (!flask) return;
+                || ground.normal.y < .65f) return false;
             // A lower crate in a stack can still be intact. Search around
             // the base rather than burying a reward inside it.
             for (int i=0;i<=8;i++)
@@ -39,18 +46,19 @@ namespace DungeonGen
                     Physics.DefaultRaycastLayers,QueryTriggerInteraction.Collide))
                 {
                     if (c.transform.IsChildOf(container.transform) || c.GetComponentInParent<DebrisCleanup>()) continue;
-                    if (c.TryGetComponent<HealingFlask>(out _) || (!c.isTrigger && !c.GetComponentInParent<Health>()) ||
+                    if (c.TryGetComponent<HealingFlask>(out _) || c.TryGetComponent<LockpickPickup>(out _) || (!c.isTrigger && !c.GetComponentInParent<Health>()) ||
                         c.GetComponentInParent<DestructibleProp>()) { blocked=true; break; }
                 }
                 if (blocked) continue;
-                Instantiate(flask,point+Vector3.up*.012f,Quaternion.identity,container.transform.parent);
-                return;
+                position=point+Vector3.up*.012f;
+                return true;
             }
+            return false;
         }
 
         public void Interact(Transform interactor)
         {
-            if (!interactor || used) return;
+            if (!interactor || used || !isActiveAndEnabled) return;
             var belt = interactor.GetComponentInParent<PotionBelt>();
             if (!belt || !belt.Take(this)) return;
             used = true;

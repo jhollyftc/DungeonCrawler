@@ -21,6 +21,9 @@ namespace DungeonGen
         [Header("═══ SEED & LAYOUT ═══")]
         [Tooltip("Same seed + same depth = the same dungeon (golden rule 4). The live value is shown in the in-game overlay, and F1 re-randomizes it when the toggle below is on.")]
         public int seed = 12345;
+        [Tooltip("Playtest supply boost. Adds room chests and extra lockpicks, and rolls mimics per eligible chest.")]
+        public bool testTreasure = true;
+        [Range(0,1)] public float testMimicChance = .35f;
         public bool randomizeSeedOnGenerate = false;
         [Tooltip("Room counts, grid size, corridor and prison/alcove/pit budgets. A DepthProfile, when assigned, DERIVES several of these from depth and wins outright — the mirrored fields here go dead (§9).")]
         public DungeonConfig config = new DungeonConfig();
@@ -171,7 +174,7 @@ namespace DungeonGen
             "DungeonMesh", "DungeonKit", "DungeonInstanced", "DungeonTorches",
             "DungeonDoors", "DungeonArchways", "DungeonColumns", "DungeonLadders",
             "DungeonKitColliders", "DungeonProps", "DungeonHallwayProps", "DungeonFog",
-            "DungeonNpcs", "DungeonPotions", "DungeonWeathering",
+            "DungeonNpcs", "DungeonPotions", "DungeonWeathering", "DungeonArmory","DungeonGrotto",
             // EVERY placer's root must be listed here or its output accumulates on each
             // regenerate — F1 would stack a second dungeon's worth of props on the first.
             // "DungeonAlcoveProps" was missed when alcoves landed (already shipped);
@@ -417,6 +420,7 @@ namespace DungeonGen
                 ((kit.crawlwayMouthPrefabs != null && kit.crawlwayMouthPrefabs.Length > 0) ||
                  (kit.crawlwayMouthVariants != null && kit.crawlwayMouthVariants.Length > 0));
 
+            gen.Cavern=null;
             InstancedDungeonRenderer sharedInstancer = null;
             RoomStories stories = roomStyle && roomStyle.stories is { Length: > 0 } && cellSize >= 2.9f
                 ? new RoomStories() : null;
@@ -431,6 +435,8 @@ namespace DungeonGen
             {
                 maxSteps = Mathf.CeilToInt(instanced.renderDistance / Mathf.Max(0.01f, cellSize)) + 2
             };
+            if(Application.isPlaying && geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
+                RunPass("LimestoneGrotto",()=>LimestoneGrotto.Attach(this,visibility));
 
             // Per-face restrictions from RoomStyle.WallAsset flags. Filled by
             // the kit placer as walls emit, queried by the torch and prop
@@ -600,6 +606,7 @@ namespace DungeonGen
             // starts empty; the packing ORDER is simply the pass order, and reordering these
             // passes for any other reason will shuffle packed décor.
             var packing = new DecorPacking();
+            GameObject prisonProps = null;
 
             // RECESSES next, before torches. §8's most-constrained-first rule taken to its
             // conclusion: an alcove or prison cell has about three wall faces and one authored
@@ -609,7 +616,7 @@ namespace DungeonGen
             if (roomStyle != null)
             {
                 RunPass("AlcoveProps", () => RecessPropPlacer.BuildAlcoves(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
-                RunPass("PrisonProps", () => RecessPropPlacer.BuildPrisons(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
+                RunPass("PrisonProps", () => prisonProps = RecessPropPlacer.BuildPrisons(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
                 RunPass("ChamberProps", () => RecessPropPlacer.BuildChambers(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
             }
 
@@ -634,7 +641,11 @@ namespace DungeonGen
             {
                 RunPass("RoomProps", () => RoomPropPlacer.Build(gen, kit, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing, stories));
                 RunPass("HallwayProps", () => HallwayPropPlacer.Build(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
-                if (Application.isPlaying) RunPass("CombatProps", () => CombatPropPlacer.Build(transform));
+                if (Application.isPlaying)
+                {
+                    RunPass("CombatProps", () => CombatPropPlacer.Build(transform));
+                    RunPass("PrisonCaches", () => CombatPropPlacer.PrisonCaches(this,gen,packing));
+                }
                 if (sharedInstancer && sharedInstancer.wallStories != null)
                 {
                     var scenes = sharedInstancer.wallStories;
@@ -681,6 +692,10 @@ namespace DungeonGen
                 RunPass("RoomStories", () => stories.Place(this, gen));
             if (Application.isPlaying)
                 RunPass("HealthPotions", () => PotionPlacer.Build(gen, transform, cellSize, packing));
+            if (Application.isPlaying && prisonProps)
+                RunPass("PrisonScratches", () => PrisonScratches.Build(gen,prisonProps.transform,cellSize,wallFaces));
+            if (Application.isPlaying)
+                RunPass("Armory", () => ArmoryPlacer.Build(gen, transform, cellSize, packing));
 
             // AFTER every placer, because it collects what they produced. Rebuilt per generate
             // rather than kept across one: ClearGenerated destroys the old roots, so a list held

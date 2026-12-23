@@ -224,16 +224,26 @@ namespace DungeonGen
             GameObject Pick(PropSet.PropEntry e, HashStream s) =>
                 (e.prefabs == null || e.prefabs.Length == 0) ? null : e.prefabs[s.Next() % e.prefabs.Length];
 
+            // Defer only prison eggs until the whole clutch has been placed.
+            var eggs = new List<(PropSet.PropEntry entry, GameObject prefab, Vector3 pos, Quaternion rot)>();
+            var responsive = new List<Vector3>();
+            void Place(PropSet.PropEntry e, GameObject prefab, Vector3 pos, Quaternion rot)
+            {
+                if (Application.isPlaying && saltBase == PrisonSaltBase && e.label == "SpiderEgg")
+                    eggs.Add((e,prefab,pos,rot));
+                else Spawn(e,prefab,pos,rot);
+            }
+
             // Takes the ENTRY, not just a tier, so the per-room emissive tint resolves here
             // rather than at each call site. A recess belongs to no room — an alcove is typed
             // Hallway, a prison is its own CellType — so it passes a null Room and PropTint
             // resolves the style's DEFAULT torch colour, matching the walls around it (§7).
-            void Place(PropSet.PropEntry e, GameObject prefab, Vector3 pos, Quaternion rot)
+            void Spawn(PropSet.PropEntry e, GameObject prefab, Vector3 pos, Quaternion rot, bool animate=false, Vector3Int? nest=null)
             {
-                PropTier t = instancer != null ? e.tier : PropTier.FullGameObject;
+                PropTier t = instancer != null && !nest.HasValue ? e.tier : PropTier.FullGameObject;
                 PropTint.Resolve(e, style, null, out var tintFrom, out var tintTo);
                 PropInstancer.PlaceProps(instancer, prefab,
-                    new[] { new PropPlacement { position = pos, rotation = rot } },
+                    new[] { new PropPlacement { position = pos, rotation = rot, configure = nest.HasValue ? go => SpiderEgg.Attach(go,nest.Value,animate) : null } },
                     t, cellSize, root.transform,
                     replaceMat: tintFrom, withMat: tintTo);
             }
@@ -364,6 +374,18 @@ namespace DungeonGen
                             break;
                     }
                 }
+
+                if (eggs.Count == 0) continue;
+                var roll = new HashStream(recess.MouthCell,gen.DecorSalt(33115));
+                int live = roll.Next01() < eggs.Count * .25f ? roll.Next() % eggs.Count : -1;
+                for (int i=0;i<eggs.Count;i++)
+                {
+                    var egg=eggs[i];
+                    bool move = i==live && !responsive.Exists(p => (p-egg.pos).sqrMagnitude < 36f);
+                    if (move) responsive.Add(egg.pos);
+                    Spawn(egg.entry,egg.prefab,egg.pos,egg.rot,move,recess.MouthCell);
+                }
+                eggs.Clear();
             }
 
             if (total > 0)

@@ -31,6 +31,11 @@ namespace DungeonGen
     [RequireComponent(typeof(DungeonVisualizer))]
     public partial class AmbientDirector : MonoBehaviour
     {
+        [Header("Buried Kingdom score")]
+        [Range(0,1)] public float musicVolume=.18f;
+        readonly DungeonScore score=new();
+        void OnDisable()=>score.Stop();
+
         [Header("Routing")]
         [Tooltip("Mixer group for the always-on drone. Route to Ambient/Base.")]
         public AudioMixerGroup baseGroup;
@@ -158,6 +163,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (vis == null || vis.roomStyle == null) return;
             // ONE retry, then stop. `if (x == null) x = GetComponent()` caches only SUCCESS — a
             // failure repeats every frame forever, and in a development build each failed
@@ -191,6 +197,9 @@ namespace DungeonGen
 
             float dt = Time.deltaTime;
             TickAtmosphere(space,dt);
+            if(tracker && tracker.HasPlayer && level!=null)
+                score.Tick(level,tracker.player,space,musicVolume * GameOptions.Music,Time.time<quietUntil && Time.time>=combatUntil);
+            else score.Stop();
             baseLayer.Tick(dt, crossfadeSeconds, volume * airGain);
             roomLayer.Tick(dt, crossfadeSeconds, volume * airGain * roomGain);
             if (Time.time >= quietUntil && space.Kind != SpaceKind.Crawlway) TickOneShots(dt);
@@ -432,6 +441,7 @@ namespace DungeonGen
             if (baseLayer != null) return;
             var root = new GameObject("DungeonAmbient");
             root.transform.SetParent(transform, false);
+            score.Bind(root.transform,baseGroup ? baseGroup : roomGroup);
             baseLayer = new Layer(root.transform, "Base", baseGroup);
             roomLayer = new Layer(root.transform, "Room", roomGroup);
         }

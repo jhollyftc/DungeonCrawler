@@ -32,6 +32,8 @@ namespace DungeonGen
 
         [Header("Fallback clips (used when the surface has none authored)")]
         public AudioClip[] clips;
+        public AudioClip[] stoneSteps;
+        int stoneIndex=-1;
         public AudioClip landClip;
         [Tooltip("Meters of ground travel per step at WALK speed. Crouch and sprint scale off this via the strides below.")]
         public float stepDistance = 2.4f;
@@ -216,6 +218,11 @@ namespace DungeonGen
             // boot on stone are neither the same loudness nor the same tone.
             if (surface.TryPick(transform, out AudioClip surfaceClip, out float surfaceVol, out float surfacePitch))
             {
+                if (surface.LastSurface==SurfaceType.Stone && stoneSteps!=null && stoneSteps.Length>0)
+                {
+                    stoneIndex=(stoneIndex+1)%stoneSteps.Length;
+                    if (stoneSteps[stoneIndex]) surfaceClip=stoneSteps[stoneIndex];
+                }
                 src.pitch = surfacePitch;
                 src.PlayOneShot(surfaceClip, surfaceVol * stepVolume);
                 return;

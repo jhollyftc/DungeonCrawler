@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: Stormcall
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 7
+  power: 3
+  heavyDamage: 14
+  bonus: 4
+  tempo: 1.07
+  technique: Staff blows / chain lightning
+  displayName: Stormcall
+  viewmodelPrefab: {fileID: 2110455607915303629, guid: 2d05a95eef06bfe47b179267d5d7b0ed, type: 3}
+  worldPrefab: {fileID: 6670233280129391135, guid: 632b13ed02ec67e4bbfdd4d7968e0bed, type: 3}
+  damage: 5
+  range: 2.02
+  sweepRadius: 0.06
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 6
+  poiseDamage: 22
+  moveSpeedMultiplier: 1
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

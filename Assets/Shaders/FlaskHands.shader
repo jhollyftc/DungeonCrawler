@@ -2,6 +2,7 @@ Shader "Dungeon/FlaskHands"
 {
     Properties {
         _Drink("Amount consumed",Range(0,1))=0
+        _Mana("Mana potion",Float)=0
         _Splinter("Broken glass",Float)=0
     }
     SubShader
@@ -16,6 +17,7 @@ Shader "Dungeon/FlaskHands"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
             float _Drink;
+            float _Mana;
             float _Splinter;
             CBUFFER_END
             struct Input {float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR;};
@@ -72,7 +74,9 @@ Shader "Dungeon/FlaskHands"
                     float rim=saturate(1-abs(h-level)*520);
                     float3 glass=float3(.029,.009,.005)+float3(.18,.054,.031)*(light*.47+edge*edge);
                     float3 red=float3(.39,.004,.008)*(.45+light)+float3(.5,.026,.008)*pow(saturate(-N.y),3);
-                    col=lerp(glass,red,liquid)+float3(.51,.115,.032)*rim;
+                    float3 azure=float3(.006,.12,.78)*(.45+light)+float3(.012,.54,1.4)*pow(saturate(-N.y),3);
+                    glass=lerp(glass,glass.bgr,_Mana);
+                    col=lerp(glass,lerp(red,azure,_Mana),liquid)+lerp(float3(.51,.115,.032),float3(.06,.74,1.5),_Mana)*rim;
                     col+=float3(1,.79,.46)*(pow(spec,93)*1.45+pow(spec,16)*.14+pow(edge,4)*.32);
                 }
                 col*=1-.81*smoothstep(.76,.96,edge);

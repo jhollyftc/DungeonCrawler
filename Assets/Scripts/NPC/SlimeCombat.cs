@@ -1,4 +1,5 @@
 using UnityEngine;
+using Power = DungeonGen.WeaponDefinition.Power;
 
 namespace DungeonGen
 {
@@ -7,6 +8,26 @@ namespace DungeonGen
     {
         public enum Move { None, Lunge, Lash, Slam }
         public event System.Action<Move, Vector3, Mitigation> Connected;
+        internal static event System.Action<Power,Vector3,Vector3,float,WeaponDefinition.Edge> ElementHit;
+        internal WeaponDefinition Infusion { get; private set; }
+        internal Color Tint { get; private set; }
+
+        internal void Infuse(WeaponDefinition weapon)
+        {
+            if (!weapon || Infusion || health.IsDead) return;
+            // Read power directly so Moonstring also passes on its frost enchantment.
+            Tint = weapon.power switch
+            {
+                Power.Frost => new Color(.47f,1.65f,2.64f),
+                Power.Flame => new Color(2.65f,.57f,.055f),
+                Power.Storm => new Color(1.08f,.34f,2.55f),
+                Power.Bloom when weapon.Element == WeaponDefinition.Edge.Thorn => new Color(.05f,1.45f,.72f),
+                Power.Bloom => new Color(.52f,1.52f,.044f),
+                Power.Siphon => new Color(2.15f,.065f,.3f),
+                _ => Color.clear
+            };
+            if (Tint.a > 0) Infusion = weapon;
+        }
         [Min(0)] public float damage = 6;
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
@@ -64,7 +85,7 @@ namespace DungeonGen
             health.OnDied -= Die;
         }
 
-        void Interrupt()
+        internal void Interrupt()
         {
             if (!Active) return;
             interruptedAge = Age;
@@ -168,12 +189,24 @@ namespace DungeonGen
             if (Physics.Raycast(origin, to.normalized, out var hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore)
                 && !hit.transform.IsChildOf(victim.transform)) return;
             var move = Current;
+            Power power = Infusion ? Infusion.power : Power.None;
+            float extra = Infusion ? Mathf.Clamp(Infusion.bonus,1,4) : 0;
+            // One guardable hit. Fire and venom pay their bonus over time.
+            bool delayed = power == Power.Flame || (power == Power.Bloom && Infusion.Element != WeaponDefinition.Edge.Thorn);
             victim.TakeDamage(new DamageInfo {
-                amount = damage * (slam ? 1.5f : lash ? 0.75f : 1),
+                amount = damage * (slam ? 1.5f : lash ? 0.75f : 1) + (delayed ? 0 : extra),
+                element = power,
                 instigator = gameObject, type = DamageType.Melee, point = point,
                 direction = (victim.transform.position - transform.position).normalized,
                 impulse = slam ? 3 : 1.5f, poiseDamage = slam ? 20 : 10
             });
+            if (Infusion && victim.LastOutcome == DamageOutcome.None && victim.LastDamage > 0)
+            {
+                if (power == Power.Siphon) health.Heal(Mathf.Min(extra,victim.LastDamage));
+                else if (!victim.IsDead) SlimeExposure.Apply(victim,Infusion,extra,gameObject);
+                var edge = power == Power.Frost ? WeaponDefinition.Edge.Rime : Infusion.Element;
+                ElementHit?.Invoke(power,point,point,0,edge);
+            }
             Connected?.Invoke(move, point, victim.LastMitigation);
         }
 
@@ -187,7 +220,8 @@ namespace DungeonGen
             body.enabled = false;
             GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
             GetComponent<CharacterController>().enabled = false;
-            Destroy(gameObject, 2.1f);
+            // Loot leaves the body at .57 s. The puddle outlives the rig.
+            Destroy(gameObject, 1.15f);
         }
     }
 }

@@ -538,7 +538,7 @@ namespace DungeonGen
         /// disabled. See ShoveProp for why it routes through IPushable.
         /// </param>
         public int DoConeSweep(float halfAngleDeg, float sideBias, bool continueSweep = false,
-                               InnerCone inner = default, ConePush push = default)
+                               InnerCone inner = default, ConePush push = default, bool shoveOnly = false)
         {
             if (!continueSweep) hitThisSwing.Clear();
             landedThisSwing = 0;
@@ -563,7 +563,7 @@ namespace DungeonGen
             float gather = Mathf.Max(range, activePush.Active ? activePush.range : 0f) + 2f;
             int n = Physics.OverlapSphereNonAlloc(origin, gather, coneScratch, hitMask, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                ConeHit(coneScratch[i], origin, flatDir, cosHalf, range, Mathf.Clamp01(sideBias));
+                ConeHit(coneScratch[i], origin, flatDir, cosHalf, range, Mathf.Clamp01(sideBias),shoveOnly);
 
             if (debugAttack)
                 Debug.Log($"[Melee] {name}: cone sweep saw {n} collider(s){(n >= coneScratch.Length ? " (BUFFER FULL — raise coneScratch)" : "")} → {(landedThisSwing > 0 ? $"{landedThisSwing} HIT" : "whiff")}.", this);
@@ -653,7 +653,7 @@ namespace DungeonGen
                           $"(before the prop's own pushMultiplier/maxPushSpeed).", this);
         }
 
-        void ConeHit(Collider c, Vector3 origin, Vector3 flatDir, float cosHalf, float range, float sideBias)
+        void ConeHit(Collider c, Vector3 origin, Vector3 flatDir, float cosHalf, float range, float sideBias,bool shoveOnly)
         {
             if (c == null) return;
 
@@ -699,6 +699,17 @@ namespace DungeonGen
             // Radial blow: from straight-forward (sideBias 0) toward the target's own
             // outward bearing (sideBias 1). This is what fans the crowd back AND aside.
             Vector3 blow = Vector3.Slerp(flatDir, toDir, sideBias).normalized;
+
+            if (shoveOnly)
+            {
+                if ((root.TryGetComponent<NpcBrain>(out var brain) && brain.ShieldPush(transform,blow)) ||
+                    (root.TryGetComponent<DungeonRat>(out var rat) && rat.Push(blow)) ||
+                    (root.TryGetComponent<StoneToad>(out var toad) && toad.Push(blow)) ||
+                    (root.TryGetComponent<ChestMimic>(out var mimic) && mimic.Push(blow)) ||
+                    (root.TryGetComponent<ShadowSpirit>(out var shade) && shade.Push(blow)))
+                    landedThisSwing++;
+                return;
+            }
 
             // Inside the inner cone? Then this target is being CAPTURED rather than flung:
             // it still takes the hit (the shield connected — flinch, grunt and impact VFX
@@ -961,6 +972,8 @@ namespace DungeonGen
             SceneryContact = root.TryGetComponent<DestructibleProp>(out _)
                 ? FindContact(c,origin,dir,surfacePoint ?? info.point) : default;
             if (SceneryContact.collider) info.point = SceneryContact.point;
+            if (damageable is Health targetHealth && TryGetComponent<PlayerMelee>(out var wielder))
+                info.amount += wielder.Bonus(targetHealth);
             damageable.TakeDamage(info);
             landedThisSwing++;
             OnHitLanded?.Invoke(damageable, info);

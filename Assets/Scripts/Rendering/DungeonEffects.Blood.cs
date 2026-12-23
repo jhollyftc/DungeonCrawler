@@ -13,6 +13,7 @@ namespace DungeonGen
         struct Stain
         {
             public Vector3 center, along;
+            public bool goblin;
             public float born, size, seed;
         }
         // Airborne drops and long-lived spatters have separate budgets. A new
@@ -21,7 +22,7 @@ namespace DungeonGen
         readonly Stain[] stains = new Stain[128];
         int nextDrop, nextStain;
 
-        void Bleed(Vector3 point, Vector3 feet, Vector3 cut, float force, bool lethal, DamageType type)
+        void Bleed(Vector3 point, Vector3 feet, Vector3 cut, float force, bool lethal, DamageType type,bool goblin)
         {
             bool pierce = type == DamageType.Projectile;
             var outward = (point-feet).normalized;
@@ -76,13 +77,13 @@ namespace DungeonGen
                     };
                     nextDrop=(nextDrop+1)%blood.Length;
                     if(k==0 && flight<.83f)
-                        Spatter(start,velocity,flight,feet.y,born+flight,radius*3.3f);
+                        Spatter(start,velocity,flight,feet.y,born+flight,radius*3.3f,goblin);
                 }
             }
-            if (lethal) Spatter(point,cut*.3f,.55f,feet.y,Time.time+.56f,.182f*size);
+            if (lethal) Spatter(point,cut*.3f,.55f,feet.y,Time.time+.56f,.182f*size,goblin);
         }
 
-        void Spatter(Vector3 start, Vector3 v, float flight, float floor, float born, float radius)
+        void Spatter(Vector3 start, Vector3 v, float flight, float floor, float born, float radius,bool goblin=false)
         {
             var p=start+v*flight;
             p.y=floor;
@@ -93,7 +94,7 @@ namespace DungeonGen
             var along = Vector3.ProjectOnPlane(v,Y).normalized;
             if (along.sqrMagnitude<.1f) along=Radial(Sample()*PI);
             stains[nextStain]=new Stain { center=p+Y*.006f, along=along, born=born,
-                size=radius, seed=Sample()*6.28f };
+                size=radius, goblin=goblin, seed=Sample()*6.28f };
             nextStain=(nextStain+1)%stains.Length;
         }
 
@@ -105,7 +106,7 @@ namespace DungeonGen
                 float t=now-mark.born;
                 if (mark.size<=0 || t<0 || t>16 || (eye-mark.center).sqrMagnitude>81) continue;
                 float s=mark.size*(.32f+.68f*SmoothStep(0,1,Min(1,t*(mark.size>.19f ? 1.15f : 7))));
-                var tint=new Color(.059f,.0012f,.0024f,.77f*(1-InverseLerp(11,16,t)));
+                var tint=new Color(mark.goblin?.026f:.059f,.0012f,.0024f,.77f*(1-InverseLerp(11,16,t)));
                 var x=mark.along*s;
                 var z=Vector3.Cross(Y,x)*.63f;
                 var a=x*(1+.23f*Sin(mark.seed));
@@ -164,4 +165,3 @@ namespace DungeonGen
         }
     }
 }
-

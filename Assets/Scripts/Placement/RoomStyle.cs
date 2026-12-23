@@ -58,6 +58,12 @@ namespace DungeonGen
         public WallStories.Rule[] wallStories;
         [Tooltip("Floor meshes that can support wall scenes. Omit liquid surfaces and pit floors.")]
         public Mesh[] wallStoryFloors;
+        [Header("Secret archive")]
+        public GameObject archiveSkull;
+        public Mesh archivePanel, archivePocket;
+        public Material archiveWood;
+        public bool HasArchive => archivePanel && archivePocket && archiveWood && archiveSkull;
+        public AudioClip archiveLatch, archiveSlide;
 
         [System.Serializable]
         public struct Entry

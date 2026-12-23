@@ -162,14 +162,58 @@ namespace DungeonGen
             // player keeps working untouched: pickups still function, and the first one simply
             // replaces whatever was there — with nothing to drop, since a weapon with no
             // definition has no world form to spawn.
-            if (startingWeapon != null) Equip(startingWeapon, dropCurrent: false);
+            if (startingWeapon != null && !TakeBow(startingWeapon)) Equip(startingWeapon, dropCurrent: false);
         }
 
-        public void Equip(WeaponDefinition next) => Equip(next, dropCurrent: true);
+        bool borrowed;
+        WeaponDefinition spirit;
+        internal GameObject BowModel {get;private set;}
+        bool usingSpirit;
+
+        bool TakeBow(WeaponDefinition item)
+        {
+            if(!item || item.form!=WeaponDefinition.Form.SpiritBow || !loadout)return false;
+            if(!BowModel){
+                spirit=item;
+                BowModel=Instantiate(item.viewmodelPrefab,weaponSocket,false);
+                BowModel.SetActive(false);
+                if(viewmodelCamera)viewmodelCamera.AdoptViewmodel(BowModel.transform);
+            }
+            loadout.InstallBow(this);
+            return true;
+        }
+
+        internal void SelectBow(bool drawn)
+        {
+            BowModel.SetActive(drawn);
+            if(drawn==usingSpirit)return;
+            usingSpirit=drawn;
+            var chosen=drawn?spirit:CurrentMelee;
+            var model=drawn?BowModel:currentViewmodel;
+            if(!chosen || !model)return;
+            melee.swordSway=model.GetComponentInChildren<ViewmodelSway>(true)??weaponSocket.GetComponent<ViewmodelSway>();
+            chosen.ApplyTo(meleeAttack);
+            melee.Arm(chosen,model);
+        }
+        public void Equip(WeaponDefinition next)
+        {
+            if(TakeBow(next))return;
+            Equip(next, dropCurrent: !borrowed);
+            borrowed = false;
+        }
+
+        internal void DrawFromBook(WeaponDefinition next)
+        {
+            if(TakeBow(next))return;
+            Equip(next, dropCurrent: !borrowed);
+            borrowed = true;
+            loadout?.TryEquip(PlayerLoadout.Slot.Melee);
+        }
 
         void Equip(WeaponDefinition next, bool dropCurrent)
         {
             if (next == null || weaponSocket == null) return;
+            bool drawing = CurrentMelee != null;
 
             if (dropCurrent) DropCurrent();
 
@@ -197,7 +241,8 @@ namespace DungeonGen
                 // swap has to rebind it or every swing after the first pickup animates a sword
                 // that no longer exists — silently, since a destroyed reference just stops
                 // doing anything.
-                var sway = currentViewmodel.GetComponentInChildren<ViewmodelSway>(true);
+                var sway = currentViewmodel.GetComponentInChildren<ViewmodelSway>(true)
+                    ?? weaponSocket.GetComponent<ViewmodelSway>();
                 if (melee != null && sway != null) melee.swordSway = sway;
                 else if (melee != null)
                     Debug.LogWarning($"[PlayerWeaponSlots] '{next.Label}' viewmodel has no " +
@@ -221,14 +266,14 @@ namespace DungeonGen
             // an animation nobody asked for on every load.
             if (raise != null)
             {
-                if (dropCurrent) raise.Raise(equipDelay, equipRaiseTime, equipLowerOffset);
+                if (drawing) raise.Raise(equipDelay, equipRaiseTime, equipLowerOffset);
                 else raise.Finish();
             }
 
             // Announce the draw when the lift STARTS, not now. A swap with no delay fires
             // immediately; otherwise the wait is restarted so a fast second pickup cannot leave
             // an orphaned announcement from the weapon it already replaced.
-            if (dropCurrent)
+            if (drawing)
             {
                 if (drawAnnounce != null) StopCoroutine(drawAnnounce);
                 drawAnnounce = equipDelay > 0f
@@ -239,6 +284,12 @@ namespace DungeonGen
 
             next.ApplyTo(meleeAttack);
             CurrentMelee = next;
+            if (melee) melee.Arm(next, currentViewmodel);
+            if(usingSpirit){
+                usingSpirit=false;
+                SelectBow(true);
+                loadout.TryEquip(PlayerLoadout.Slot.Melee);
+            }
 
             if (debugWeapons) Debug.Log($"[PlayerWeaponSlots] equipped {next.Label}.", this);
         }

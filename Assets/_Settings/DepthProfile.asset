@@ -130,8 +130,8 @@ MonoBehaviour:
     satellite: 14
     minDepth: 2
     chance: 1
-  - host: 4
-    satellite: 10
+  - host: 0
+    satellite: 9
     minDepth: 1
     chance: 0.25
   columnSpacing: 2

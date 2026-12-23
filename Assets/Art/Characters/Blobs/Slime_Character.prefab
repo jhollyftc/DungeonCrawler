@@ -472,6 +472,12 @@ MonoBehaviour:
   intensity: 1
   tempo: 1
   movingInfluence: 1
+  scavengedProps:
+  - {fileID: 7543268940551920187, guid: c23ded685ce0e3147b60e49303589f18, type: 3}
+  - {fileID: 6421097901070465646, guid: fd068f4b4db45f54b8d4347fe33eb3f0, type: 3}
+  - {fileID: 6026257013311375077, guid: 02eb600c783578648b12bf84d64c884c, type: 3}
+  - {fileID: 2504187197548580404, guid: d2709ce29ae725c4ca3068caae96275a, type: 3}
+  - {fileID: 2037913935395480243, guid: 2e95dce04f226dc4d8c1623a5322162f, type: 3}
 --- !u!114 &4425190684220602357
 MonoBehaviour:
   m_ObjectHideFlags: 0

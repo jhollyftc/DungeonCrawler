@@ -224,6 +224,7 @@ namespace DungeonGen
             bool Open(Vector3Int p) => grid.InBounds(p) && grid[p] != CellType.Empty;
             var hDirs = HDirs;
 
+            var vaults = new HashSet<Room>();
             int totalPlaced = 0;
             // Socket diagnostics — sockets fail silently by design (skips are
             // legitimate outcomes), so the summary log says why.
@@ -366,16 +367,29 @@ namespace DungeonGen
                 void Spawn(PropSet.PropEntry e, GameObject prefab, Vector3Int cell,
                            Vector3 worldPos, Quaternion rot)
                 {
+                    // The coffin shares the hinge but is never a treasure container.
+                    if (prefab.TryGetComponent<ChestHinge>(out var chest) && chest.treasure && e.label!="Barrel" &&
+                        (!TreasureChest.Allowed(room.Type) || !vaults.Add(room))) return;
                     // No instancer (PrefabKit mode): full GameObjects so the
                     // mesh path never silently vanishes.
+                    GameObject placed=null;
+                    System.Action<GameObject> remember=Application.isPlaying && prefab.TryGetComponent<Rigidbody>(out _) ? go=>placed=go : null;
                     PropTier tier = instancer != null ? e.tier : PropTier.FullGameObject;
+                    // The imported water is a submesh of the stone. Keep both
+                    // together so each fountain can have its own waterline and flow.
+                    if (Application.isPlaying && e.label=="Fountain Wall")
+                    {
+                        tier=PropTier.FullGameObject;
+                        int salt=DungeonKitPlacer.Hash(cell,gen.DecorSalt(79112));
+                        remember=go=>FountainFlow.Install(go,salt,room.Type==RoomType.Start);
+                    }
                     // Per-room emissive tint (opt-in per entry). Named args, never positional:
                     // PlaceProps takes `bool castShadows` before the material pair and
                     // UnityEngine.Object has an implicit operator bool, so a positional call
                     // COMPILES while silently shifting every argument (§12).
                     PropTint.Resolve(e, style, room, out var tintFrom, out var tintTo);
                     PropInstancer.PlaceProps(instancer, prefab,
-                        new[] { new PropPlacement { position = worldPos, rotation = rot } },
+                        new[] { new PropPlacement { position = worldPos, rotation = rot, configure=remember } },
                         tier, cellSize, root.transform,
                         replaceMat: tintFrom, withMat: tintTo);
                     if (!e.sharesTile) usedCells.Add(cell); // sharesTile doesn't reserve
@@ -396,7 +410,7 @@ namespace DungeonGen
                         floorHeights[cell] = top;
                     }
                     totalPlaced++;
-                    FillSockets(prefab, worldPos, rot, cell.y, 0, e.tintIntensity);
+                    FillSockets(prefab, worldPos, rot, cell.y, 0, e.tintIntensity,placed);
                 }
 
                 // Resolves a placed prop's PropSockets and spawns children
@@ -410,7 +424,7 @@ namespace DungeonGen
                 // Each socket still supplies its own material and opt-in; only the brightness
                 // is inherited, since that belongs to the fitting as a whole.
                 void FillSockets(GameObject parentPrefab, Vector3 parentPos, Quaternion parentRot, int parentCellY, int depth,
-                                 float tintIntensity)
+                                 float tintIntensity,GameObject support=null)
                 {
                     if (depth >= 2) return; // cap: grandchildren spawn, but have no children
                     var sockets = parentPrefab.GetComponentsInChildren<PropSocket>(true);
@@ -475,14 +489,16 @@ namespace DungeonGen
                             }
                         }
 
-                        PropTier childTier = instancer != null ? s.childTier : PropTier.FullGameObject;
+                        bool supported=support && childPos.y>parentPos.y+.32f && !s.name.Contains("Chair");
+                        PropTier childTier = instancer != null && !supported ? s.childTier : PropTier.FullGameObject;
                         // The SOCKET carries the material and the opt-in (its child is a
                         // different prefab with a different material from its parent); the
                         // parent entry supplies the intensity.
                         PropTint.Resolve(s, tintIntensity, style, room,
                                          out var childTintFrom, out var childTintTo);
                         PropInstancer.PlaceProps(instancer, child,
-                            new[] { new PropPlacement { position = childPos, rotation = childRot } },
+                            new[] { new PropPlacement { position = childPos, rotation = childRot,
+                                configure=supported ? go=>TableContents.Attach(support,go,childTintFrom,childTintTo) : null } },
                             childTier, cellSize, root.transform,
                             replaceMat: childTintFrom, withMat: childTintTo);
                         totalPlaced++;
@@ -752,6 +768,8 @@ namespace DungeonGen
                     foreach (var c in floor)
                     {
                         if (!Placeable(c) || reserved.Contains(c) || usedCells.Contains(c)) continue;
+                        // A rejected centre would silently drop the vault's only reward.
+                        if (TreasureChest.Allowed(room.Type) && PropSnap.NearStair(grid,c)) continue;
                         if (TooCloseSameLabel(c, spacingLabel, minSpacing)) continue;
                         float dist = (new Vector3(c.x + 0.5f, c.y, c.z + 0.5f) - centroid).sqrMagnitude;
                         if (dist < bestDist) { bestDist = dist; best = c; ok = true; }
@@ -876,6 +894,14 @@ namespace DungeonGen
                         {
                             var (cell, normal, ok) = PickWallSideCell(e.featureWallSide, e.featureSpot, e.snapToWall, e.label, e.minSpacing);
                             chosen = cell; wallNormal = ok ? normal : (Vector3Int?)null; foundCell = ok;
+                        }
+                        // A crawlway behind the wall can invalidate the preferred
+                        // face. Keep the reward freestanding and facing the door.
+                        if (e.guaranteed && TreasureChest.Allowed(room.Type) &&
+                            (!foundCell || PropSnap.NearStair(grid,chosen)))
+                        {
+                            (chosen, foundCell) = PickRoomCenterCell(e.label, e.minSpacing);
+                            wallNormal = null;
                         }
                         if (!foundCell) continue;
 

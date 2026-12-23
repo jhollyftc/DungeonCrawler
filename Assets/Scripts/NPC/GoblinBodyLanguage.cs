@@ -125,7 +125,7 @@ namespace DungeonGen
             }
             var agent = body.Agent;
             if (!pacing) { originalSpeed = agent.speed; pacing = true; }
-            float pace = brain.IsEscaping ? retreatSpeed : brain.IsRepositioning ? shuffleSpeed :
+            float pace = brain.Disarmed ? originalSpeed : brain.IsEscaping ? retreatSpeed : brain.IsRepositioning ? shuffleSpeed :
                 brain.IsAlerted ? originalSpeed : brain.IsInvestigating ? stalkSpeed : patrolSpeed;
             agent.speed = Mathf.MoveTowards(agent.speed, Mathf.Min(originalSpeed, pace),
                 Mathf.Max(1f, agent.acceleration) * Time.deltaTime);
@@ -157,7 +157,7 @@ namespace DungeonGen
                 (anim.cullingMode != AnimatorCullingMode.AlwaysAnimate && skin != null && !skin.isVisible)) return;
 
             // Keep the fingers closed even when an impact temporarily owns the arm.
-            if (fullBody && intensity > 0f) performance.PoseGrip();
+            if (fullBody && intensity > 0f && !brain.Disarmed) performance.PoseGrip();
             float dt = Time.deltaTime;
             bool fighting = !collapsing && brain.IsAlerted;
             bool hurt = health != null && health.Health01 <= brain.woundedThreshold;

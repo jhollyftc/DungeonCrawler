@@ -7,6 +7,7 @@ namespace DungeonGen
     public sealed partial class OgreBodyLanguage : MonoBehaviour
     {
         public SkinnedMeshRenderer skin;
+        public bool cavernTroll;
         [Range(0.6f,1.4f)] public float tempo = 1;
         const float Cycle = 14;
         Transform[] bones;
@@ -21,9 +22,10 @@ namespace DungeonGen
 
         void Awake()
         {
-            if (!skin || (bones = skin.bones).Length is not (20 or 22)) { enabled = false; return; }
+            if (!skin || (bones = skin.bones).Length is not (20 or 22 or 24 or 26 or 30 or 36)) { enabled = false; return; }
             perception = GetComponent<NpcPerception>();
             pelvis = bones[0].localPosition;
+            if(cavernTroll){leftClavicle=bones[4].localPosition;rightClavicle=bones[9].localPosition;}
             height = pelvis.y/0.454f;
             clock = ((uint)GetEntityId().GetHashCode() % 4)*3.5f;
             breathOffset = clock;
@@ -33,7 +35,7 @@ namespace DungeonGen
 
         void LateUpdate()
         {
-            if (Falling) { AdvanceFall(); return; }
+            if (Falling) { DropBoulder(); AdvanceFall(); SupportKnees(); return; }
             AdvanceFeet(Time.deltaTime);
             AdvanceAttack();
             AdvanceReactions();
@@ -47,8 +49,38 @@ namespace DungeonGen
             if (!Staggered && !Attacking && injury<.5f && priorClock<12.04f && clock>=12.04f && walk<.05f && feedback)
                 feedback.Land(transform.TransformPoint(Rest(0)),transform.rotation,.96f,0);
 
-            if (skin.isVisible || skin.updateWhenOffscreen) Pose(clock);
+            if (skin.isVisible || skin.updateWhenOffscreen || CurrentAttack==Attack.Hurl) Pose(clock);
+            if(cavernTroll) UpdateBoulder();
             CheckContact();
+        }
+
+        void SupportKnees()
+        {
+            if(!cavernTroll || bones.Length<24)return;
+            CorrectLift();
+            for(int i=0;i<2;i++)
+            {
+                if(bones.Length==36)SupportArm(i);
+                int thigh=14+i*3;
+                if(bones.Length>=26)bones[24+i].rotation=Quaternion.Slerp(bones[0].rotation,bones[thigh].rotation,.5f);
+                bones[22+i].rotation=Quaternion.Slerp(bones[thigh].rotation,bones[thigh+1].rotation,.5f);
+                if(bones.Length>=30)
+                {
+                    // Slide the side leathers over each flexed thigh without moving the belt.
+                    var panel=bones[26+i];
+                    panel.rotation=Quaternion.Slerp(bones[0].rotation,bones[thigh].rotation,.94f);
+                    float bend=Mathf.Clamp01(Quaternion.Angle(bones[0].rotation,panel.rotation)/54f);
+                    panel.localPosition=new Vector3((i*2-1)*(.21488f+.05f*bend),.96228f-pelvis.y+.026f*bend,.0082f+.029f*bend);
+                }
+            }
+            if(bones.Length>=30)
+            {
+                float flex=Mathf.Max(Quaternion.Angle(bones[0].rotation,bones[14].rotation),
+                    Quaternion.Angle(bones[0].rotation,bones[17].rotation));
+                float sway=Falling?0:load*5;
+                bones[28].localRotation=Quaternion.Euler(-5-.15f*flex,0,sway);
+                bones[29].localRotation=Quaternion.Euler(5+.09f*flex,0,-sway);
+            }
         }
 
         static float Ease(float a,float b,float t) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
@@ -89,6 +121,7 @@ namespace DungeonGen
 
         void Pose(float t)
         {
+            if(cavernTroll){bones[4].localPosition=leftClavicle;bones[9].localPosition=rightClavicle;}
             basis = transform.rotation;
             float phase = t*(Mathf.PI*2/Cycle);
             float breath = Mathf.Sin(4*phase-0.35f*Mathf.Cos(4*phase));
@@ -104,6 +137,13 @@ namespace DungeonGen
             float settle = Hold(t,12.16f,12.49f,12.55f,13.24f);
             float idle=(1-walk)*(1-attackWeight)*(1-recoilWeight)*(1-injury);
             reach*=idle; stretch*=idle; shrug*=idle; glance*=idle;
+            if(cavernTroll)
+            {
+                // Track a scent with the shoulders instead of the ogre's belly scratch.
+                glance+=reach*(.3f*scratch-.52f);
+                shrug+=reach*.68f;
+                reach=scratch=0;
+            }
             shift*=idle; lift*=idle; land*=idle; settle*=idle; sway*=idle;
             float drop = 0.023f-0.01f*breath+0.013f*reach-0.01f*stretch+0.042f*land-0.008f*settle;
             bones[0].localPosition = pelvis + height*new Vector3(0.022f*sway+0.084f*shift,-drop,-0.012f*reach-0.02f*land);
@@ -114,6 +154,7 @@ namespace DungeonGen
             float scan=search*Mathf.Sin(motionTime*2.7f);
             float lean=5+15*run+9*search-12*reverse+11*stopping;
             float twist=stride*(10+7*run);
+            if(cavernTroll)twist+=stride*5;
             // Lower the pelvis into a long stride before the supporting knee reaches full extension.
             float brace=run*Mathf.Max(swing>=0 ? Ease(.59f,1,progress) : 0,1-Ease(0,.065f,impactAge));
             Vector3 hips=new Vector3(load*(.054f-.033f*run),-.048f-.014f*run-.026f*compression-.025f*brace
@@ -130,10 +171,21 @@ namespace DungeonGen
             bones[1].localRotation*=Quaternion.Euler(14*sag,-6*strain,9*sag);
             bones[2].localRotation*=Quaternion.Euler(10*sag-5*strain*(1-pant),0,4*strain);
             bones[3].localRotation*=Quaternion.Euler(-13*sag+4*strain*pant,6*strain,-5*strain);
+            if(cavernTroll)
+            {
+                // Roll through contact, avoiding a sharp second dip from the ogre's brace.
+                float roll=load*load;
+                float rise=.017f*roll-.006f*compression;
+                float offset=.026f*compression+.025f*brace-.026f*Mathf.Abs(load);
+                bones[0].localPosition+=height*new Vector3(.009f*load,walk*(-.021f-.016f*run+offset+rise),-.014f*walk);
+                bones[1].localRotation*=Quaternion.Euler(8+5*walk+4*compression,-6*stride,-7*load);
+                bones[3].localRotation*=Quaternion.Euler(-10-5*walk-4*breath,6*stride,3*load);
+            }
             if (Attacking) CombatTorso(ref lift);
-            TrackPlayer();
+            if(CurrentAttack!=Attack.Hurl || ThrowTime>1.36f)TrackPlayer();
             ReactTorso();
             Plant(lift);
+            if(CurrentAttack==Attack.Hurl)PrepareLift();
             for (int i=0;i<2;i++)
             {
                 int sign = i==0 ? -1 : 1;
@@ -144,6 +196,7 @@ namespace DungeonGen
                 float spread = 0.295f+0.015f*breath+0.15f*stretch+0.04f*lift+0.043f*land;
                 Vector3 wrist = new Vector3(sign*spread,0.493f+0.013f*breath+0.103f*stretch-0.026f*land,
                     0.104f+0.029f*sign*sway-0.173f*stretch+0.073f*land);
+                if(cavernTroll) wrist+=new Vector3(.026f*sign,-.045f,.055f);
                 wrist = Vector3.Lerp(wrist,new Vector3(0.115f,0.675f+0.031f*scratch,0.189f),active);
                 bones[arm].localRotation*=Quaternion.Euler(0,-drag*7,sign*4*compression);
                 if(walk<1)
@@ -161,15 +214,17 @@ namespace DungeonGen
                 bones[arm+4].localRotation = Quaternion.Euler(0,0,-sign*(32+9*breath+24*stretch+12*scratch+25*run+18*reverse));
                 if (Attacking) CombatArm(arm,sign);
                 if (Staggered) ReactArm(arm,sign);
+                if(cavernTroll)TrollHand(arm,sign,breath);
                 int leg = 14+i*3;
                 float step = i==0 ? lift : 0;
                 var ankle = Ankle(i,step);
                 if(i==1) ankle+=stompOffset;
                 if(i==braceFoot) ankle+=catchStep;
-                Solve(leg,transform.TransformPoint(ankle*height),new Vector3(sign*0.32f,0,1));
+                Solve(leg,transform.TransformPoint(ankle*height),new Vector3(sign*(cavernTroll?.16f:.32f),0,1));
                 bones[leg+2].rotation = Quaternion.Slerp(basis,feet[i].rotation,Mathf.Min(1,walk*3))
                     *Quaternion.Euler(14*step+feet[i].pitch+(i==1?stompPitch:0),0,0);
             }
+            SupportKnees();
         }
 
         // Swing from the shoulder in chest space. A free hand follows the elbow
@@ -182,6 +237,12 @@ namespace DungeonGen
             float fore=39+45*run+arc*.82f*side*drag+search*(32+10*side)
                 +reverse*(39-14*side)+11*stopping;
             float spread=.49f+.08f*run-.05f*reverse;
+            if(cavernTroll)
+            {
+                upper=12+32*swing+8*search;
+                fore=39+29*side*drag+15*search;
+                spread=.37f+.06f*run;
+            }
             // Save both idle rotations before moving the parent.
             Quaternion elbow=bones[arm+2].rotation;
             AimArmBone(arm+1,side*spread,upper,bones[arm+1].rotation,walk);

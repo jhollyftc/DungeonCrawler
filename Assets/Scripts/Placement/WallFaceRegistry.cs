@@ -62,6 +62,7 @@ namespace DungeonGen
 
         /// <summary>May something MOUNT on this face (banner, shield, lever, torch bracket)?</summary>
         public bool WallPropsAllowed(int cellIndex, Vector3Int dir) => !noWallProps.Contains(Key(cellIndex, dir));
+        internal void ReserveMarking(int cellIndex, Vector3Int dir) => noWallProps.Add(Key(cellIndex,dir));
 
         public bool TorchAllowed(int cellIndex, Vector3Int dir) => !noTorch.Contains(Key(cellIndex, dir));
 

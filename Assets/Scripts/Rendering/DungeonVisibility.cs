@@ -104,10 +104,23 @@ namespace DungeonGen
             return stamp[flatIndex] == currentStamp;
         }
 
+        // The cavern has only one opening into the kit. Keep the full mouth
+        // and a generous apron for the arch and nearby shadow casters.
+        internal bool CavernHidesKit(Vector3 eye, Plane[] planes)
+        {
+            var branch = gen.Cavern;
+            if (branch == null || !branch.Contains(eye - origin)) return false;
+            Vector3 mouth = origin + branch.Entrance;
+            if (Vector3.Dot(eye - mouth, branch.Direction) < branch.Run + 12f) return false;
+            var aperture = new Bounds(mouth + Vector3.up * 1.5f, new Vector3(6, 8, 6));
+            return !GeometryUtility.TestPlanesAABB(planes, aperture);
+        }
+
         /// <summary>Rebuild if the viewer crossed into a new cell. True if it rebuilt.</summary>
         public bool RefreshFor(Vector3 viewerWorldPos)
         {
             Vector3Int c = CellOf(viewerWorldPos);
+            if(gen.Cavern!=null && gen.Cavern.Contains(viewerWorldPos-origin))c=gen.Cavern.Cell;
             if (everBuilt && c == lastCell) return false;
             lastCell = c;
             Build(c);

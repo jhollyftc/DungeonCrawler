@@ -73,7 +73,7 @@ namespace DungeonGen
         Vector3 scanForward;
         public bool IsSearching => state == State.Investigate && atInvestigatePoint;
         public bool IsInvestigating => state == State.Investigate;
-        public bool IsAlerted => state == State.Alerted && !defeated;
+        public bool IsAlerted => !Disarmed && state == State.Alerted && !defeated;
         public bool IsEscaping => IsAlerted && escaping && stepUntil > Time.time;
         public bool IsRepositioning => IsAlerted && (retreating || stepUntil > Time.time);
         public bool IsGlancing => state == State.WanderIdle && Time.time >= glanceStart && Time.time < glanceUntil;
@@ -114,9 +114,13 @@ namespace DungeonGen
         NpcPerception senses;
         SlimeCombat slime;
         SkeletonCombat skeleton;
+        ShrineNecromancer necromancer;
         OgreEncounter ogre;
         KoboldEncounter kobold;
         internal DungeonPopulation.Post post;
+        internal LimestoneGrotto cavern;
+        NavMeshPath cavePath;
+        float caveRepath;
         MeleeAttack melee;      // optional — an unarmed observer NPC just watches
         DungeonVisualizer vis;
         internal DungeonVisualizer Dungeon => vis;
@@ -127,6 +131,7 @@ namespace DungeonGen
             senses = GetComponent<NpcPerception>();
             TryGetComponent(out slime);
             TryGetComponent(out skeleton);
+            TryGetComponent(out necromancer);
             TryGetComponent(out ogre);
             TryGetComponent(out kobold);
             melee = GetComponent<MeleeAttack>();
@@ -138,11 +143,14 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Time.time < pushedUntil) return;
+            if (goblin && CheckFlight()) return;
             if (contactAt > Time.time && !CommittedStrike) strikeTarget = null;
             if (ogre && ogre.Busy) return;
             if (kobold && kobold.Busy) return;
             if (slime && (slime.Active || slime.Staggered)) return;
             if (skeleton && skeleton.Active) return;
+            if (necromancer && necromancer.Casting) return;
             if (Cautious && goblin != null && senses != null && ObserveOpponent(senses.CurrentTarget)) return;
             // Finish a committed action at the last facing even if sight drops.
             // Do not start a search path in the middle of the follow-through.
@@ -428,6 +436,24 @@ namespace DungeonGen
 
             float dist = kobold ? kobold.EngagementDistance(t) :
                 ogre ? ogre.EngagementDistance(t) : Vector3.Distance(transform.position, t.position);
+            if ((ogre && ogre.TryHurl(t,dist)) || (necromancer && necromancer.TryCast(t,dist)))
+            {
+                body.Stop();
+                holdingGround=retreating=false;
+                stoppedAgent=true;
+                return;
+            }
+            // Keep the original flat-ground reach when the player is uphill.
+            // The player pivot lies halfway up the capsule, unlike a mob's feet.
+            if(cavern && !ogre && !kobold){
+                var feet=LimestoneGrotto.Feet(t);
+                dist=Mathf.Sqrt((feet-transform.position).sqrMagnitude+(feet-t.position).sqrMagnitude);
+            }
+            if(cavern && !CommittedStrike && Mathf.Abs(LimestoneGrotto.Feet(t).y-transform.position.y)>(ogre?1.45f:.92f)){
+                holdingGround=retreating=false;
+                Approach(t.position);
+                return;
+            }
             // Stop at reach instead of indefinitely walking into low cover.
             // Recheck at contact so moving a crate during windup still matters.
             if (!slime && melee && dist > engageDistance && dist < engageDistance + 2.4f &&
@@ -800,6 +826,25 @@ namespace DungeonGen
         /// frame is a full path recalculation and adds its own micro-jitter.</summary>
         void Approach(Vector3 target)
         {
+            if(cavern){
+                if(Time.time<caveRepath)return;
+                var feet=LimestoneGrotto.Feet(senses.CurrentTarget);
+                var gap=(feet-transform.position).sqrMagnitude;
+                // The scout takes a shoulder on approach, then closes to bite.
+                float flank=kobold && kobold.Scout && gap>9 && gap<49?1.45f:0;
+                caveRepath=Time.time+(body.IsBlocked?.52f:.32f);
+                if(!stoppedAgent && body.Agent.hasPath && !body.IsBlocked &&
+                    (feet-lastRepathTarget).sqrMagnitude<.09f)return;
+                cavePath??=new NavMeshPath();
+                if(LimestoneGrotto.Pursue(body.Agent,body.NavFilter,cavePath,feet,flank)){
+                    lastRepathTarget=flank==0?feet:Vector3.positiveInfinity;
+                    stoppedAgent=false;
+                }else{
+                    body.Stop();
+                    stoppedAgent=true;
+                }
+                return;
+            }
             if (!stoppedAgent && (target - lastRepathTarget).sqrMagnitude < repathThreshold * repathThreshold) return;
             stoppedAgent = false;
             if (body.SetDestination(target)) lastRepathTarget = target;

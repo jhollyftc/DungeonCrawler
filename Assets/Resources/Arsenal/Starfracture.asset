@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: Starfracture
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 1
+  power: 3
+  heavyDamage: 14
+  bonus: 3
+  tempo: 1
+  technique: Lightning arcs to a second foe
+  displayName: Starfracture
+  viewmodelPrefab: {fileID: 63290349413476931, guid: 6abc8fe64ec6b05429c98f027bf90013, type: 3}
+  worldPrefab: {fileID: 8919141566882431153, guid: 11d1e3bb3c21f2c4aa2fd4f26fcafa36, type: 3}
+  damage: 4
+  range: 1.84
+  sweepRadius: 0.06
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 5
+  poiseDamage: 25
+  moveSpeedMultiplier: 1
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

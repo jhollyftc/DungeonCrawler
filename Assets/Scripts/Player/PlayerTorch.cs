@@ -100,9 +100,20 @@ namespace DungeonGen
             Apply(1f);
         }
 
+        bool dimmed;
+        float FlameGain => 1f - .72f*ShadeLight.Loss(torchLight.transform.position);
+
         void Update()
         {
-            if (Mathf.Approximately(t01, target)) return;
+            if (Mathf.Approximately(t01, target))
+            {
+                if (!flicker && (ShadeLight.Active || dimmed) && torchLight)
+                {
+                    torchLight.intensity=baseIntensity*Mathf.Lerp(stowedIntensityScale,1f,t01)*FlameGain;
+                    dimmed=ShadeLight.Active;
+                }
+                return;
+            }
 
             t01 = easeTime <= 0f
                 ? target
@@ -126,7 +137,7 @@ namespace DungeonGen
         {
             if (!torchLight || !isActiveAndEnabled || !IsHeld) return;
             if (illumination) illumination.Follow(point,pulse);
-            if (!flicker) torchLight.intensity = baseIntensity * Mathf.Lerp(stowedIntensityScale, 1f, t01) * (1 + pulse);
+            if (!flicker) torchLight.intensity = baseIntensity * Mathf.Lerp(stowedIntensityScale, 1f, t01) * (1 + pulse) * FlameGain;
         }
 
         internal void ResetFlame()
@@ -156,7 +167,11 @@ namespace DungeonGen
             // Through SetBaseIntensity when a flicker owns the light, so the pulse keeps
             // running around the new level instead of fighting it (§5's write-only-owner rule).
             if (flicker != null) flicker.SetBaseIntensity(intensity);
-            else torchLight.intensity = intensity;
+            else
+            {
+                torchLight.intensity = intensity * FlameGain;
+                dimmed=ShadeLight.Active;
+            }
             torchLight.range = range;
         }
 

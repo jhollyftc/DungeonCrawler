@@ -129,6 +129,7 @@ namespace DungeonGen
             melee.damage=bite ? biteDamage : low ? feintDamage : rakeDamage;
             melee.windup=rig.ContactTime;
             melee.recovery=rig.AttackDuration-rig.ContactTime+.25f;
+            if(brain.cavern)melee.recovery+=.24f;
             melee.poiseDamage=bite ? 14 : low ? 10 : 7;
             melee.knockback=bite ? 2 : 1;
             melee.originHeight=low ? .51f : bite ? 1.04f : .9f;

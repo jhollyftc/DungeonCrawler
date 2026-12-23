@@ -11,9 +11,32 @@ namespace DungeonGen
         public Mesh separatedSkin;
         public CharacterJoint[] seams;
         bool released;
+        internal static readonly System.Collections.Generic.List<SkeletonBreakup> Fallen=new();
+        internal bool Conjured;
+        internal ShrineNecromancer Claim;
+        internal Transform Pelvis { get; private set; }
+        internal float SettledAt { get; private set; }
+
+        internal void RememberDeath(GameObject killer)
+        {
+            if(Conjured || !body || !killer || !killer.GetComponentInParent<FirstPersonController>() ||
+               TryGetComponent<ShrineNecromancer>(out _))return;
+            foreach(var bone in body.bones)
+                if(bone && bone.name=="mixamorig:Hips"){Pelvis=bone;break;}
+            if(Pelvis && !Fallen.Contains(this))Fallen.Add(this);
+        }
+
+        internal void Forget()
+        {
+            Fallen.Remove(this);
+            Claim=null;
+        }
+
+        void OnDisable()=>Forget();
 
         internal void Release(Vector3 hit, Vector3 impulse)
         {
+            SettledAt=Time.time+.72f;
             if (released || !body || !separatedSkin || seams == null || seams.Length == 0) return;
             released = true;
             body.sharedMesh = separatedSkin;

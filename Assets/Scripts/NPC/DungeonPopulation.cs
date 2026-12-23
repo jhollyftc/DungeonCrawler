@@ -84,11 +84,24 @@ namespace DungeonGen
             public Vector3 approach;
         }
 
+        [Min(0)] public int hallwayRats=20, crawlwayRats=8;
+        [Tooltip("Maximum hallway shade encounters per floor. Shrine encounters have separate rolls.")]
+        [Range(0,10)] public int shadowAmbushes=4;
+        [Tooltip("Chance of one ambush in each shrine and each reliquary, rolled separately.")]
+        [Range(0,1)] public float shrineShadeChance=.9f;
+        [Min(0)] public int vineBarriers=5;
+        [Range(0,.5f)] public float prisonSleeperShare=.32f;
+        [Tooltip("Fraction of crawlway rat slots occupied by stone spiders.")] [Range(0,1)] public float stoneSpiderShare=.25f;
+        [Range(0,.5f)] public float prisonRatShare=.24f;
+
         internal void Populate(DungeonVisualizer vis, DungeonGenerator gen, DungeonNavBaker baker, Transform root)
         {
             int depth = vis.config.depth;
             int limit = Mathf.Min(baker.npcCount, startingPopulation + growthPerDepth * (depth-1));
             var rng = new System.Random(unchecked(vis.seed * 397 ^ depth ^ 0x3821));
+            var crypt = new System.Random(gen.DecorSalt(49217));
+            var tracker=vis.GetComponent<PlayerRoomTracker>();
+            int sleeping=0;
             var start = gen.Rooms.Find(r => r.Type == RoomType.Start);
             var playerRoom = TryGetComponent<DungeonPlayerSpawner>(out var player) && player.spawnOnPlay
                 ? gen.Rooms.Find(r => r.Type == player.spawnRoomType) : start;
@@ -101,7 +114,7 @@ namespace DungeonGen
             for (int i=0; i<gen.Rooms.Count; i++)
             {
                 var room=gen.Rooms[i];
-                if (room==playerRoom || room==start || room.Type==RoomType.Merchant || room.Type==RoomType.Exit) continue;
+                if (room.SecretVault || room==playerRoom || room==start || room.Type==RoomType.Merchant || room.Type==RoomType.Exit) continue;
                 var site=new Site {room=room,hops=hops[i]};
                 for (int x=room.Bounds.xMin; x<room.Bounds.xMax; x++)
                 for (int z=room.Bounds.zMin; z<room.Bounds.zMax; z++)
@@ -127,6 +140,9 @@ namespace DungeonGen
             }
 
             var prefabs = new[] {baker.npcPrefab,slime,skeleton,armedSkeleton};
+            var votary = depth>=skeletonDepth ? Resources.Load<GameObject>("ShrineSkeleton") : null;
+            var warden = depth>=armedDepth ? Resources.Load<GameObject>("ArmoredSkeleton") : null;
+            int wardens=0;
             bool Place(Kind kind, bool early=false)
             {
                 var prefab=prefabs[(int)kind];
@@ -210,8 +226,38 @@ namespace DungeonGen
                     Vector3 facing=FaceDoor(site,p,(end-p).normalized);
                     if(hall && !partner.HasValue && site.approach!=Vector3.zero)
                         facing=site.approach;
-                    var mob=Instantiate(prefab,p,Quaternion.LookRotation(facing),root);
-                    mob.name=$"{prefab.name}_{root.childCount-1}";
+                    // Replace room leaders in place. Preserve the encounter budget,
+                    // regular escorts, corridor patrols and prison sleepers.
+                    var resident=prefab;
+                    if(!hall && !partner.HasValue)
+                    {
+                        if(votary && prefab==skeleton && site.room.Type is RoomType.Shrine or RoomType.Reliquary)
+                        {
+                            resident=votary;
+                            duty=Duty.Guard;
+                        }
+                        else if(warden && prefab==armedSkeleton && wardens<2 &&
+                                (site.room.Type is RoomType.Armory or RoomType.Treasury or RoomType.Barracks ||
+                                 (wardens==0 && depth>=armedDepth+2)))
+                        {
+                            resident=warden;
+                            wardens++;
+                        }
+                    }
+                    var mob=Instantiate(resident,p,Quaternion.LookRotation(facing),root);
+                    mob.name=$"{resident.name}_{root.childCount-1}";
+                    if (resident==skeleton && (sleeping==0 || crypt.NextDouble()<.39))
+                    {
+                        var pose=(SkeletonAmbush.Rest)(sleeping%3);
+                        float range=3.2f+1.4f*(float)crypt.NextDouble();
+                        if (SkeletonAmbush.Place(mob,tracker,pose,range) ||
+                            (pose==SkeletonAmbush.Rest.Seated && SkeletonAmbush.Place(mob,tracker,SkeletonAmbush.Rest.Fallen,range)))
+                        {
+                            sleeping++;
+                            p=mob.transform.position;
+                            facing=mob.transform.forward;
+                        }
+                    }
                     Assign(mob.transform,duty,facing,end,site.room);
                     placed=p;
                     return true;
@@ -275,6 +321,64 @@ namespace DungeonGen
                 if(prefabs[(int)kind] && TryPlace(prefabs[(int)kind],s,duty,out _,s.leader))s.occupants++;
             }
             Debug.Log($"[Population] {root.childCount}/{limit} residents, seed {vis.seed}, depth {depth}.");
+            var crawler=baker.koboldPrefab ? baker.koboldPrefab.GetComponent<NavMeshAgent>() : null;
+            DungeonRat.Populate(vis,gen,root,tracker,hallwayRats,crawler?crawlwayRats:0,crawler?crawler.agentTypeID:0,
+                PrisonEncounters(),prisonRatShare,stoneSpiderShare);
+            if(tracker && (shadowAmbushes>0 || shrineShadeChance>0))
+                root.gameObject.AddComponent<ShadowAmbush>().Build(vis,tracker,shadowAmbushes,shrineShadeChance);
+
+            List<PrisonSpec> PrisonEncounters()
+            {
+                var cells=gen.Prisons.FindAll(cell=>cell.IsEnterable);
+                var roll=new System.Random(gen.DecorSalt(93731));
+                for(int i=cells.Count-1;i>0;i--)
+                {
+                    int j=roll.Next(i+1);
+                    (cells[i],cells[j])=(cells[j],cells[i]);
+                }
+                // Keep egg clutches available for their own ambush instead of a sleeper.
+                var nests=new HashSet<Vector3Int>();
+                if(stoneSpiderShare>0)
+                    foreach(var egg in vis.GetComponentsInChildren<SpiderEgg>())nests.Add(egg.Cell);
+                if(!tracker || !skeleton || depth<skeletonDepth || prisonSleeperShare<=0)return cells;
+                int goal=Mathf.Min(cells.Count/2,Mathf.RoundToInt(cells.Count*prisonSleeperShare));
+                int firstPose=roll.Next(2),count=0;
+                var capsule=skeleton.GetComponent<CharacterController>();
+                var filter=new NavMeshQueryFilter{agentTypeID=skeleton.GetComponent<NavMeshAgent>().agentTypeID,areaMask=NavMesh.AllAreas};
+                for(int i=cells.Count-1;i>=0 && count<goal;i--)
+                {
+                    var prison=cells[i];
+                    if(nests.Contains(prison.MouthCell))continue;
+                    foreach(var tile in prison.Interior(gen))
+                    {
+                        var point=Center(tile);
+                        if(!NavMesh.SamplePosition(point,out var hit,.64f,filter) || !Clear(hit.position,capsule,root))continue;
+                        Vector3 facing=-(Vector3)prison.Direction;
+                        var mob=Instantiate(skeleton,hit.position,Quaternion.LookRotation(facing),root);
+                        bool sit=(firstPose+count)%2==0;
+                        var preferred=sit?SkeletonAmbush.Rest.Seated:SkeletonAmbush.Rest.Fallen;
+                        var alternate=sit?SkeletonAmbush.Rest.Fallen:SkeletonAmbush.Rest.Seated;
+                        if(!SkeletonAmbush.Place(mob,tracker,preferred,2.85f) &&
+                           !SkeletonAmbush.Place(mob,tracker,alternate,2.85f))
+                        {
+                            mob.SetActive(false);
+                            mob.transform.SetParent(null);
+                            Destroy(mob);
+                            continue;
+                        }
+                        mob.name="Prison Sleeper";
+                        Assign(mob.transform,Duty.Guard,mob.transform.forward,mob.transform.position,null);
+                        cells.RemoveAt(i);
+                        count++;
+                        break;
+                    }
+                }
+                return cells;
+            }
+            VineBarrier.Populate(vis,gen,root,tracker,vineBarriers);
+            // The previous floor is inactive until deferred destruction ends.
+            if(gen.Cavern!=null && tracker && vis.GetComponentInChildren<LimestoneGrotto>() is LimestoneGrotto cavern)
+                cavern.Populate(gen,root,tracker,this,baker,depth);
         }
 
         IEnumerable<Site> Routes(DungeonGenerator gen,Room entry,float size,GameObject goblin,System.Func<bool> scoutPlaced)
@@ -386,6 +490,8 @@ namespace DungeonGen
 
         static int Affinity(Kind kind, RoomType room) => kind switch
         {
+            Kind.Skeleton when room==RoomType.Shrine => 155,
+            Kind.Sentinel when room is RoomType.Armory or RoomType.Treasury => 140,
             Kind.Sentinel when room is RoomType.Armory or RoomType.Treasury or RoomType.Reliquary or RoomType.Barracks => 90,
             Kind.Skeleton when room is RoomType.Shrine or RoomType.Library or RoomType.Study => 90,
             Kind.Goblin when room is RoomType.Barracks or RoomType.Kitchen or RoomType.ChestVault => 90,

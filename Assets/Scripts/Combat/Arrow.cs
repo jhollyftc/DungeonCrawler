@@ -240,7 +240,9 @@ namespace DungeonGen
                 NoiseBus.Emit(point, impactLoudness, transform, shooterFaction);
 
             OnImpact?.Invoke(point, damaged);
-            Stick(collision.collider, point, dir);
+            if (damaged && collision.collider.TryGetComponent<ShadowSpirit>(out _))
+                Destroy(gameObject);
+            else Stick(collision.collider, point, dir);
         }
 
         /// <summary>

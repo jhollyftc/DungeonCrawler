@@ -514,6 +514,13 @@ namespace DungeonGen
         IEnumerator DeathRoutine()
         {
             yield return new WaitForSeconds(corpseLinger);
+            if(TryGetComponent<SkeletonBreakup>(out var remains))
+            {
+                // A ritual started before cleanup owns the bones until it
+                // succeeds or is interrupted. Never target a sinking body.
+                while(remains && remains.Claim && remains.Claim.Casting)yield return null;
+                if(remains)remains.Forget();
+            }
 
             // Freeze the settled pose, then sink every bone (moving the root won't —
             // ragdoll bones live in world space, independent of the transform).

@@ -27,6 +27,7 @@ namespace DungeonGen
         AudioSource voice;
         AudioClip wisp, passing, sigil, skull;
         Site current;
+        internal bool Playing => current!=null;
         PlayerLoadout loadout;
         Vector3 lastEye;
         bool seen;
@@ -109,6 +110,7 @@ namespace DungeonGen
             {
                 var brain = contacts[i].GetComponentInParent<NpcBrain>();
                 if (brain && brain.isActiveAndEnabled && brain.IsAlerted) return true;
+                if (contacts[i].TryGetComponent<ShadowSpirit>(out _)) return true;
             }
             return false;
         }
@@ -240,8 +242,27 @@ namespace DungeonGen
         readonly List<Vector2> coords=new(768);
         readonly List<int> triangles=new(1152);
 
+        Vector3 shadeX,shadeY;
+        System.Action<Vector3,float,float,float> shadeTrace;
+        internal static void Silhouette(Vector3 shoulder,Vector3 side,Vector3 up,float phase,float time,float amount,
+            System.Action<Vector3,float,float,float> trace)
+        {
+            trace(shoulder+side*.07f+up*.285f,.205f,.25f,.86f*amount);
+            trace(shoulder,.48f,.31f,.66f*amount);
+            for(int j=0;j<36;j++)
+            {
+                float u=j/36f;
+                var p=shoulder-up*(1.22f*u)-side*(.47f*u+.055f*Mathf.Sin(phase+u*7+time*4));
+                float r=.37f+.085f*u;
+                trace(p,r,.24f,.27f*(1-u*.65f)*amount);
+                p-=side*(.14f+.63f*u*(.5f+.5f*Mathf.Sin(j*.47f+time)));
+                trace(p,.39f,.17f,.115f*amount*(1-u));
+            }
+        }
+
         void CreateEffect()
         {
+            shadeTrace=(p,w,h,a)=>Trace(p,shadeX*w,shadeY*h,Color.black,0,a);
             var go=new GameObject("Spectral traces");
             go.transform.SetParent(transform,true);
             mesh=new Mesh {name="Spectral traces"};
@@ -397,17 +418,8 @@ namespace DungeonGen
                 float travel=(t-.5f)*3.95f;
                 var shoulder=center+side*travel+up*(.32f+.048f*Mathf.Sin(t*9));
                 if (voice) voice.transform.position=shoulder;
-                Trace(shoulder+side*.07f+up*.285f,x*.205f,y*.25f,Color.black,0,.86f*amount);
-                Trace(shoulder,x*.48f,y*.31f,Color.black,0,.66f*amount);
-                for(int j=0;j<36;j++)
-                {
-                    float u=j/36f;
-                    var p=shoulder-up*(1.22f*u)-side*(.47f*u+.055f*Mathf.Sin(phase+u*7+time*4));
-                    float r=.37f+.085f*u;
-                    Trace(p,x*r,y*.24f,Color.black,0,.27f*(1-u*.65f)*amount);
-                    p-=side*(.14f+.63f*u*(.5f+.5f*Mathf.Sin(j*.47f+time)));
-                    Trace(p,x*.39f,y*.17f,Color.black,0,.115f*amount*(1-u));
-                }
+                shadeX=x;shadeY=y;
+                Silhouette(shoulder,side,up,phase,time,amount,shadeTrace);
             }
             mesh.Clear();
             mesh.SetVertices(vertices);

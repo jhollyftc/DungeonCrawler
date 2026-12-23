@@ -66,3 +66,5 @@ desktop.ini
 /normalized_audio/
 # Local secrets written by `elevenlabs onboard`
 /.env
+
+/tripo.env

@@ -52,10 +52,121 @@ namespace DungeonGen
 
         static void Stock(List<DestructibleProp> eligible, int count)
         {
-            for (int i=0;i<count;i++)
+            // Keep the health rolls intact. Stock a separate group with mana.
+            int total=Mathf.Min(eligible.Count, count+Mathf.CeilToInt(count*.75f));
+            for (int i=0;i<total;i++)
             {
                 var prop = eligible[i];
-                prop.OnDestroyed += _ => HealingFlask.Drop(prop.gameObject);
+                bool mana=i>=count;
+                prop.OnDestroyed += _ => HealingFlask.Drop(prop.gameObject,mana);
+            }
+        }
+
+        static GameObject Crate(RoomStyle style)
+        {
+            foreach(var group in style.roomProps)
+            {
+                if(group?.props==null)continue;
+                foreach(var entry in group.props.entries)
+                {
+                    if(entry?.prefabs==null)continue;
+                    foreach(var prefab in entry.prefabs)
+                        if(prefab && prefab.TryGetComponent<Carryable>(out var item) && item.displayName=="Crate"
+                           && prefab.GetComponent<DestructibleProp>())return prefab;
+                }
+            }
+            return null;
+        }
+
+        // Run after ordinary stocking so these cannot turn into barricades or roll loot twice.
+        internal static void PrisonCaches(DungeonVisualizer vis,DungeonGenerator gen,DecorPacking packing)
+        {
+            var prefab=Crate(vis.roomStyle);
+            if(!prefab)return;
+            // A reroll can leave the inactive previous root until end of frame.
+            Transform root=null;
+            foreach(Transform child in vis.transform)
+                if(child.gameObject.activeSelf && child.name=="DungeonPrisonProps"){root=child;break;}
+            if(!root)return;
+            var rng=new System.Random(gen.DecorSalt(87113));
+            var prisons=gen.Prisons.FindAll(p=>p.IsEnterable);
+            int wanted=Mathf.CeilToInt(prisons.Count*.74f);
+            int stocked=0, lockpicks=0;
+            var rewards=new HashSet<PrisonSpec>();
+            int offset=rng.Next(3);
+            float size=vis.cellSize;
+            Physics.SyncTransforms();
+            while(prisons.Count>0 && stocked<wanted)
+            {
+                int index=rng.Next(prisons.Count);
+                var prison=prisons[index];
+                prisons.RemoveAt(index);
+                foreach(var tile in prison.Interior(gen))
+                {
+                    if(!Place(tile,prison.Direction))continue;
+                    if((offset+stocked)%3==0)lockpicks++;
+                    else rewards.Add(prison);
+                    stocked++;
+                    break;
+                }
+            }
+
+            // Preserve the gate lock budget, but only spend it on optional reward cells.
+            // Never lock the lockpicks themselves, a lever, or a route via a manhole.
+            var doors=vis.GetComponentsInChildren<PrisonDoorMarker>();
+            int budget=0;
+            foreach(var door in doors)if(door.lockRoll)budget++;
+            budget=Mathf.Min(budget,lockpicks);
+            foreach(var gate in gen.Gates)
+                foreach(var lever in gate.Levers)rewards.Remove(gen.PrisonAt(lever.Cell));
+            for(int pass=0;pass<2 && budget>0;pass++)
+            foreach(var door in doors)
+            {
+                if(budget==0)break;
+                if(door.lockRoll!=(pass==0) || !rewards.Contains(door.prison) ||
+                    System.Linq.Enumerable.Any(door.prison.Cells,gen.IsManholeOpening))continue;
+                var panel=door.GetComponentInChildren<PhysicsDoor>();
+                if(panel)
+                {
+                    if(panel.IsLocked)continue;
+                    panel.gameObject.AddComponent<DoorLock>().lockedMessage="Locked   ·   Requires a lockpick";
+                    panel.gameObject.AddComponent<PrisonLock>();
+                }
+                else
+                {
+                    var hinged=door.GetComponentInChildren<HingedDoor>();
+                    if(!hinged)continue;
+                    hinged.locked=true;
+                }
+                budget--;
+            }
+
+            bool Place(Vector3Int tile,Vector3 forward)
+            {
+                Vector3 center=vis.transform.position+(tile+new Vector3(.5f,0,.5f))*size;
+                Vector3 right=Vector3.Cross(Vector3.up,forward)*(rng.Next(2)==0?1:-1);
+                float side=size*.5f-.67f;
+                for(int i=0;i<6;i++)
+                {
+                    var p=center+right*(i%2==0?side:-side)+forward*(1-i/2)*side;
+                    if(side<.62f || !packing.Floor.Fits(tile,new Vector2(p.x,p.z),.61f))continue;
+                    if(!Physics.Raycast(p+Vector3.up*.36f,Vector3.down,out var floor,.52f,1,QueryTriggerInteraction.Ignore)
+                        || floor.normal.y<.93f)continue;
+                    p=floor.point;
+                    if(Physics.CheckBox(p+Vector3.up*.49f,new Vector3(.56f,.437f,.56f),
+                         Quaternion.identity,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                    var rot=Quaternion.Euler(0,rng.Next(-7,8),0)*prefab.transform.rotation;
+                    var crate=Object.Instantiate(prefab,p+Vector3.up*.02f,rot,root);
+                    crate.name="Prison Cache";
+                    int loot=(offset+stocked)%3;
+                    crate.GetComponent<DestructibleProp>().OnDestroyed+=_=>{
+                        if(loot==0)LockpickPickup.Drop(crate);
+                        else HealingFlask.Drop(crate,loot==2);
+                    };
+                    packing.Floor.Add(tile,p,.61f);
+                    return true;
+                }
+                return false;
             }
         }
 

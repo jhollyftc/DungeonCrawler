@@ -108,7 +108,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
@@ -138,6 +138,7 @@ GameObject:
   - component: {fileID: 1781630156019376843}
   - component: {fileID: 5475023397151350468}
   - component: {fileID: 4664651185750108079}
+  - component: {fileID: 495227098877210762}
   m_Layer: 0
   m_Name: FirePlace VFX
   m_TagString: Untagged
@@ -167,7 +168,7 @@ VisualEffect:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8042249383171982293}
-  m_Enabled: 1
+  m_Enabled: 0
   m_Asset: {fileID: 8926484042661614526, guid: 12e033990db18674385154dedfbe6174, type: 3}
   m_InitialEventName: OnPlay
   m_InitialEventNameOverriden: 0
@@ -327,7 +328,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c83fd48d5acf1ae498a21d8344ec0a28, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.TorchFlicker
   amount: 0.25
   speed: 6
@@ -338,3 +339,15 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8362bc422b103204798cdf9f72c94282, type: 3}
   m_PrefabInstance: {fileID: 7877391158469226581}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &495227098877210762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8042249383171982293}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b58f4e47327b4cadafe8729dace67d2a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.HearthFire

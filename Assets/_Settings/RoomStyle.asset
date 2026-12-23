@@ -236,6 +236,12 @@ MonoBehaviour:
     chance: 0.82
     perFloor: 1
     footprint: {x: 2.155, y: 1.0831223}
+  archivePanel: {fileID: 4300000, guid: 5399abc758ad2614284d7644eb231654, type: 2}
+  archivePocket: {fileID: 4300000, guid: 9dbc9b20524d2b64f9f9eee6f9884c3b, type: 2}
+  archiveWood: {fileID: 2100000, guid: 4758be91cb0549d4e885c13f53276fc4, type: 2}
+  archiveSkull: {fileID: 919132149155446097, guid: 0867625478681ad4f8d9770fb054fab8, type: 3}
+  archiveLatch: {fileID: 8300000, guid: e3ed40df487962049ab71a3b067eb02d, type: 3}
+  archiveSlide: {fileID: 8300000, guid: c71ddb3081b23f6499011f1560d811f8, type: 3}
   wallStoryFloors:
   - {fileID: 437718206425680369, guid: 96858aeb387787c4db583da72faf3840, type: 3}
   - {fileID: 2704437264320987252, guid: 2c4856eefb46e4d49aa9ed1c58602db1, type: 3}

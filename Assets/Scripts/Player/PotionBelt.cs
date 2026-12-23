@@ -7,6 +7,10 @@ namespace DungeonGen
     {
         public const int Capacity = 3;
         public int Count { get; private set; }
+        public int ManaCount { get; private set; }
+        internal bool DrinkingMana => drinking && useMana && !swallowed;
+        PlayerMana mana;
+        bool useMana, consumed;
         public float LastDrink { get; private set; } = -10;
         Health hp;
         AudioSource sound;
@@ -26,6 +30,7 @@ namespace DungeonGen
         void Awake()
         {
             hp = GetComponent<Health>();
+            if (!TryGetComponent(out mana)) mana=gameObject.AddComponent<PlayerMana>();
             carry = GetComponent<PlayerCarry>();
             loadout = GetComponent<PlayerLoadout>();
             guard = GetComponent<PlayerGuard>();
@@ -40,7 +45,9 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (Input.GetKeyDown(KeyCode.H)) Drink();
+            else if (Input.GetKeyDown(KeyCode.J)) Drink(true);
             if (!drinking) return;
             if (hp.IsDead || FloorTransition.Active || !pose || !view) { Finish(); return; }
             float t = Time.time - started;
@@ -59,11 +66,36 @@ namespace DungeonGen
                 pose.Pose(Mathf.Min(t,PotionDrinkPose.Lowered),kick);
                 if (t >= PotionDrinkPose.Lowered)
                 {
-                    if (LastDrink >= started) pose.Toss(view, sound, tossIndex++);
+                    if (consumed) pose.Toss(view, sound, tossIndex++);
                     RestoreHands();
                 }
             }
             if (t >= PotionDrinkPose.Lowered + view.stowRaiseTime) Finish();
+        }
+
+        public const int LockpickCapacity = 3;
+        public int Lockpicks { get; private set; } = LockpickCapacity;
+
+        internal bool TakeLockpick(AudioClip pickup)
+        {
+            if(!CanUse)return false;
+            if(Lockpicks>=LockpickCapacity)
+            {
+                PlayerMessage.Show($"Lockpicks full   {Lockpicks}/{LockpickCapacity}");
+                return false;
+            }
+            Lockpicks++;
+            if(pickup)sound.PlayOneShot(pickup,.48f);
+            PlayerMessage.Show($"Lockpick   {Lockpicks}/{LockpickCapacity}   ·   For cells and chests");
+            return true;
+        }
+
+        internal bool SpendLockpick()
+        {
+            if(!CanUse || Lockpicks<=0)return false;
+            Lockpicks--;
+            PlayerMessage.Show($"Unlocked   ·   Lockpicks   {Lockpicks}/{LockpickCapacity}");
+            return true;
         }
 
         bool CanUse => !hp.IsDead && !FloorTransition.Active && Time.timeScale > 0;
@@ -71,28 +103,34 @@ namespace DungeonGen
         internal bool Take(HealingFlask flask)
         {
             if (!CanUse) return false;
-            if (Count >= Capacity)
+            if ((flask.isMana ? ManaCount : Count) >= Capacity)
             {
-                PlayerMessage.Show("Potion belt full");
+                PlayerMessage.Show(flask.isMana ? "Mana potion belt full" : "Health potion belt full");
                 return false;
             }
-            Count++;
+            if (flask.isMana) ManaCount++;
+            else Count++;
             drinks = flask.drinks;
             if (flask.pickup) sound.PlayOneShot(flask.pickup,.42f);
-            PlayerMessage.Show($"Health potion  {Count}/{Capacity}    [H] Drink");
+            PlayerMessage.Show(flask.isMana ? $"Mana potion  {ManaCount}/{Capacity}    [J] Drink" :
+                $"Health potion  {Count}/{Capacity}    [H] Drink");
             return true;
         }
 
-        internal void Drink()
+        internal void Drink(bool blue = false)
         {
             if (drinking || !CanUse || Time.time < readyAt) return;
-            if (Count == 0) { PlayerMessage.Show("No health potions"); return; }
-            if (hp.Current >= hp.max) { PlayerMessage.Show("Health is full"); return; }
+            if ((blue ? ManaCount : Count) == 0)
+            { PlayerMessage.Show(blue ? "No mana potions" : "No health potions"); return; }
+            if (blue ? mana.Current >= PlayerMana.Capacity : hp.Current >= hp.max)
+            { PlayerMessage.Show(blue ? "Mana is full" : "Health is full"); return; }
             if ((carry && carry.HandsBusy) || (loadout && !loadout.CanStow) || (guard && guard.IsGuarding))
             {
                 PlayerMessage.Show("Free your hands to drink");
                 return;
             }
+            useMana = blue;
+            consumed = false;
             readyAt = Time.time + 1.25f;
             // A simplified player without the first-person rig can still heal.
             if (!view || !carry) { Consume(); return; }
@@ -109,6 +147,7 @@ namespace DungeonGen
             view.SetViewmodelStowed(true);
             if (loadout && loadout.torch) loadout.torch.SetHeld(false);
             pose.gameObject.SetActive(true);
+            pose.IsMana=useMana;
             pose.Pose(0,kick);
         }
 
@@ -133,18 +172,29 @@ namespace DungeonGen
 
         void Consume()
         {
-            if (Count == 0 || hp.IsDead || hp.Current >= hp.max) return;
-
-            float before = hp.Current;
-            hp.Heal(HealingFlask.Healing);
-            Count--;
-            LastDrink = Time.time;
+            if (hp.IsDead || consumed) return;
+            if (useMana)
+            {
+                if (ManaCount == 0 || mana.Current >= PlayerMana.Capacity) return;
+                float restored=mana.Refill();
+                ManaCount--;
+                PlayerMessage.Show($"+{restored:0.#} MP    {ManaCount}/{Capacity} mana potions");
+            }
+            else
+            {
+                if (Count == 0 || hp.Current >= hp.max) return;
+                float before = hp.Current;
+                hp.Heal(HealingFlask.Healing);
+                Count--;
+                LastDrink = Time.time;
+                PlayerMessage.Show($"+{hp.Current-before:0.#} HP    {Count}/{Capacity} potions");
+            }
+            consumed=true;
             if (drinks != null && drinks.Length > 0)
             {
                 var clip = drinks[variant++ % drinks.Length];
                 if (clip) sound.PlayOneShot(clip,.68f);
             }
-            PlayerMessage.Show($"+{hp.Current-before:0.#} HP    {Count}/{Capacity} potions");
         }
     }
 }

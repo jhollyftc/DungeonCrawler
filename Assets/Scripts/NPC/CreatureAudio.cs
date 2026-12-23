@@ -10,6 +10,8 @@ namespace DungeonGen
         public AudioClip[] idle, alert, taunt, attack, hurt, stagger, death, steps, hook, slam, stomp, fall;
         [Range(0,1)] public float voiceLevel = .58f, stepLevel = .31f, contactLevel = .8f;
         public AudioClip[] lunge, lash, swing;
+        public AudioClip[] heave;
+        public AudioClip stoneBreak;
         public SurfaceLibrary surfaces;
         Health health;
         NpcLocomotion movement;
@@ -18,6 +20,7 @@ namespace DungeonGen
         MeleeAttack melee;
         SlimeCombat slime;
         OgreBodyLanguage ogre;
+        NpcBrain brain;
         KoboldBodyLanguage kobold;
         Poise poise;
         AudioSource voice;
@@ -36,6 +39,7 @@ namespace DungeonGen
             melee = GetComponent<MeleeAttack>();
             slime = GetComponent<SlimeCombat>();
             ogre = GetComponent<OgreBodyLanguage>();
+            brain = GetComponent<NpcBrain>();
             kobold = GetComponent<KoboldBodyLanguage>();
             poise = GetComponent<Poise>();
         }
@@ -99,12 +103,13 @@ namespace DungeonGen
             if (interrupt) voice.Stop();
             previous = clip;
             voice.pitch = .96f + .08f * (float)random.NextDouble();
+            if(ogre && ogre.cavernTroll) voice.pitch*=.94f;
             AudioOcclusion.PlayOneShot(voice, clip, gain * voiceLevel);
         }
 
         void Spotted(Transform target)
         {
-            if (health.IsDead || Time.time < nextAlert) return;
+            if (health.IsDead || (brain && brain.Disarmed) || Time.time < nextAlert) return;
             nextAlert = Time.time + 14;
             nextTaunt = Time.time + random.Next(7, 15);
             Speak(alert, .9f);
@@ -112,7 +117,12 @@ namespace DungeonGen
 
         void Attack()
         {
-            if (!existing && !health.IsDead) Speak(attack, 1, true);
+            if (!existing && !health.IsDead && !(ogre && ogre.cavernTroll)) Speak(attack, 1, true);
+        }
+
+        internal void TrollEffort(bool throwing)
+        {
+            if (isActiveAndEnabled && !health.IsDead) Speak(throwing ? heave : attack, 1, true);
         }
 
         void Hurt(DamageInfo hit)
@@ -180,20 +190,22 @@ namespace DungeonGen
             var clip = Pick(bank, lastStep);
             if (!clip) return;
             if (bank == steps) lastStep = clip;
-            OneShotAudioPool.Play(clip, transform.position, level,
-                .95f + .1f * (float)random.NextDouble(), group, AudioSpatial.Default);
+            float pitch=.95f + .1f * (float)random.NextDouble();
+            if(ogre && ogre.cavernTroll) pitch*=bank==death ? .93f : .96f;
+            OneShotAudioPool.Play(clip, transform.position, level, pitch, group, AudioSpatial.Default);
         }
 
         void Update()
         {
-            if (health.IsDead) return;
+            if (health.IsDead || (brain && brain.Disarmed)) return;
             if (slime)
             {
                 if (slime.Active && !attacking) Attack();
                 attacking = slime.Active;
             }
             float speed = movement ? movement.CurrentSpeed : 0;
-            if (attacking || (melee && melee.PoseDriven) || speed > .3f) return;
+            if (ogre && ogre.cavernTroll && (ogre.Attacking || ogre.Moving>.25f)) return;
+            if (attacking || (melee && melee.PoseDriven && !(ogre && ogre.cavernTroll)) || speed > .3f) return;
             if (senses && senses.SeesTarget)
             {
                 if (Time.time < nextTaunt) return;

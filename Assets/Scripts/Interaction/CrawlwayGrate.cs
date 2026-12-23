@@ -309,6 +309,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if (Hitstop.Paused) return;
             if (!IsGripped) return;
 
             Transform part = grate != null ? grate : transform;

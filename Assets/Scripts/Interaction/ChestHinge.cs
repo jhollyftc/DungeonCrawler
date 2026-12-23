@@ -18,6 +18,27 @@ namespace DungeonGen
 
         [Header("Lid")]
         public Transform lid;
+        public bool treasure;
+        internal bool BehindWaterfall;
+        internal bool OutOfReach(Vector3 p)=>BehindWaterfall && (p-transform.position).sqrMagnitude>3.1f*3.1f;
+        internal bool Locked { get; private set; }
+        internal bool Disguised { get; set; }
+        TreasureChest contents;
+        bool mimicActive;
+        internal bool HasTreasureGlint => contents && !contents.Empty && !isOpen && !mimicActive && currentAngle == 0;
+
+        internal void Stock(TreasureChest loot, bool locked)
+        {
+            contents = loot;
+            Locked = locked;
+        }
+
+        internal void Unlock()
+        {
+            mimicActive = false;
+            Locked = false;
+            Toggle();
+        }
         public RotationAxis rotationAxis = RotationAxis.X;
 
         [Header("Movement")]
@@ -35,13 +56,16 @@ namespace DungeonGen
         public AudioClip openClip;
         public AudioClip closeClip;
 
-        bool isOpen;
+        bool isOpen, breached;
+        // A reclosed or awakened chest is no longer an undiscovered cache.
+        internal bool Unopened => contents && !breached && !startOpen && !contents.Empty;
         float currentAngle;
         float targetAngle;
 
         Quaternion lidRestRotation;
 
-        public string Prompt => isOpen ? "Close" : "Open";
+        public string Prompt => Locked ? "Pick chest lock · 1 lockpick" :
+            isOpen ? "Close" : contents && contents.Empty ? "Open empty chest" : treasure ? "Open chest" : "Open";
 
         void Awake()
         {
@@ -62,9 +86,37 @@ namespace DungeonGen
 
         public void Interact(Transform interactor)
         {
+            if (BehindWaterfall && (!interactor || OutOfReach(interactor.position)))return;
+            if (Disguised)
+            {
+                breached = true;
+                Disguised = false;
+                mimicActive = true;
+                ChestMimic.Wake(this,interactor);
+                return;
+            }
+            if (Locked)
+            {
+                var belt = interactor.GetComponentInParent<PotionBelt>();
+                if (!belt || belt.Lockpicks == 0)
+                {
+                    PlayerMessage.Show("Locked chest · Requires a lockpick");
+                    return;
+                }
+                Vector3 front = -transform.right;
+                PlayerLockpicking.Begin(belt, this, transform.position + front*.323f + Vector3.up*.316f, front);
+                return;
+            }
+            Toggle();
+        }
+
+        void Toggle()
+        {
+            breached = true;
             isOpen = !isOpen;
             targetAngle = isOpen ? openAngle : 0f;
 
+            if (contents) contents.Reveal(isOpen);
             Play(isOpen ? openClip : closeClip);
         }
 
