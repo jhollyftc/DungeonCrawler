@@ -124,7 +124,12 @@ namespace DungeonGen
                 _ => Attack.Rake
             };
             if (rig.underCover && move==Attack.Snap) move=previous==Attack.Rake ? Attack.Feint : Attack.Rake;
-            if(!rig.TryAttack(move))return;
+            if(!CoopSession.Predicting)PlayMove(move);
+        }
+
+        internal void PlayMove(KoboldBodyLanguage.Attack move)
+        {
+            if(!rig || !melee || !rig.TryAttack(move))return;
             bool bite=move==Attack.Snap, low=move==Attack.Feint;
             melee.damage=bite ? biteDamage : low ? feintDamage : rakeDamage;
             melee.windup=rig.ContactTime;
@@ -139,7 +144,7 @@ namespace DungeonGen
             melee.range=bite ? 1.08f : .84f;
             body.Stop();
             if(!melee.BeginAttack(true))rig.CancelAttack();
-            else previous=move;
+            else {previous=move;CoopSession.Strike(this,(int)move);}
         }
 
         float nextDodge;

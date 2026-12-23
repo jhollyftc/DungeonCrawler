@@ -8,6 +8,8 @@
     "com.unity.inputsystem": "1.19.0",
     "com.unity.learn.iet-framework": "5.0.4",
     "com.unity.multiplayer.center": "1.0.1",
+    "com.unity.netcode.gameobjects": "2.14.0",
+    "com.unity.services.multiplayer": "2.6.0",
     "com.unity.render-pipelines.universal": "17.5.0",
     "com.unity.ugui": "2.5.0",
     "com.unity.visualeffectgraph": "17.5.0",

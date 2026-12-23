@@ -45,7 +45,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             if (Input.GetKeyDown(KeyCode.H)) Drink();
             else if (Input.GetKeyDown(KeyCode.J)) Drink(true);
             if (!drinking) return;

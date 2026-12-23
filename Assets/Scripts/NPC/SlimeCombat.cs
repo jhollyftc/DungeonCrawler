@@ -124,7 +124,7 @@ namespace DungeonGen
 
         public void TryStart(Transform target, float distance)
         {
-            if (!isActiveAndEnabled || Active || health.IsDead || Time.time < readyAt || distance > 1.41f) return;
+            if (CoopSession.Predicting || !isActiveAndEnabled || Active || health.IsDead || Time.time < readyAt || distance > 1.41f) return;
             Vector3 delta = target.position - transform.position;
             delta.y = 0;
             if (Vector3.Dot(transform.forward, delta.normalized) < 0.97f) return;
@@ -137,6 +137,19 @@ namespace DungeonGen
             if (previous != Move.Slam && (distance < 1.12f || (previous == Move.Lash && distance <= 1.28f))) Current = Move.Slam;
             else if (previous == Move.Lunge || (distance > 1.3f && previous != Move.Lash)) Current = Move.Lash;
             else Current = Move.Lunge;
+            CoopSession.Strike(this,(int)Current,target==CoopSession.Ally);
+            BeginMove();
+        }
+        internal void PlayMove(Move move,Transform target)
+        {
+            if(!target || !body || !target.TryGetComponent(out victim))return;
+            capsule=victim.GetComponent<Collider>();
+            if(!capsule)return;
+            Current=move;
+            BeginMove();
+        }
+        void BeginMove()
+        {
             previous = Current;
             started = Time.timeAsDouble;
             resolved = false;

@@ -67,6 +67,8 @@ namespace DungeonGen
             paperSound.ignoreListenerPause=true;
             if (wasOpen && unroll) paperSound.PlayOneShot(unroll,.55f);
             Redraw();
+            foreach(var p in pendingPins)ReceivePin(p.Key,p.Value.type,p.Value.note,p.Value.point);
+            pendingPins.Clear();
             if(below) FocusCave();
             return true;
         }
@@ -252,6 +254,25 @@ namespace DungeonGen
             hint.text=labels[selected.type]+"   —   "+(draft.Length==0?"Type a note…":draft.Insert(caret,"|"));
         }
 
+        readonly Dictionary<Vector3Int,(int type,string note,Vector2? point)> pendingPins=new();
+        internal void ReceivePin(Vector3Int cell,int type,string note,Vector2? point)
+        {
+            if(!Expanded){pendingPins[cell]=(type,note,point);return;}
+            if(!viewport || symbols==null || type>=symbols.Length)return;
+            if(pins.Remove(cell,out var old))
+            {
+                if(selected==old)selected=null;
+                if(preview==old)preview=null;
+                Destroy(old.icon.gameObject);
+            }
+            if(type>=0)
+            {
+                var icon=Layer("Companion ink",viewport,symbols[type],new Rect(0,0,1,1));
+                icon.color=dyes[type];
+                pins[cell]=new Pin{icon=icon,type=type,note=note,precise=point};
+            }
+            ProjectChart();
+        }
         void FinishNote(bool commit)
         {
             if(selected==null) return;
@@ -259,6 +280,7 @@ namespace DungeonGen
             {
                 selected.type=brush;
                 selected.note=draft.Trim();
+                foreach(var p in pins)if(p.Value==selected)CoopSession.Mark(p.Key,brush,selected.note,selected.precise);
             }
             selected.icon.texture=symbols[selected.type];
             selected.icon.color=dyes[selected.type];
@@ -335,7 +357,7 @@ namespace DungeonGen
             FinishNote(true);
             if(erase)
             {
-                if(pins.Remove(cell,out var removed)) Destroy(removed.icon.gameObject);
+                if(pins.Remove(cell,out var removed)){Destroy(removed.icon.gameObject);CoopSession.Mark(cell,-1,"",null);}
                 ProjectChart();
                 return removed!=null;
             }

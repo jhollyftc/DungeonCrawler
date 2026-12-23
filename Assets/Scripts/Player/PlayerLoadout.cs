@@ -103,7 +103,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             TickTorch();
             if (Input.GetKeyDown(meleeKey)) TryEquip(Slot.Melee);
             else if (Input.GetKeyDown(bowKey)) TryEquip(Slot.Bow);

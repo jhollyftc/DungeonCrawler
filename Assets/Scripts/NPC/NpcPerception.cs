@@ -134,6 +134,16 @@ namespace DungeonGen
         {
             // Sight disabled reads as "sees nothing", so awareness decays normally and
             // the NPC falls back to hearing alone — that's the isolation test.
+            if(CoopSession.Live)
+            {
+                player=CoopSession.LocalRoot;
+                playerEye=player?player.GetComponent<FirstPersonController>().cam:null;
+                var other=CoopSession.OtherEye;
+                if(other && SightEnabled && (!playerEye ||
+                    (other.position-transform.position).sqrMagnitude<(playerEye.position-transform.position).sqrMagnitude ||
+                    !CanSee(playerEye.position,player)) && CanSee(other.position,other.parent))
+                {player=other.parent;playerEye=other;}
+            }
             bool sees = SightEnabled && playerEye != null && CanSee(playerEye.position, player);
 
             if (sees)

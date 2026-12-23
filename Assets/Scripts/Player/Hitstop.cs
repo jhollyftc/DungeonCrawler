@@ -26,13 +26,13 @@ namespace DungeonGen
             active = false;
             restoreAtUnscaled = 0;
             Paused = paused;
-            Time.timeScale = paused ? 0f : 1f;
+            Time.timeScale = paused && !CoopSession.Live ? 0f : 1f;
         }
 
         /// <summary>Dip global time to `scale` for `duration` seconds (unscaled).</summary>
         public static void Request(float duration, float scale)
         {
-            if (Paused || duration <= 0f) return;
+            if (CoopSession.Live || Paused || duration <= 0f) return;
             scale = Mathf.Clamp(scale, 0f, 1f);
 
             EnsureRunner();

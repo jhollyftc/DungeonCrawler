@@ -30,6 +30,7 @@ namespace DungeonGen
 
         public string Prompt => weapon != null ? weapon.Summary : "Pick up weapon";
 
+        void OnEnable()=>CoopSession.Created(this);
         public void Interact(Transform interactor)
         {
             if (!isActiveAndEnabled) return;
@@ -57,6 +58,7 @@ namespace DungeonGen
             if (!slots.weaponSocket || (hand && (hand.IsSwinging || hand.IsCharging || hand.IsBashing || hand.WindingBash))) return;
             slots.Equip(weapon);
             enabled = false;
+            CoopSession.Taken(this);
             Destroy(gameObject);
         }
     }

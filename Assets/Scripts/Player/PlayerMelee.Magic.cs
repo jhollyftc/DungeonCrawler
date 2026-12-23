@@ -82,6 +82,8 @@ namespace DungeonGen
         }
 
         float healingLeft;
+        internal static void ReplaySpell(Power power,Vector3 start,Vector3 end,float radius,WeaponDefinition.Edge edge)
+            =>ArcaneBurst?.Invoke(power,start,end,radius,edge);
         void CastWeapon()
         {
             healingLeft=8;

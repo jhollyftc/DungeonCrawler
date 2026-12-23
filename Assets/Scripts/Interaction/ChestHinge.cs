@@ -92,6 +92,7 @@ namespace DungeonGen
                 breached = true;
                 Disguised = false;
                 mimicActive = true;
+                CoopSession.Publish(this,2);
                 ChestMimic.Wake(this,interactor);
                 return;
             }
@@ -110,12 +111,19 @@ namespace DungeonGen
             Toggle();
         }
 
+        internal void SyncOpen(float state,Transform opener)
+        {
+            if(state==2){if(Disguised)Interact(opener);return;}
+            Locked=false;
+            if(isOpen!=(state==1))Toggle();
+        }
         void Toggle()
         {
             breached = true;
             isOpen = !isOpen;
             targetAngle = isOpen ? openAngle : 0f;
 
+            CoopSession.Publish(this,isOpen?1:0);
             if (contents) contents.Reveal(isOpen);
             Play(isOpen ? openClip : closeClip);
         }

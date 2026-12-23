@@ -50,6 +50,7 @@ namespace DungeonGen
         void Awake()
         {
             Current = max;
+            CoopSession.Created(this);
 
             // Cached, not fetched per hit — TakeDamage runs on every arrow, swing and barrel
             // in a crowd. Sorted so a parry resolves before flat armour reduction; a
@@ -69,9 +70,23 @@ namespace DungeonGen
         // impacts, interrupting attacks, or pushing a rat back every tick.
         internal void TakePeriodicDamage(in DamageInfo info) => ApplyDamage(info,true);
 
+        internal void ScaleForPair(){max*=1.35f;Current*=1.35f;}
+        internal void SyncLife(float value){if(!IsDead)Current=Mathf.Clamp(value,0,max);}
+        internal void Recover(){SyncLife(max*.45f);}
+        internal void Replicate(float value,DamageInfo blow)
+        {
+            if(IsDead)return;
+            LastDamage=Mathf.Max(0,Current-value);
+            SyncLife(value);
+            SurfaceImpact.ReportDamage(this,blow);
+            OnDamaged?.Invoke(blow);
+            if(Current<=0){IsDead=true;OnDied?.Invoke(blow);}
+            if(animator)animator.SetFloat("Health",Current);
+        }
+
         void ApplyDamage(in DamageInfo info,bool periodic)
         {
-            if (IsDead) return;
+            if (IsDead || CoopSession.Route(this,info,periodic)) return;
 
             // Let the victim's own defences alter the blow FIRST — a raised shield, a parry,
             // future armour. Consulted here rather than in each attacker so blocking works
@@ -100,6 +115,7 @@ namespace DungeonGen
 
             LastDamage = Mathf.Min(Current,Mathf.Max(0f,blow.amount));
             Current -= LastDamage;
+            bool cooperativePlayer=CoopSession.Outcome(this,blow);
 
             if (debugDamage)
                 Debug.Log($"[Health] {name} took {blow.amount:0.#} {blow.type} damage " +
@@ -112,7 +128,7 @@ namespace DungeonGen
                 OnDamaged?.Invoke(blow);
             }
 
-            if (Current <= 0f)
+            if (Current <= 0f && !cooperativePlayer)
             {
                 IsDead = true;
                 OnDied?.Invoke(blow);   // the blow that actually killed, post-mitigation

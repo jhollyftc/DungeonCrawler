@@ -112,13 +112,13 @@ namespace DungeonGen
 
         void Update()
         {
-            if(Hitstop.Paused || Time.deltaTime<=0)return;
+            if((Hitstop.Paused && !CoopSession.Live) || Time.deltaTime<=0)return;
             if(phase==Phase.Dead)return;
             float dt=Time.deltaTime*ElementSpeed;
             clock+=dt;
             cooldown-=dt;
             if(!agent.isOnNavMesh || !tracker || !tracker.player)return;
-            var player=tracker.player;
+            var player=CoopSession.Closest(transform.position,tracker.player);
             if((phase==Phase.Watch || phase==Phase.Submerged) && (player.position-transform.position).sqrMagnitude>144)return;
             if(!target || target.transform!=player)target=player.GetComponent<Health>();
             var feet=LimestoneGrotto.Feet(player);
@@ -214,7 +214,7 @@ namespace DungeonGen
 
         void LookAtPlayer(float dt)
         {
-            var focus=tracker.player.position+Vector3.up*.48f;
+            var focus=CoopSession.Closest(transform.position,tracker.player).position+Vector3.up*.48f;
             for(int i=3;i<=4;i++){
                 var eye=bones[i];
                 var sight=bones[1].InverseTransformDirection(focus-eye.position);

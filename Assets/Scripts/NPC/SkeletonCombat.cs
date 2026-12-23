@@ -80,21 +80,35 @@ namespace DungeonGen
             if (Vector3.Dot(transform.forward,offset.normalized) < 0.97f) return;
             if (target.TryGetComponent<Health>(out var victim) && victim.IsDead) return;
 
+            if(CoopSession.Predicting)return;
             if (Guard) PrepareArmed(distance, opening, guarded);
             else PrepareUnarmed(distance, opening, guarded);
+            BeginMove();
+        }
+        internal void PlayMove(Move move)
+        {
+            if(!melee || !melee.CanAttack || Active)return;
+            if(Guard)PrepareArmed(1,false,false,move);
+            else PrepareUnarmed(1,false,false,move);
+            BeginMove();
+        }
+        void BeginMove()
+        {
             melee.windup = Impact;
             start = Time.timeAsDouble;
             landed = interrupted = false;
             if (!melee.BeginAttack(true)) { Current = Move.None; return; }
             previous = Current;
+            CoopSession.Strike(this,(int)Current);
         }
 
-        void PrepareUnarmed(float distance, bool opening, bool guarded)
+        void PrepareUnarmed(float distance, bool opening, bool guarded, Move forced=Move.None)
         {
             if (guarded && previous != Move.Smash) Current = Move.Smash;
             else if (opening || distance > 1.38f) Current = Move.Thrust;
             else if (distance < 1.26f && previous != Move.Smash) Current = Move.Smash;
             else Current = previous == Move.Rake ? Move.Thrust : previous == Move.Thrust ? Move.Smash : Move.Rake;
+            if(forced!=Move.None)Current=forced;
             bool smash = Current == Move.Smash, thrust = Current == Move.Thrust;
             melee.damage = baseDamage * (smash ? 1.5f : thrust ? 0.75f : 1);
             melee.recovery = baseRecovery * (smash ? 1.35f : thrust ? 0.9f : 1);
@@ -108,12 +122,13 @@ namespace DungeonGen
 
         }
 
-        void PrepareArmed(float distance, bool opening, bool guarded)
+        void PrepareArmed(float distance, bool opening, bool guarded, Move forced=Move.None)
         {
             if (Guard.Riposte || opening || distance > 1.99f) Current = Move.Lunge;
             else if (guarded && previous != Move.Cleave) Current = Move.Cleave;
             else if (distance < 1.73f && previous != Move.Sweep) Current = Move.Sweep;
             else Current = previous == Move.Sweep ? Move.Lunge : previous == Move.Lunge ? Move.Cleave : Move.Sweep;
+            if(forced!=Move.None)Current=forced;
             bool heavy = Current == Move.Cleave, longReach = Current == Move.Lunge;
             melee.damage = baseDamage * (heavy ? 1.5f : longReach ? 0.875f : 1);
             melee.recovery = baseRecovery * (heavy ? 1.34f : longReach ? 0.92f : 1);

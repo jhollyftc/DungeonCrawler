@@ -572,6 +572,7 @@ namespace DungeonGen
         {
             if (!IsLocked) return;
             IsLocked = false;
+            CoopSession.Publish(this);
             if (doorBody != null) doorBody.isKinematic = false;
             OnUnlocked?.Invoke();
         }
@@ -590,6 +591,7 @@ namespace DungeonGen
             // Recorded/applied on EVERY push (even one that's about to be speed-
             // clamped below) so sustained contact keeps the spring suppressed the
             // whole time, not just on the first frame of a shove.
+            CoopSession.Push(this,contactPoint,pushDirection,strength);
             lastPushTime = Time.time;
             if (hinge.useSpring) hinge.useSpring = false;
 

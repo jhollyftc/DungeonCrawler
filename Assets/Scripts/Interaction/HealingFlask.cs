@@ -56,6 +56,7 @@ namespace DungeonGen
             return false;
         }
 
+        void OnEnable()=>CoopSession.Created(this);
         public void Interact(Transform interactor)
         {
             if (!interactor || used || !isActiveAndEnabled) return;
@@ -63,6 +64,7 @@ namespace DungeonGen
             if (!belt || !belt.Take(this)) return;
             used = true;
             gameObject.SetActive(false);
+            CoopSession.Taken(this);
             Destroy(gameObject);
         }
     }

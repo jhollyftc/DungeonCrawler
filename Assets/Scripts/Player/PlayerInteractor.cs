@@ -42,7 +42,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             current = null;
             if (FloorTransition.Active) return;
 
@@ -111,12 +111,12 @@ namespace DungeonGen
             if (current is ChestHinge hinge && hinge.OutOfReach(transform.position))current=null;
             if (current is ArmoryBook book) book.Browse(Input.mouseScrollDelta.y);
             if (current != null && Input.GetKeyDown(key))
-                current.Interact(transform);
+                if(!CoopSession.Intercept(current))current.Interact(transform);
         }
 
         void OnGUI()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             if (current == null) return;
             if (current is WeaponPickup || current is ArmoryBook)
             {

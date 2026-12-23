@@ -176,7 +176,7 @@ namespace DungeonGen
             animator.cullingMode=culling;
             animator.enabled=true;
             foreach(var component in paused) if(component) component.enabled=true;
-            if (alert && tracker && tracker.player) senses.ForceAlert(tracker.player.position,1);
+            if (alert && tracker && tracker.player) senses.ForceAlert(CoopSession.Closest(transform.position,tracker.player).position,1);
             Destroy(this);
         }
 
@@ -192,9 +192,9 @@ namespace DungeonGen
                 RestPose();
                 if (Time.time<check || !tracker || !tracker.player) return;
                 check=Time.time+.16f;
-                Vector3 delta=tracker.player.position-transform.position;
+                Vector3 delta=CoopSession.Closest(transform.position,tracker.player).position-transform.position;
                 if (Mathf.Abs(delta.y)>1.85f || delta.sqrMagnitude>radius*radius) return;
-                if (!Physics.Linecast(transform.position+Vector3.up*.55f,tracker.player.position+Vector3.up*.4f,
+                if (!Physics.Linecast(transform.position+Vector3.up*.55f,CoopSession.Closest(transform.position,tracker.player).position+Vector3.up*.4f,
                     LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible"),QueryTriggerInteraction.Ignore)) Wake();
                 return;
             }

@@ -453,7 +453,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             if (!IsCarrying) return;
 
             // The interactor fires Interact() from ITS Update, which may run before

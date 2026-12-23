@@ -105,6 +105,7 @@ namespace DungeonGen
             {
                 targetAngle = 0f;
             }
+            CoopSession.Publish(this,targetAngle);
             Play(isOpen ? openClip : closeClip);
         }
 
@@ -164,6 +165,13 @@ namespace DungeonGen
             return facing;
         }
 
+        internal void SyncOpen(float angle)
+        {
+            locked=false;
+            targetAngle=angle;
+            isOpen=angle!=0;
+            Play(isOpen?openClip:closeClip);
+        }
         void Update()
         {
             if (Mathf.Approximately(currentAngle, targetAngle)) return;

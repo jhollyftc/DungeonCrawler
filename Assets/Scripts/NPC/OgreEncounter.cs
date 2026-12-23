@@ -121,7 +121,12 @@ namespace DungeonGen
                 else if(previous==OgreBodyLanguage.Attack.Hook && !guarded && distance<1.85f)
                     move=OgreBodyLanguage.Attack.Stomp;
             }
-            if(!rig.TryAttack(move))return;
+            if(!CoopSession.Predicting)PlayMove(move);
+        }
+
+        internal void PlayMove(OgreBodyLanguage.Attack move)
+        {
+            if(!rig || !melee || !rig.TryAttack(move))return;
             bool slam=move==OgreBodyLanguage.Attack.Slam, stomp=move==OgreBodyLanguage.Attack.Stomp;
             melee.damage=slam ? slamDamage : stomp ? stompDamage : hookDamage;
             melee.windup=rig.ContactTime;
@@ -137,7 +142,7 @@ namespace DungeonGen
             melee.range=stomp ? .69f : slam ? 1.05f : 1.02f;
             body.Stop();
             if(!melee.BeginAttack(true))rig.CancelAttack();
-            else previous=move;
+            else {previous=move;CoopSession.Strike(this,(int)move);}
         }
 
         void PushPlayer(IDamageable target, DamageInfo hit)

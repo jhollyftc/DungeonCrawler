@@ -275,6 +275,7 @@ namespace DungeonGen
             // leak a full set per distinct colour every F1/PgUp.
             EmissiveMaterialVariants.Clear();
 
+            if (CoopSession.Live) Random.InitState(seed);
             gen = new DungeonGenerator(config, seed);
             gen.Generate();
             int edgeTotal = gen.MstEdges.Count + gen.LoopEdges.Count;

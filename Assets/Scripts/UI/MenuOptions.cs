@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace DungeonGen
 {
     // Shared by the title screen and the in-game pause canvas.
-    internal sealed class MenuOptions
+    internal sealed partial class MenuOptions
     {
         readonly Font font = Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},36);
         readonly Color gold = new Color32(216,169,92,255);
@@ -23,6 +23,7 @@ namespace DungeonGen
 
         public MenuOptions(MainMenuController menu) : this(menu.foreground.transform.parent, menu.foreground.transform, null, null)
         {
+            SetupCoop(menu);
             var scaler = menu.menuRoot.GetComponent<CanvasScaler>();
             if (scaler) scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         }
@@ -96,6 +97,13 @@ namespace DungeonGen
 
         public void Back()
         {
+            if (lobby && lobby.gameObject.activeSelf)
+            {
+                CoopSession.Cancel();
+                lobby.gameObject.SetActive(false);
+                home.gameObject.SetActive(true);
+                return;
+            }
             bool wasOptions = settings.gameObject.activeSelf;
             if (!wasOptions && !confirm.gameObject.activeSelf) return;
             settings.gameObject.SetActive(false);
@@ -206,7 +214,7 @@ namespace DungeonGen
             label.raycastTarget = true;
             var button = label.gameObject.AddComponent<Button>();
             Style(button,label);
-            button.onClick.AddListener(click);
+            if(click!=null)button.onClick.AddListener(click);
             label.gameObject.AddComponent<ButtonHoverEffect>().hoverScale = 1.06f;
             return button;
         }

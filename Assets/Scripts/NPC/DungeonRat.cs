@@ -406,7 +406,7 @@ namespace DungeonGen
             if(cavernHunter && state==State.Hurt)Move(LimestoneGrotto.CurrentAt(transform.position)*dt);
             if(Giant && baseSpeed>0)agent.speed=baseSpeed*ElementSpeed;
             Vector3 here=transform.position;
-            var player=tracker.player;
+            var player=CoopSession.Closest(transform.position,tracker.player);
             var delta=player.position-here;
             if(delta.sqrMagnitude>400)
             {

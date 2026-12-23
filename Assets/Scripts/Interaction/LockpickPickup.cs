@@ -15,12 +15,14 @@ namespace DungeonGen
             Instantiate(prefab,point,yaw,crate.transform.parent);
         }
 
+        void OnEnable()=>CoopSession.Created(this);
         public void Interact(Transform interactor)
         {
             if(!interactor || !isActiveAndEnabled)return;
             var belt=interactor.GetComponentInParent<PotionBelt>();
             if(!belt || !belt.TakeLockpick(pickup))return;
             gameObject.SetActive(false);
+            CoopSession.Taken(this);
             Destroy(gameObject);
         }
     }

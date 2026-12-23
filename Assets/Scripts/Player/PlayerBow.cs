@@ -189,7 +189,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             // One frame after a bool-authored Release was raised — long enough for the
             // Animator to have evaluated the transition, so it doesn't latch true and
             // block anything conditioned on Release == false.
@@ -301,6 +301,7 @@ namespace DungeonGen
             var arrow = go.GetComponent<Arrow>();
             float speed = Mathf.Lerp(minDrawSpeed, fullDrawSpeed, d);
 
+            CoopSession.Shoot(spawn,dir*speed);
             if (arrow != null) arrow.Fire(gameObject, dir * speed, d);
             else if (go.TryGetComponent(out Rigidbody rb)) rb.linearVelocity = dir * speed;
 

@@ -241,7 +241,13 @@ namespace DungeonGen
         }
 
         /// <summary>Begin a swing. Returns false if still recovering/suppressed.</summary>
-        public bool TryAttack() => BeginAttack(false);
+        public bool TryAttack()
+        {
+            if(CoopSession.Predicting && GetComponent<NpcBrain>())return false;
+            if(!BeginAttack(false))return false;
+            if(CoopSession.Live && GetComponent<NpcBrain>())CoopSession.Strike(this,-1);
+            return true;
+        }
 
         internal bool BeginAttack(bool poseDriven)
         {

@@ -200,6 +200,12 @@ namespace DungeonGen
             if (tracker == null || !tracker.HasPlayer) return;
             tracker.Refresh();
             Vector3Int cell = tracker.CurrentCell;
+            if(CoopSession.Ally && lastPartner!=CoopSession.PartnerCell)
+            {
+                lastPartner=CoopSession.PartnerCell;
+                Reveal(lastPartner);
+                dirty=true;
+            }
             bool inside=cachedGen.Cavern!=null && tracker.player &&
                 cachedGen.Cavern.Contains(tracker.player.position-vis.transform.position);
             if(inside!=below){below=inside;dirty=true;}
@@ -325,6 +331,7 @@ namespace DungeonGen
             }
         }
 
+        Vector3Int lastPartner=new Vector3Int(-1,-1,-1);
         void Reveal(Vector3Int cell)
         {
             var gen = cachedGen;

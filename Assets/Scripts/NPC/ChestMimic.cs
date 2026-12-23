@@ -120,6 +120,8 @@ namespace DungeonGen
             clock+=dt;
             age+=dt;
             float t=age;
+            if(CoopSession.Live && CoopSession.LocalRoot)
+                player=CoopSession.Closest(transform.position,CoopSession.LocalRoot).GetComponent<Health>();
             var delta=player ? player.transform.position-transform.position : Vector3.zero;
             float height=delta.y;
             delta.y=0;

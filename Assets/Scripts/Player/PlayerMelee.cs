@@ -353,7 +353,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             UpdateBladeBlood();
             // A genuinely NEW press (after a full release) always clears the throw
             // guard, checked once here so every path below sees the same answer.

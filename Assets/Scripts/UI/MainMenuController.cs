@@ -71,7 +71,7 @@ namespace DungeonGen
             Debug.LogWarning("Throne hall still in use. " + message);
         }
 
-        void OnPlayPressed()
+        internal void OnPlayPressed()
         {
             if (leaving || FloorTransition.Active) return;
             if (!Application.CanStreamedLevelBeLoaded(dungeonSceneName))

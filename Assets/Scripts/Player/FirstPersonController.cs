@@ -293,7 +293,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down || CoopSession.Waiting) return;
             if (FloorTransition.Active) return;
             if (Input.GetKeyDown(KeyCode.F10) && dungeon)
             {
@@ -762,7 +762,7 @@ namespace DungeonGen
         /// </summary>
         void OnGUI()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down || CoopSession.Waiting) return;
             if (!showControls || style == null) return;
 
             // Seed + depth first, so a tester who hits an edge case can read the

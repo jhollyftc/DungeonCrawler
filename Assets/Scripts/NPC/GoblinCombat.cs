@@ -92,7 +92,8 @@ namespace DungeonGen
         public bool CanDodge => !Active && Time.time >= nextDodge && melee.CanAttack;
         public bool Begin(Move move, bool wounded, float side = 1f)
         {
-            if (Active || !melee.CanAttack || move == Move.None) return false;
+            if (CoopSession.Predicting || Active || !melee.CanAttack || move == Move.None) return false;
+            CoopSession.Strike(melee,(int)move,wounded,side);
             Current = move;
             interrupted = default;
             start = Time.time;

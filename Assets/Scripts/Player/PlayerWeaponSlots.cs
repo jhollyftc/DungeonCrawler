@@ -393,6 +393,7 @@ namespace DungeonGen
             var pickup = dropped.GetComponent<WeaponPickup>();
             if (pickup == null) pickup = dropped.AddComponent<WeaponPickup>();
             pickup.weapon = CurrentMelee;
+            CoopSession.Drop(pickup);
 
             var body = dropped.GetComponent<Rigidbody>();
             if (body != null)

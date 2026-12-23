@@ -113,7 +113,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Hitstop.Paused) return;
+            if (Hitstop.Paused || CoopSession.Down) return;
             bool wants = Input.GetMouseButton(guardMouseButton)
                          && Cursor.lockState == CursorLockMode.Locked;
 

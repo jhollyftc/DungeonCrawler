@@ -87,7 +87,7 @@ namespace DungeonGen
 
         void Ambush(float dt)
         {
-            var player=tracker.player;
+            var player=CoopSession.Closest(transform.position,tracker.player);
             if(!target)target=player.GetComponent<Health>();
             if(overhead==Perch.Patrol && (player.position-home).sqrMagnitude>324)return;
             Vector3 eye=player.TryGetComponent<FirstPersonController>(out var motor) && motor.cam?

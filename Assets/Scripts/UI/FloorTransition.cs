@@ -18,7 +18,7 @@ namespace DungeonGen
 
         public static bool Begin(int from, int to, int? seed, float fadeSeconds = .35f)
         {
-            if (Active) return false;
+            if (Active || !CoopSession.Travel(from,to,ref seed)) return false;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex < 0 && (!Application.isEditor || string.IsNullOrEmpty(scene.path)))
             {
@@ -44,7 +44,7 @@ namespace DungeonGen
             current = root.AddComponent<FloorTransition>();
             current.heading = "The Dungeon";
             current.direction = "D E S C E N D I N G";
-            current.StartCoroutine(current.Reload(default, 0, null, duration, destination));
+            current.StartCoroutine(current.Reload(default, 0, CoopSession.Seed, duration, destination));
         }
 
         IEnumerator Reload(Scene scene, int depth, int? seed, float duration, string destination = null)

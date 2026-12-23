@@ -43,25 +43,29 @@ namespace DungeonGen
 
         void OnDisable()=>ShadeLight.Clear(this);
 
+        bool checkCompanion;
         void Update()
         {
             ShadeLight.Tick(this,active);
-            if(active || Time.time<checkAt || !tracker.player)return;
+            if(CoopSession.Guest || active || Time.time<checkAt || !tracker.player)return;
             if(waitingForClear){
                 waitingForClear=false;
                 checkAt=Time.time+3;
                 return;
             }
             checkAt=Time.time+.42f;
-            var room=tracker.CurrentRoom;
+            bool other=CoopSession.OtherEye && (CoopSession.Down || (checkCompanion=!checkCompanion));
+            var cell=other?CoopSession.PartnerCell:tracker.CurrentCell;
+            if(!gen.Grid.InBounds(cell))return;
+            var room=other?gen.RoomAt(cell):tracker.CurrentRoom;
             bool shrine=room!=null;
             if(shrine){
                 if(room.Type is not (RoomType.Shrine or RoomType.Reliquary) || pending.Count==0)return;
-            }else if(remaining<=0 || Time.time<hallwayAt || gen.IsCrawlwayCell(tracker.CurrentCell) ||
-                gen.IsChamberCell(tracker.CurrentCell))return;
-            if(!tracker.player.TryGetComponent<FirstPersonController>(out var motor) || !motor.cam ||
-                !tracker.player.TryGetComponent<Health>(out var target) || target.IsDead)return;
-            var cam=motor.cam;
+            }else if(remaining<=0 || Time.time<hallwayAt || gen.IsCrawlwayCell(cell) ||
+                gen.IsChamberCell(cell))return;
+            var hero=other?CoopSession.Ally:tracker.player;
+            var cam=other?CoopSession.OtherEye:hero.GetComponent<FirstPersonController>()?.cam;
+            if(!cam || !hero.TryGetComponent<Health>(out var target) || target.IsDead)return;
             var eye=cam.position;
             if(!shrine){
                 if((eye-last).sqrMagnitude<1.44f)return;
@@ -148,7 +152,9 @@ namespace DungeonGen
                     break;
                 }
             }
-            active=ShadowSpirit.Rise(transform,target,cam,floor,wall,solid,random.Next(2)==0?-1:1,voiceIndex++%3);
+            int sideSign=random.Next(2)==0?-1:1,voice=voiceIndex++%3;
+            active=ShadowSpirit.Rise(transform,target,cam,floor,wall,solid,sideSign,voice);
+            CoopSession.Manifest(floor,wall,solid,sideSign,voice,target.transform==CoopSession.Ally);
             waitingForClear=true;
             return true;
         }
