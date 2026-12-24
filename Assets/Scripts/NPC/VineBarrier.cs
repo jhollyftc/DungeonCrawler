@@ -149,7 +149,14 @@ namespace DungeonGen
                     best=d;selected=i;joint=j;
                 }
             }
+            if(CoopSession.Cut(this,point,blow,selected,joint))return true;
+            return Sever(selected,joint,blow);
+        }
+        internal bool Sever(int selected,int joint,Vector3 blow)
+        {
+            if(selected<0 || selected>=canes.Count)return false;
             var c=canes[selected];
+            joint=Mathf.Clamp(joint,1,c.chain.Length-2);
             var cut=c.chain[Mathf.Clamp(joint,5,c.chain.Length-7)].position;
             Vector3 across=(c.chain[joint+1].position-c.chain[joint-1].position).normalized;
             var plane=new Plane((across+Vector3.up*.18f).normalized,cut);
@@ -177,7 +184,7 @@ namespace DungeonGen
         void Update()
         {
             if(!tracker || !tracker.player)return;
-            var player=tracker.player;
+            var player=CoopSession.Closest(transform.position,tracker.player);
             var p=transform.InverseTransformPoint(player.position);
             if(!attacking && p.sqrMagnitude>144)return;
             float now=Time.time;
@@ -201,7 +208,7 @@ namespace DungeonGen
                 if(!spent && t>=.665f)
                 {
                     spent=true;Play(whip,.52f);
-                    if((aim-p).sqrMagnitude<.72f && Mathf.Sign(aim.z)==Mathf.Sign(p.z) && Clear() &&
+                    if(!CoopSession.Guest && (aim-p).sqrMagnitude<.72f && Mathf.Sign(aim.z)==Mathf.Sign(p.z) && Clear() &&
                         player.TryGetComponent<Health>(out var hp) && !hp.IsDead)
                     {
                         var dir=transform.forward*Mathf.Sign(p.z);

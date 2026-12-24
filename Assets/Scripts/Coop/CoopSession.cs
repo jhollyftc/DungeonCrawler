@@ -15,9 +15,9 @@ namespace DungeonGen
     [DefaultExecutionOrder(15000)]
     public sealed partial class CoopSession : MonoBehaviour
     {
-        enum Msg : byte { Hello, Start, Floor, Ready, Pose, Actors, Hit, Hurt, Result, Use, Claim, Grant, Taken, Revive, Drop, Mark, Effect, Arrow, Shade, Push, Bodies, Strike }
+        enum Msg : byte { Hello, Start, Floor, Ready, Pose, Actors, Hit, Hurt, Result, Use, Claim, Grant, Taken, Revive, Drop, Mark, Effect, Arrow, Shade, Push, Bodies, Strike, Cut, Grate, Hold, Held, Release, CancelHold, Sound, Toss, Shove }
         const ushort Port=7777;
-        const int Protocol=7041;
+        const int Protocol=7042;
         static CoopSession current;
         public static bool Live => current && current.playing;
         public static bool Guest => Live && !current.host;
@@ -120,6 +120,7 @@ namespace DungeonGen
                 net.Shutdown();
             }
             if(session!=null) Leave(session);
+            FreeRemote();
             if(peer)Destroy(peer.gameObject);
             if(menu && reason!="")status(reason);
             if(playing && reason!="" && !menu)

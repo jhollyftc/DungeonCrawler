@@ -217,6 +217,7 @@ namespace DungeonGen
             Rigidbody body = target.Body;
             if (body == null || body.isKinematic) return false;
 
+            if(!CoopSession.CanLift(this,target))return false;
             held = target;
             heldBody = body;
             heldColliders = target.GetComponentsInChildren<Collider>();
@@ -353,6 +354,7 @@ namespace DungeonGen
             // A prop is only a weapon when somebody MADE it one: arming is what
             // lets ThrownDamage hurt on this flight and never from casual shoves.
             body.GetComponent<ThrownDamage>()?.Arm(gameObject);
+            CoopSession.Released(thrown,true);
 
             // THE GRUNT BELONGS TO THE DRIVE, NOT THE COIL. You brace quietly through a
             // wind-up and vocalise on the exertion that follows it, so this fires with the
@@ -413,7 +415,7 @@ namespace DungeonGen
             float effort = Mathf.Clamp01(mass / Mathf.Max(0.01f, heavyMass));
             voiceSource.pitch = Mathf.Lerp(effortPitchRange.x, effortPitchRange.y, effort)
                                 * Random.Range(voicePitchRange.x, voicePitchRange.y);
-            voiceSource.PlayOneShot(clip, voiceVolume);
+            CoopSession.PlayLocal(voiceSource,clip, voiceVolume);
         }
 
         void Release(bool restoreViewmodel = true)
@@ -434,6 +436,7 @@ namespace DungeonGen
                         if (c != null && !c.isTrigger) Physics.IgnoreCollision(controller, c, false);
             }
 
+            if(restoreViewmodel && held && heldBody)CoopSession.Released(held,false);
             held = null;
             heldBody = null;
             heldColliders = null;

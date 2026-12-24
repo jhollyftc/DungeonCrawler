@@ -200,11 +200,22 @@ namespace DungeonGen
             if (tracker == null || !tracker.HasPlayer) return;
             tracker.Refresh();
             Vector3Int cell = tracker.CurrentCell;
-            if(CoopSession.Ally && lastPartner!=CoopSession.PartnerCell)
+            if(CoopSession.Ally)
             {
-                lastPartner=CoopSession.PartnerCell;
-                Reveal(lastPartner);
-                dirty=true;
+                var other=CoopSession.Ally.position;
+                var explored=CoopSession.PartnerCell;
+                if(cachedGen.Cavern!=null && cachedGen.Cavern.Contains(other-vis.transform.position))
+                {
+                    explored=cachedGen.Cavern.Cell;
+                    TraceGallery(other,true);
+                    SurveyCavern(other);
+                }
+                if(lastPartner!=explored)
+                {
+                    lastPartner=explored;
+                    Reveal(explored);
+                    dirty=true;
+                }
             }
             bool inside=cachedGen.Cavern!=null && tracker.player &&
                 cachedGen.Cavern.Contains(tracker.player.position-vis.transform.position);

@@ -110,7 +110,9 @@ namespace DungeonGen
 
         void Update()
         {
+            if(CoopSession.Live && (FloorTransition.Active || CoopSession.Waiting || CoopSession.Down || !cc.enabled))return;
             Vector3 v = cc.velocity;
+            if(CoopSession.Live && v.sqrMagnitude>400)return;
 
             // Coyote-time grounding. cc.isGrounded is unreliable on descents:
             // going DOWN stairs the capsule pops off each step's lip, so raw
@@ -224,7 +226,7 @@ namespace DungeonGen
                     if (stoneSteps[stoneIndex]) surfaceClip=stoneSteps[stoneIndex];
                 }
                 src.pitch = surfacePitch;
-                src.PlayOneShot(surfaceClip, surfaceVol * stepVolume);
+                CoopSession.PlayLocal(src,surfaceClip, surfaceVol * stepVolume);
                 return;
             }
 
@@ -245,7 +247,7 @@ namespace DungeonGen
         void PlayClip(AudioClip clip, float vol)
         {
             src.pitch = 1f + Random.Range(-pitchJitter, pitchJitter);
-            src.PlayOneShot(clip, vol);
+            CoopSession.PlayLocal(src,clip, vol);
         }
     }
 }

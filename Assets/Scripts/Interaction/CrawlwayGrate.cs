@@ -537,6 +537,11 @@ namespace DungeonGen
             Destroy(this);
         }
 
+        internal void DetachRemote()
+        {
+            if(IsGripped)EndGrip();
+            Break(false);
+        }
         public void Break() => Break(false);
 
         /// <param name="handToPlayer">Put it straight into the player's hands rather than
@@ -607,6 +612,7 @@ namespace DungeonGen
             Invoke(nameof(AllowSleep), settleDelay);
 
             if (makeCarryable) MakeCarryable(part);
+            CoopSession.Detached(this,loose);
 
             // STRAIGHT INTO THE PLAYER'S HANDS, which is the point of the strain mechanic: you
             // hauled it out, so you are holding it, and where it lands is never a physics roll

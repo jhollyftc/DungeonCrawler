@@ -572,6 +572,7 @@ namespace DungeonGen
         {
             if (!IsLocked) return;
             IsLocked = false;
+            if(TryGetComponent<PrisonLock>(out var prompt))Destroy(prompt);
             CoopSession.Publish(this);
             if (doorBody != null) doorBody.isKinematic = false;
             OnUnlocked?.Invoke();

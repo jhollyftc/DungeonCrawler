@@ -35,7 +35,7 @@ namespace DungeonGen
         internal void Bind(PlayerMelee player,ViewmodelSway socket)
         {
             owner=player;
-            Align(socket);
+            if(socket)Align(socket);
             var source=GetComponent<MeshRenderer>();
             skin=Instantiate(GetComponent<MeshFilter>().sharedMesh);
             skin.name="Moonstring drawn";
@@ -95,10 +95,11 @@ namespace DungeonGen
             source.enabled=false;
         }
 
+        internal float RemoteDraw;
         void LateUpdate()
         {
-            float target=owner.StringDraw;
-            if (target<=0 && draw>.8f && owner.IsSwinging) releasedAt=Time.time;
+            float target=owner?owner.StringDraw:RemoteDraw;
+            if (target<=0 && draw>.8f && (!owner || owner.IsSwinging)) releasedAt=Time.time;
             float age=Time.time-releasedAt;
             draw=target>0 ? target : Mathf.MoveTowards(draw,0,Time.deltaTime*(age<.12f?28:6));
             float ring=age<.32f ? Mathf.Sin(age*82)*Mathf.Exp(-age*16) : 0;

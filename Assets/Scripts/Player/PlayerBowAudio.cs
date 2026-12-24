@@ -150,6 +150,10 @@ namespace DungeonGen
             else PlayOneShot(nockClips, ref lastNock, relaxVolume, 0.9f);   // still make a sound
         }
 
+        internal void IncludeSounds(CoopSession session)
+        {
+            session.Include(nockClips);session.Include(releaseClips);session.Include(relaxClips);
+        }
         static bool Has(AudioClip[] clips) => clips != null && clips.Length > 0;
 
         void PlayOneShot(AudioClip[] clips, ref int lastIndex, float volume, float pitch)
@@ -168,7 +172,7 @@ namespace DungeonGen
             if (clips[i] == null) return;
 
             source.pitch = pitch * Random.Range(pitchJitter.x, pitchJitter.y);
-            source.PlayOneShot(clips[i], volume);
+            CoopSession.PlayLocal(source,clips[i], volume);
         }
     }
 }

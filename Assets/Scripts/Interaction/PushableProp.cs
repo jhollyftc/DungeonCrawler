@@ -56,6 +56,7 @@ namespace DungeonGen
             Vector3 v = body.linearVelocity;
             if (new Vector3(v.x, 0f, v.z).magnitude >= maxPushSpeed) return;
 
+            CoopSession.Shove(this,contactPoint,pushDirection,force,false);
             Apply(contactPoint, pushDirection, force);
         }
 
@@ -68,6 +69,7 @@ namespace DungeonGen
         {
             if (sleeper != null) sleeper.Wake();      // before the guard — see Push()
             if (body == null || body.isKinematic) return;
+            CoopSession.Shove(this,contactPoint,pushDirection,impulse,true);
             Apply(contactPoint, pushDirection, impulse);
         }
 

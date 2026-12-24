@@ -152,8 +152,10 @@ namespace DungeonGen
                 {
                     int key=b.ReadInt32();var p=Read(b);var angles=Read(b);
                     if(!objects.TryGetValue(key,out var obj) || !obj || !obj.TryGetComponent<Rigidbody>(out var rb))continue;
+                    if(hands && hands.Held && hands.Held.Body==rb || remoteBody==rb)continue;
                     if(bodyTicks.TryGetValue(rb,out int seen) && seen>=tick)continue;
                     bodyTicks[rb]=tick;
+                    if(rb.isKinematic && rb.TryGetComponent<PropPhysicsSleep>(out var sleeper))sleeper.Wake();
                     if(!rb.isKinematic && p.sqrMagnitude<1e8f && angles.sqrMagnitude<400000)
                     {
                         rb.position=p;
@@ -175,7 +177,8 @@ namespace DungeonGen
                 Component c=rb.GetComponent<PhysicsDoor>();
                 if(!c)c=rb.GetComponent<WeaponPickup>();
                 if(!c)c=rb.GetComponent<Health>();
-                if(!c || !ids.TryGetValue(c,out int id))continue;
+                if(!c)c=rb.GetComponent<PushableProp>();
+                if(!carryKeys.TryGetValue(rb,out int id) && (!c || !ids.TryGetValue(c,out id)))continue;
                 Send(Msg.Bodies,w=>{w.Write(frame);w.Write(id);Write(w,rb.position);Write(w,rb.rotation.eulerAngles);},true);
             }
         }

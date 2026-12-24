@@ -65,7 +65,8 @@ namespace DungeonGen
 
         public void Toss(ViewmodelCamera view, AudioSource sound, int index)
         {
-            if (throws.Length > 0) sound.PlayOneShot(throws[index % throws.Length], .25f);
+            CoopSession.Toss(index);
+            if (throws.Length > 0) CoopSession.PlayLocal(sound,throws[index % throws.Length], .25f);
             var impact = breaks.Length > 0 ? breaks[index % breaks.Length] : null;
             TossedFlask.Launch(flask, view, impact, clink, sound.outputAudioMixerGroup);
         }

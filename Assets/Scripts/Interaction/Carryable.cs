@@ -43,6 +43,7 @@ namespace DungeonGen
         void Awake()
         {
             Body = GetComponent<Rigidbody>();
+            CoopSession.Created(this);
             sleeper = GetComponent<PropPhysicsSleep>();
         }
         PropPhysicsSleep sleeper;

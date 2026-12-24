@@ -17,7 +17,7 @@ namespace DungeonGen
         Vector2[] caveField;
         bool[] sampled;
         byte[] charted;
-        Vector2 lastSurvey, undergroundPosition, caveMin, caveMax;
+        Vector2 lastSurvey, partnerSurvey, undergroundPosition, caveMin, caveMax;
         bool below, newInk, refit;
         bool CavePage=>karst && DisplayFloor==cachedGen.Cavern.Cell.y;
         Vector2 ToGrid(Vector3 world)
@@ -60,7 +60,7 @@ namespace DungeonGen
             survey.texture=karst;
             survey.rectTransform.localRotation=Quaternion.Euler(0,0,-grotto.transform.localEulerAngles.y);
             caveMin=caveMax=MapPoint(0,-grotto.PassageLength);
-            lastSurvey=new Vector2(-100,-100);
+            lastSurvey=partnerSurvey=new Vector2(-100,-100);
         }
 
         Vector2 Sample(int i,int j)
@@ -84,14 +84,15 @@ namespace DungeonGen
             return i>=0 && i<Columns && j>=0 && j<rows && charted[j*Columns+i]>=2;
         }
 
-        void TraceGallery(Vector3 world)
+        void TraceGallery(Vector3 world,bool companion=false)
         {
             if(!grotto) return;
             if(!karst) BeginSurvey();
-            undergroundPosition=ToGrid(world);
+            if(!companion)undergroundPosition=ToGrid(world);
             Vector2 from=Raster(grotto.transform.InverseTransformPoint(world));
-            if((from-lastSurvey).sqrMagnitude<1) return;
-            lastSurvey=from;
+            if((from-(companion?partnerSurvey:lastSurvey)).sqrMagnitude<1) return;
+            if(companion)partnerSurvey=from;
+            else lastSurvey=from;
             // Stop each sight line at rock. Overlapping rays also reach the
             // shoreline and the exposed face of piers, but never draw behind them.
             var paper=karst.GetPixelData<Color32>(0);

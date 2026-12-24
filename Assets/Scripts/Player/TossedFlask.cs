@@ -31,7 +31,14 @@ namespace DungeonGen
                                    delta.magnitude, Solid, QueryTriggerInteraction.Ignore))
                 delta = delta.normalized * Mathf.Max(0,wall.distance-.005f);
 
-            var go = Instantiate(source.gameObject, eye.position+delta, source.rotation);
+            Spawn(source,eye.position+delta,eye,impact,tap,group);
+        }
+
+        internal static void Spawn(Transform source,Vector3 start,Transform eye,AudioClip impact,
+                                    AudioClip tap,AudioMixerGroup group,bool companion=false)
+        {
+            var go = Instantiate(source.gameObject, start, source.rotation);
+            if(companion)go.transform.localScale=source.lossyScale;
             go.name = "Empty flask";
             go.layer = 0;
             var empty = new MaterialPropertyBlock();

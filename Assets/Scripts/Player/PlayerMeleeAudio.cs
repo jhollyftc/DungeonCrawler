@@ -69,6 +69,14 @@ namespace DungeonGen
             }
         }
 
+        internal void IncludeSounds(CoopSession session)
+        {
+            session.Include(lightWhoosh);session.Include(heavyWhoosh);session.Include(bashWhoosh);
+            session.Include(shove,ram);
+            foreach(var pair in edgeSounds)session.Include(pair.swing,pair.hit);
+            foreach(var spell in new[]{storm,flame,frost,bloom,spirit})
+                if(spell!=null)session.Include(spell.cast,spell.hit);
+        }
         void Awake()
         {
             melee = GetComponent<PlayerMelee>();
@@ -146,6 +154,7 @@ namespace DungeonGen
             spatial.minDistance=2.85f;
             spatial.maxDistance=22f;
             spatial.spread=48f;
+            CoopSession.Cue(echo?sound.cast:sound.hit,volume*(echo?.3f:.94f),echo?1.32f:1,point);
             OneShotAudioPool.Play(echo?sound.cast:sound.hit,point,volume*(echo?.3f:.94f),
                 Random.Range(.96f,1.03f)*(echo?1.32f:1),mixerGroup,spatial);
         }
@@ -153,6 +162,7 @@ namespace DungeonGen
         void EdgeHit(Vector3 point)
         {
             var hit=edgeSounds[(int)melee.Equipped.Element].hit;
+            CoopSession.Cue(hit,volume*(melee.HeavyBlade?.66f:.48f),1,point);
             OneShotAudioPool.Play(hit,point,volume*(melee.HeavyBlade?.66f:.48f),
                 Random.Range(.94f,1.07f),mixerGroup,AudioSpatial.Default);
         }
@@ -162,7 +172,7 @@ namespace DungeonGen
             if (kind != PlayerMelee.AttackKind.Bash && melee.RangedSwing && Spell?.cast)
             {
                 source.pitch=Random.Range(.95f,1.04f);
-                source.PlayOneShot(Spell.cast,volume*.64f);
+                CoopSession.PlayLocal(source,Spell.cast,volume*.64f);
                 return;
             }
             if (kind!=PlayerMelee.AttackKind.Bash && melee.Equipped)
@@ -172,11 +182,11 @@ namespace DungeonGen
                 {
                     bool heavy=kind==PlayerMelee.AttackKind.Heavy;
                     source.pitch=Random.Range(.96f,1.06f)*(heavy?.86f:1);
-                    source.PlayOneShot(edge,volume*(heavy?.76f:.58f));
+                    CoopSession.PlayLocal(source,edge,volume*(heavy?.76f:.58f));
                     // Keep the steel underneath the elemental sound.
                     var swishes=heavy && Has(heavyWhoosh)?heavyWhoosh:lightWhoosh;
                     if (Has(swishes) && swishes[Random.Range(0,swishes.Length)] is AudioClip steel)
-                        source.PlayOneShot(steel,volume*.58f);
+                        CoopSession.PlayLocal(source,steel,volume*.58f);
                     return;
                 }
             }
@@ -195,7 +205,7 @@ namespace DungeonGen
                     if(launch)
                     {
                         source.pitch=Random.Range(.96f,1.04f);
-                        source.PlayOneShot(launch,volume*(melee.QuickPush?.69f:.85f));
+                        CoopSession.PlayLocal(source,launch,volume*(melee.QuickPush?.69f:.85f));
                         break;
                     }
                     if (Has(bashWhoosh)) PlayOneShot(bashWhoosh, ref lastBash);
@@ -221,7 +231,7 @@ namespace DungeonGen
             if (clips[i] == null) return;
 
             source.pitch = Random.Range(pitchRange.x, pitchRange.y);
-            source.PlayOneShot(clips[i], volume);
+            CoopSession.PlayLocal(source,clips[i], volume);
         }
     }
 }

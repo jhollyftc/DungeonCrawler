@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
 namespace DungeonGen
 {
     // Visual rig only. No input, combat colliders, lights or player tag.
-    public sealed class Veilwalker : MonoBehaviour
+    public sealed partial class Veilwalker : MonoBehaviour
     {
         readonly List<Mesh> meshes=new();
         Material veil,smoke;
@@ -222,6 +222,7 @@ namespace DungeonGen
             blade.localRotation=Quaternion.Euler(26-124*wind+22*cut+breath*3,17-53*wind-92*cut,0)*Quaternion.LookRotation(Vector3.back,Vector3.right);
             guard.localPosition=grip;
             guard.localRotation=Quaternion.Euler(7-10*block,-29+29*block,5+breath*2)*Quaternion.LookRotation(Vector3.up,Vector3.left);
+            if(bow)PoseKit(ref hand,ref grip,sway,cut);
             for(int i=0;i<2;i++){
                 int side=i==0?1:-1;
                 var a=transform.InverseTransformPoint(chest.TransformPoint(.242f*side,-.028f,0));

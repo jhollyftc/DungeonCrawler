@@ -69,7 +69,12 @@ namespace DungeonGen
             rig.transform.SetParent(peer,false);
             var gear=Resources.Load<CoopGear>("CoopGear");
             rig.Build(gear.sword,gear.shield);
+            hands=local.GetComponent<PlayerCarry>();
+            kit=local.GetComponent<PlayerLoadout>();
+            belt=local.GetComponent<PotionBelt>();
             IndexWorld();
+            PrepareCues();
+            rig.PrepareKit(kit);
             Debug.Log($"[Coop] ready {generation} {self.Current} HP, {actors.Count} actors");
             return true;
         }
@@ -83,10 +88,16 @@ namespace DungeonGen
                 w.Write(local.cam?local.cam.position.y-feet.y:1.6f);
                 w.Write(self.Health01);
                 w.Write(guard && guard.IsGuarding);
-                w.Write(melee && melee.IsSwinging);
+                w.Write(melee && (melee.IsSwinging || melee.IsBashing) || kit && kit.TorchSwinging);
                 Write(w,tracker?(Vector3)tracker.CurrentCell:Vector3.zero);
+                w.Write((byte)(kit?kit.Current:PlayerLoadout.Slot.Melee));
+                w.Write(kit && kit.bow && kit.bow.isActiveAndEnabled?kit.bow.Draw01:melee?melee.StringDraw:0);
+                w.Write(belt?belt.DrinkTime:-1);
+                w.Write(belt && belt.BlueDrink);
+                w.Write(hands && hands.PickingLock);
                 w.Write(slots && slots.CurrentMelee?slots.CurrentMelee.name:"");
             },true);
+            SendGrip();
         }
         void Pose(BinaryReader b)
         {
@@ -106,6 +117,11 @@ namespace DungeonGen
             if(swing && !swinging)slash=1;
             swinging=swing;
             PartnerCell=Vector3Int.RoundToInt(Read(b));
+            rig.Slot=(PlayerLoadout.Slot)b.ReadByte();
+            rig.Draw=b.ReadSingle();
+            rig.Sip=b.ReadSingle();
+            rig.Blue=b.ReadBoolean();
+            rig.Picking=b.ReadBoolean();
             Equip(b.ReadString());
             poseTime=Time.unscaledTime;
             if(!peer.gameObject.activeSelf || (p-peer.position).sqrMagnitude>16)
@@ -135,6 +151,12 @@ namespace DungeonGen
             bool visible=separation.sqrMagnitude>.44f || Mathf.Abs(peer.position.y-local.transform.position.y)>2.5f;
             if(rig.gameObject.activeSelf!=visible)rig.gameObject.SetActive(visible);
             rig.transform.localScale=new Vector3(1,rise,1);
+            if(remoteBody)
+            {
+                remoteBody.position=Vector3.Lerp(remoteBody.position,gripPoint,k);
+                remoteBody.rotation=Quaternion.Slerp(remoteBody.rotation,gripRotation,k);
+            }
+            rig.Cargo=remoteBody;
             rig.Pose(local.cam?local.cam:local.transform,Time.time,speed,block,
                 Mathf.Sin(Mathf.Clamp01((1-slash)*2.5f)*Mathf.PI),Mathf.Sin(Mathf.Clamp01(slash*1.66f)*Mathf.PI));
             if(!host)FollowActors(k);

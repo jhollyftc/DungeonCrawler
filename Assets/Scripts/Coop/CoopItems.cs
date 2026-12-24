@@ -4,8 +4,8 @@ namespace DungeonGen
 {
     public sealed partial class CoopSession
     {
-        static bool Loot(Component c)=>c is WeaponPickup || c is HealingFlask || c is LockpickPickup;
-        static bool Toggle(Component c)=>c is ArchiveSkull || c is Lever || c is CrawlwayGrate;
+        static bool Loot(Component c)=>c is GrottoBloom || c is WeaponPickup || c is HealingFlask || c is LockpickPickup;
+        static bool Toggle(Component c)=>c is ArchiveSkull || c is Lever;
         internal static bool Intercept(IInteractable item)
         {
             if(!Live || !current.ready || !(item is Component c))return false;
@@ -38,13 +38,16 @@ namespace DungeonGen
                 return;
             }
             if(host && (!peer || (peer.position-c.transform.position).sqrMagnitude>49))return;
-            if(op==Msg.Claim && host && Loot(c) && c.gameObject.activeInHierarchy)
+            if(op==Msg.Claim && host && Loot(c) && c is Behaviour item && item.isActiveAndEnabled)
             {
                 reservations[id]=Time.unscaledTime+3;
                 Send(Msg.Grant,w=>w.Write(id));
             }
             if(op==Msg.Taken && Loot(c) && (!host || reservations.Remove(id)))
-            {c.gameObject.SetActive(false);Destroy(c.gameObject);}
+            {
+                if(c is GrottoBloom bloom)bloom.Deplete();
+                else {c.gameObject.SetActive(false);Destroy(c.gameObject);}
+            }
             if(op!=Msg.Use)return;
             float arg=b.ReadSingle();
             if(!(Mathf.Abs(arg)<=360))return;

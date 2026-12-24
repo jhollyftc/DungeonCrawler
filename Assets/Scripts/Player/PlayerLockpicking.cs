@@ -118,7 +118,7 @@ namespace DungeonGen
 
             void Cue(float when,AudioClip clip,float gain)
             {
-                if(clip && previous<when && t>=when)sound.PlayOneShot(clip,gain);
+                if(clip && previous<when && t>=when)CoopSession.PlayLocal(sound,clip,gain);
             }
             Cue(.105f,draw,.33f);
             Cue(.345f,slide,1f);
@@ -135,7 +135,7 @@ namespace DungeonGen
                 else if(physicsDoor)
                 {
                     physicsDoor.Unlock(); // GateAudio plays the bolt release.
-                    Destroy(physicsDoor.GetComponent<PrisonLock>());
+
                 }
                 else
                 {

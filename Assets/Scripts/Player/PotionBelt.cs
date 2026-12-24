@@ -8,6 +8,8 @@ namespace DungeonGen
         public const int Capacity = 3;
         public int Count { get; private set; }
         public int ManaCount { get; private set; }
+        internal float DrinkTime=>drinking && !returning?Time.time-started:-1;
+        internal bool BlueDrink=>useMana;
         internal bool DrinkingMana => drinking && useMana && !swallowed;
         PlayerMana mana;
         bool useMana, consumed;
@@ -54,7 +56,7 @@ namespace DungeonGen
             if (!opened && t >= PotionDrinkPose.Uncork)
             {
                 opened = true;
-                if (pose.pop) sound.PlayOneShot(pose.pop,.57f);
+                if (pose.pop) CoopSession.PlayLocal(sound,pose.pop,.57f);
             }
             if (!swallowed && t >= PotionDrinkPose.Swallow)
             {
@@ -85,7 +87,7 @@ namespace DungeonGen
                 return false;
             }
             Lockpicks++;
-            if(pickup)sound.PlayOneShot(pickup,.48f);
+            if(pickup)CoopSession.PlayLocal(sound,pickup,.48f);
             PlayerMessage.Show($"Lockpick   {Lockpicks}/{LockpickCapacity}   ·   For cells and chests");
             return true;
         }
@@ -111,7 +113,7 @@ namespace DungeonGen
             if (flask.isMana) ManaCount++;
             else Count++;
             drinks = flask.drinks;
-            if (flask.pickup) sound.PlayOneShot(flask.pickup,.42f);
+            if (flask.pickup) CoopSession.PlayLocal(sound,flask.pickup,.42f);
             PlayerMessage.Show(flask.isMana ? $"Mana potion  {ManaCount}/{Capacity}    [J] Drink" :
                 $"Health potion  {Count}/{Capacity}    [H] Drink");
             return true;
@@ -193,7 +195,7 @@ namespace DungeonGen
             if (drinks != null && drinks.Length > 0)
             {
                 var clip = drinks[variant++ % drinks.Length];
-                if (clip) sound.PlayOneShot(clip,.68f);
+                if (clip) CoopSession.PlayLocal(sound,clip,.68f);
             }
         }
     }

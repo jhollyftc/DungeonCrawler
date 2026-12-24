@@ -27,6 +27,7 @@ namespace DungeonGen
         float scan;
         void ResetWorld()
         {
+            ResetHands();
             bodies.Clear();activeUntil.Clear();bodyTicks.Clear();pending.Clear();
             actors.Clear();ids.Clear();objects.Clear();moving.Clear();weapons.Clear();reservations.Clear();
             equipped=null;scan=0;sent=received=frame=0;rescue=wipe=0;rise=1;
@@ -56,7 +57,8 @@ namespace DungeonGen
             key=Key(c);
             while(objects.TryGetValue(key,out var old) && old)key++;
             ids[c]=key;objects[key]=c;
-            if((c is Health || c is WeaponPickup || c is PhysicsDoor) && c.TryGetComponent<Rigidbody>(out var rb) && !bodies.Contains(rb))
+            if(c is Carryable prop && prop.TryGetComponent<Rigidbody>(out var body))carryKeys[body]=key;
+            if((c is Health || c is WeaponPickup || c is PhysicsDoor || c is PushableProp || c is Carryable) && c.TryGetComponent<Rigidbody>(out var rb) && !bodies.Contains(rb))
                 bodies.Add(rb);
             if(c is Health h)
             {
@@ -77,7 +79,7 @@ namespace DungeonGen
             foreach(var c in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
             {
                 if(c==self || c==partner)continue;
-                if(c is Health || c is IInteractable || c is PhysicsDoor)Register(c);
+                if(c is Health || c is IInteractable || c is PhysicsDoor || c is PushableProp || c is VineBarrier)Register(c);
             }
             foreach(var w in Resources.FindObjectsOfTypeAll<WeaponDefinition>())weapons[w.name]=w;
             Debug.Log($"[Coop] world {objects.Count} records {moving.Count} mobile");
@@ -168,6 +170,7 @@ namespace DungeonGen
                 return !s.host && s.replay==0 && d.instigator && FactionMember.Of(d.instigator.transform)==Faction.Dungeon;
             }
             if(s.host)return false;
+            if(d.type==DamageType.Thrown && d.instigator && d.instigator.GetComponentInParent<FirstPersonController>())return true;
             if(!periodic && s.replay==0 && !Down && d.instigator &&
                 (d.instigator.GetComponentInParent<FirstPersonController>() || FactionMember.Of(d.instigator.transform)==Faction.Player))
                 s.Send(Msg.Hit,w=>{w.Write(s.Register(victim));Blow(w,d);});
@@ -215,7 +218,7 @@ namespace DungeonGen
                         replay++;try{a.life.Replicate(remaining,d);}finally{replay--;}
                     }
                     return;
-                default:ReadEvent(op,b);return;
+                default:if(op>=Msg.Cut)ReadAction(op,b);else ReadEvent(op,b);return;
             }
         }
     }

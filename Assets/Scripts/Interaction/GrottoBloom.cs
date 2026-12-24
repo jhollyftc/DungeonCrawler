@@ -42,9 +42,15 @@ namespace DungeonGen
             var mana=interactor.GetComponentInParent<PlayerMana>();
             if(!mana)return;
             if(mana.Current>=PlayerMana.Capacity){PlayerMessage.Show("Mana is full");return;}
-            spent=true;
+            CoopSession.Taken(this);
             float amount=mana.Refill();
             PlayerMessage.Show($"Violet azurite   +{amount:0.#} MP");
+            Deplete();
+        }
+
+        internal void Deplete()
+        {
+            spent=true;
             OneShotAudioPool.Play(Resources.Load<AudioClip>("Feedback/Frost"),glow.transform.position,
                 .32f,1.35f,null,AudioSpatial.Default);
             surface.SetPropertyBlock(null);
