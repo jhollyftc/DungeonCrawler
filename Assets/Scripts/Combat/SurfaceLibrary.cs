@@ -28,7 +28,7 @@ namespace DungeonGen
 
         [Header("Guard impacts")]
         public UnityEngine.Audio.AudioMixerGroup guardMixerGroup;
-        public AudioClip[] blockClips, parryClips;
+        public AudioClip[] blockClips, parryClips, breakClips;
         [Range(0, 1)] public float blockVolume = .55f, parryVolume = .68f;
 
         [Tooltip("3D falloff for those positional impact one-shots. Separate from the ambient one-shot settings on AudioProfile because a sword on stone and a drip in a cistern have no reason to share a curve — the pool used to hardcode one set of values for both.\n\nImpacts generally want to carry further than ambience: a crate shattering across the room is information you want.")]

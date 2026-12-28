@@ -6,7 +6,9 @@ namespace DungeonGen
     public sealed class SurveyJournal : MonoBehaviour,IInteractable
     {
         internal string entry;
-        public string Prompt=>reader?"Put down journal":"Read survey journal";
+        internal RecipeJournal recipes;
+        public string Prompt=>recipes ? reader?"Roll up scroll":recipes.Learned?"Review recipe scroll":"Read recipe scroll" :
+            reader?"Put down journal":"Read survey journal";
         Transform reader;
         Font type;
         Texture2D paper;
@@ -18,6 +20,7 @@ namespace DungeonGen
         {
             if(!interactor)return;
             if(reader){Close();return;}
+            if(recipes && !recipes.Read(interactor))return;
             reader=interactor;
             start=reader.position;
             opened=Time.time;
@@ -50,10 +53,10 @@ namespace DungeonGen
             title??=new GUIStyle(GUI.skin.label){font=type,alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
             body??=new GUIStyle(GUI.skin.label){font=type,alignment=TextAnchor.MiddleCenter,wordWrap=true};
             title.fontSize=Mathf.RoundToInt(width*.034f);
-            body.fontSize=Mathf.RoundToInt(width*.03f);
+            body.fontSize=Mathf.RoundToInt(width*(recipes?.026f:.03f));
             title.normal.textColor=new Color(.32f,.105f,.045f);
             body.normal.textColor=new Color(.16f,.085f,.043f);
-            GUI.Label(new Rect(rect.x,rect.y+h*.13f,width,h*.19f),"The Lower Survey",title);
+            GUI.Label(new Rect(rect.x,rect.y+h*.13f,width,h*.19f),recipes?"The Apothecary’s Notes":"The Lower Survey",title);
             GUI.Label(new Rect(rect.x+width*.15f,rect.y+h*.29f,width*.70f,h*.54f),entry,body);
             GUI.color=old;
         }

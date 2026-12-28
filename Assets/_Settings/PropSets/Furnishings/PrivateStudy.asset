@@ -28,6 +28,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -51,6 +53,191 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Survey table
+    prefabs:
+    - {fileID: 8418125052624972965, guid: 2c2d5802f21bc994286ff1b6b65b6525, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 4
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Writing desk
+    flankHost: 0
+    companionLayout: 1
+    needsClearWall: 1
+    chancePerHost: 1
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.09
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.86
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Astronomer's sphere
+    prefabs:
+    - {fileID: 63160136958916164, guid: 3f2d6742495812b4688842da7c9c0bb2, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 4
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Writing desk
+    flankHost: 0
+    companionLayout: 1
+    needsClearWall: 0
+    chancePerHost: 1
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: -20, y: 20}
+    subCellJitter: 0.09
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.84
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Abbey map
+    prefabs:
+    - {fileID: 1051444895889402716, guid: 7ecf58794e11f704ab3c657a1861f630, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 1
+    anchor: 2
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Survey table
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.315
+    mountHeight: 1.53
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Scholar's shelf
+    prefabs:
+    - {fileID: 6337371849740436148, guid: d8a9ac5ea033ba84ca983802530afd54, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 4
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Writing desk
+    flankHost: 0
+    companionLayout: 1
+    needsClearWall: 0
+    chancePerHost: 1
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.35
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.09
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.57
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -73,6 +260,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -81,7 +270,7 @@ MonoBehaviour:
     guaranteed: 0
     count: 1
     chancePerCell: 0.38
-    maxPerRoom: 3
+    maxPerRoom: 1
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
@@ -96,6 +285,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -119,6 +309,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -142,6 +334,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -162,6 +355,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -185,6 +380,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -205,6 +401,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -228,8 +426,58 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Framed paintings
+    prefabs:
+    - {fileID: 4447444819521082321, guid: ef6df24da0b7a3d4392ee27b3c578f84, type: 3}
+    - {fileID: 6263494513665575503, guid: bc8692940e63e414c96cc30494d73c97, type: 3}
+    - {fileID: 6013531782793111083, guid: 364c3e4e4be246b4ebbeb1ff0acafa98, type: 3}
+    - {fileID: 2087895320499137872, guid: a671c5c974e7d43448d4a0b454856752, type: 3}
+    varyModels: 1
+    wallRun: 0
+    clearAboveFurniture: 1
+    anchor: 2
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 0
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.265
+    mountHeight: 1.13
+    mountHeightJitter: 0.045
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
     minRoomHeightCells: 0
     allowCenter: 0

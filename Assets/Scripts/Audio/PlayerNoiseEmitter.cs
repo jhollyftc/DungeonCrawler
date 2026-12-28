@@ -49,11 +49,14 @@ namespace DungeonGen
             float loud = stepLoudness.x;
             if (controller != null)
             {
-                float speed01 = Mathf.Clamp01(controller.HorizontalSpeed / Mathf.Max(0.01f, controller.sprintSpeed));
+                float speed01 = Mathf.Clamp01(controller.StrideSpeed / Mathf.Max(0.01f, controller.sprintSpeed));
                 loud = Mathf.Lerp(stepLoudness.x, stepLoudness.y, speed01);
                 if (controller.IsCrouching) loud *= crouchMultiplier;
             }
-            NoiseBus.Emit(transform.position, loud, transform, Faction.Player);
+            // Keep the acoustic source just above the treads and use the same
+            // stride as the audible step, including while crouched.
+            if(Alchemy.Active(this,Tonic.Nightshade))loud*=.5f;
+            NoiseBus.Emit(LimestoneGrotto.Feet(transform)+Vector3.up*.24f, loud, transform, Faction.Player, NoiseKind.Step);
         }
 
         void HandleLand(float impactSpeed) =>

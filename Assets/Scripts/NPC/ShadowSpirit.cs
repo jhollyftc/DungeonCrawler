@@ -47,13 +47,17 @@ namespace DungeonGen
             spirit.life.max=18;
             spirit.life.debugDamage=false;
             spirit.life.OnDamaged+=spirit.Wounded;
+            if(FieldMaterials.Outside)
+                spirit.life.OnDied+=_=>FieldMaterials.Drop(spirit.transform.position,FieldMaterials.Spirit);
             spirit.InitTraces();
             go.SetActive(true);
+            AmbientDirector.Withdraw(spirit.transform.position,Warning*.86f);
             spirit.ManifestVoice(voiceIndex);
             return spirit;
         }
 
         AudioSource voice;
+        static readonly CritterCue gather=new("ShadeGather",.34f), sweep=new("ShadeSweep");
         int nextCry, departure;
         float voiceGain;
         bool silenced;
@@ -97,6 +101,7 @@ namespace DungeonGen
         }
         void Wounded(DamageInfo hit)
         {
+            if(hit.amount>0 && life.Current>0 && !Dispersing) Tear(hit);
             if(life.Current<=0){BeginImplosion();Disperse(hit.direction);}
             else if(phase!=Phase.Rising && phase!=Phase.Scatter){
                 recoil=1;
@@ -120,8 +125,9 @@ namespace DungeonGen
             hurtbox.enabled=false;
             Enter(Phase.Scatter);
             // The final exhale outlives the mesh.
-            OneShotAudioPool.Play(Resources.Load<AudioClip>("HollowShade/Unravel"+departure),
-                transform.position+up,.27f,.96f,null,AudioSpatial.Default);
+            string bank=imploding ? "CreatureFoley/ShadeVoid/ShadeVoid" : "HollowShade/Unravel";
+            OneShotAudioPool.Play(Resources.Load<AudioClip>(bank+departure),
+                transform.position+up,imploding ? .44f : .27f,.96f,null,AudioSpatial.Default);
         }
 
         bool Glide(Vector3 delta)
@@ -162,7 +168,10 @@ namespace DungeonGen
             if(phase!=Phase.Sweep)heading=Vector3.RotateTowards(heading,toward,dt*10,0);
             switch(phase){
                 case Phase.Gathering:
-                    if(age>=Warning)Enter(Phase.Rising);
+                    if(age>=Warning){
+                        gather.Play(transform.position+up,.23f);
+                        Enter(Phase.Rising);
+                    }
                     break;
                 case Phase.Rising:
                     float rise=Ease(0,Emergence,age);
@@ -189,6 +198,7 @@ namespace DungeonGen
                         reach=Clamp(range-.34f,.65f,1.88f);
                         landed=false;
                         Enter(Phase.Sweep);
+                        sweep.Play(transform.position+up*1.25f+locked*.48f,.28f);
                     }
                     break;
                 case Phase.Sweep:

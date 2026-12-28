@@ -5,7 +5,7 @@ namespace DungeonGen
 {
     public sealed partial class DungeonEffects
     {
-        enum Matter { Bone, Gel, Dust, Splinter, Stone, Rubble, CeilingDust }
+        enum Matter { Bone, Gel, Dust, Splinter, Stone, Rubble, CeilingDust, Spark, Silt, Spirit }
         struct Fragment
         {
             public Matter kind;
@@ -68,6 +68,12 @@ namespace DungeonGen
             Color tint = gel && victim.TryGetComponent<SlimeCombat>(out var slime) ? slime.Tint : default;
             if (gel && dead) Spill(feet,tint,victim.transform.lossyScale.y);
             if ((feet-eye).sqrMagnitude>196) return;
+            if (victim.TryGetComponent<SpiderHunt>(out _))
+            {
+                if (victim.LastOutcome == DamageOutcome.None)
+                    SpiderBleed(victim,hit,dead);
+                return;
+            }
             bool ogre = victim.TryGetComponent<OgreBodyLanguage>(out _);
             bool bone = victim.TryGetComponent<SkeletonBodyLanguage>(out _) ||
                         Surface.Of(victim.transform) == SurfaceType.Bone;
@@ -82,12 +88,25 @@ namespace DungeonGen
             {
                 float force = Clamp(.72f + hit.amount*.013f,.77f,1.32f);
                 if (gel) point=GelContact(victim,point);
+                if (hit.type==DamageType.Melee && hit.instigator &&
+                    hit.instigator.TryGetComponent<PlayerMelee>(out var attacker) &&
+                    attacker.IsSwinging && attacker.HeavyBlade && !attacker.RangedSwing)
+                {
+                    // The sweep reports the capsule point nearest the camera. Let the
+                    // impact follow the descending blade onto the breastplate.
+                    var contact=point+Vector3.ClampMagnitude(cut*.24f,.24f);
+                    contact.y=Max(feet.y+.1f,contact.y);
+                    Pressure(contact,.79f,false);
+                    Spray(Matter.Silt,feet,feet.y,cut,7,.74f,.04f);
+                    if(victim.TryGetComponent<SkeletonGuard>(out _))MetalSpray(contact,cut,feet.y,1.08f);
+                }
                 if (bone || gel)
                     Spray(gel ? Matter.Gel : Matter.Bone,point,feet.y,cut,dead ? 29 : bone ? 12 : 19,force,0,tint);
                 else
                 {
-                    Bleed(point,feet,cut,force*(ogre ? 1.18f : 1),dead,hit.type,victim.TryGetComponent<GoblinBodyLanguage>(out _));
-                    OpenWound(victim,point,cut,hit,dead);
+                    var kind = victim.TryGetComponent<GoblinBodyLanguage>(out _) ? BloodKind.Goblin : BloodKind.Red;
+                    Bleed(point,feet,cut,force*(ogre ? 1.18f : 1),dead,hit.type,kind);
+                    OpenWound(victim,point,cut,hit,dead,kind);
                 }
             }
             if (!dead) return;
@@ -110,6 +129,15 @@ namespace DungeonGen
             }
         }
 
+        void SplatterGel(Vector3 point, Vector3 normal, Color tint)
+        {
+            var p=point+normal*.045f;
+            float y=Physics.Raycast(p+Y*.05f,Vector3.down,out var floor,3f,1,QueryTriggerInteraction.Ignore)
+                ? floor.point.y : p.y-3;
+            Spray(Matter.Gel,p,y,normal*.65f,18,1.17f,0,tint);
+            Spray(Matter.Gel,p,y,Vector3.zero,7,.66f,.04f,tint);
+        }
+
         void OgreStrike(Vector3 point,float strength,float spread)
         {
             GroundBurst(point,Min(1.6f,strength+spread),0);
@@ -123,10 +151,10 @@ namespace DungeonGen
             Spray(Matter.Dust,point,point.y,Vector3.zero,RoundToInt(8*force),.58f*force,delay+.085f);
         }
 
-        void Spray(Matter kind, Vector3 point, float floor, Vector3 direction, int count, float strength, float delay, Color tint=default)
+        void Spray(Matter kind, Vector3 point, float floor, Vector3 direction, int count, float strength, float delay, Color tint=default, bool trail=false)
         {
             if ((point-eye).sqrMagnitude>196) return;
-            bool dust = kind == Matter.Dust || kind == Matter.CeilingDust;
+            bool dust = kind == Matter.Silt || kind == Matter.Dust || kind == Matter.CeilingDust;
             bool radial = direction.sqrMagnitude<.01f;
             for(int i=0;i<count;i++)
             {
@@ -134,15 +162,15 @@ namespace DungeonGen
                 var side = Radial(Sample()*2*PI);
                 var fan = radial ? side : side*.56f + direction*(i%3==0 ? -.81f : 1.03f);
                 var velocity = fan*(.51f+1.32f*Sample())+Y*(.45f+1.76f*Sample());
-                if (dust) velocity = side*(.23f+Sample())+Y*(.16f+.37f*Sample());
+                if (dust) velocity = side*(.23f+Sample())+Y*(.16f+.37f*Sample())+direction*.66f;
                 velocity *= strength;
                 float height = Max(0,point.y-floor);
                 fragments[cursor] = new Fragment {
                     kind=kind, tint=tint, origin=dust ? point+side*(strength*.18f) : point,
                     floor=floor+.018f, velocity=velocity,
                     born=Time.time+delay+Sample()*(dust ? .14f : .034f),
-                    lifetime=dust ? .39f+Sample()*.44f : .4f+Sample()*.49f,
-                    size=strength*(.009f+size*size*.024f), spin=Sample()*6.28f,
+                    lifetime=trail ? 2.35f+Sample()*1.6f : dust ? .39f+Sample()*.44f : .4f+Sample()*.49f,
+                    size=trail ? .017f+size*.018f : strength*(.009f+size*size*.024f), spin=Sample()*6.28f,
                     bounce=(velocity.y+Sqrt(velocity.y*velocity.y+19.62f*height))/9.81f
                 };
                 cursor=(cursor+1)%fragments.Length;
@@ -159,7 +187,7 @@ namespace DungeonGen
                 float age = t/f.lifetime;
                 float fade = 1-SmoothStep(0,1,InverseLerp(.6f,1,age));
                 var p = f.origin+f.velocity*t;
-                if (f.kind == Matter.Dust || f.kind == Matter.CeilingDust)
+                if (f.kind == Matter.Silt || f.kind == Matter.Dust || f.kind == Matter.CeilingDust)
                 {
                     // A low fan loses speed quickly while the finer suspended dust rolls up.
                     p=f.origin+f.velocity*((1-Exp(-4*t))*.34f);
@@ -168,6 +196,12 @@ namespace DungeonGen
                     var a=right*r*1.33f;
                     var b=up*r*(.38f+.62f*age);
                     p+=Y*(.029f+age*age*.095f);
+                    if(f.kind==Matter.Silt)
+                    {
+                        b*=1.72f;
+                        Quad(p-a-b,p-a+b,p+a+b,p+a-b,new Color(.224f,.18f,.133f,.33f*opacity),1,-8);
+                        continue;
+                    }
                     groundLit=f.kind != Matter.CeilingDust;
                     var dustColor=groundLit ? new Color(.33f,.266f,.19f,.54f*opacity)
                                             : new Color(.155f,.14f,.12f,.16f*opacity);
@@ -200,6 +234,26 @@ namespace DungeonGen
                 float proximity = InverseLerp(.09f,.65f,(p-eye).sqrMagnitude);
                 if (proximity<=0) continue;
                 fade*=proximity;
+                if(f.kind==Matter.Spirit)
+                {
+                    p=f.origin+f.velocity*t*.54f+up*(.11f*Sin(age*4));
+                    var hue=new Color(.24f,.79f,1.44f,fade*.48f);
+                    Glow(p,.049f*fade,hue);
+                    Line(p,p-f.velocity*.071f,.006f*fade,hue,0);
+                    continue;
+                }
+                if(f.kind==Matter.Spark)
+                {
+                    float heat=Max(0,1-2*age);
+                    if(heat>0)
+                    {
+                        var tint=f.tint.a>0?f.tint*1.42f:new Color(3.4f,1.17f+.94f*heat,.23f);
+                        tint.a=.94f*heat*fade;
+                        Line(p,p-v*.03f,.005f*heat,tint,.1f);
+                        Glow(p,.042f*heat,tint);
+                    }
+                    continue;
+                }
                 if (hard)
                 {
                     float angle=f.spin+Min(t,f.bounce+.19f)*(9+f.spin*3);
@@ -314,7 +368,9 @@ namespace DungeonGen
         {
             if (ribbon) ribbon.enabled = false;
             if (!melee) melee=cam.GetComponentInParent<PlayerMelee>();
-            bool guarding=now<shieldUntil && shield && shield.gameObject.activeInHierarchy;
+            bool thrust=melee && melee.isActiveAndEnabled && now-melee.BashLaunchTime<.45f;
+            if(thrust && (!shield || !shield.gameObject.activeInHierarchy))BindShield(melee);
+            bool guarding=(thrust || now<shieldUntil) && shield && shield.gameObject.activeInHierarchy;
             bool cutting=melee && melee.isActiveAndEnabled && melee.IsSwinging && melee.swordSway;
             bool enchanted=melee && melee.isActiveAndEnabled && melee.Equipped && melee.Grip &&
                 melee.Grip.gameObject.activeInHierarchy && Luminous(melee.Equipped.power);
@@ -337,6 +393,7 @@ namespace DungeonGen
             {
                 ribbon.gameObject.layer=shield.gameObject.layer;
                 DrawHits(now,true);
+                if(thrust)DrawBash(now);
             }
             if (cutting && !melee.RangedSwing) Blade(cam,now);
             if (enchanted) DrawFocus(now);
@@ -348,9 +405,32 @@ namespace DungeonGen
             vertices.Clear(); indices.Clear(); colors.Clear(); uv.Clear();
         }
 
+        void DrawBash(float now)
+        {
+            float force=melee.QuickPush?.42f:.62f+.38f*melee.BashPower;
+            float t=Clamp01((now-melee.BashLaunchTime)/(.13f+.16f*force));
+            if(t>=1)return;
+            var rim=ShieldPoint();
+            float scale=Clamp((rim-eye).magnitude,.23f,.82f);
+            // Two broken sheets of air shear sideways along the moving rim.
+            for(int side=-1;side<=1;side+=2)
+            for(int i=0;i<16;i++)
+            {
+                float u=i/16f;
+                float sweep=u*.59f+t*.56f;
+                float fade=Sin(PI*u)*Sin(PI*t)*force;
+                float spread=side*(sweep+.032f*Sin(i*.9f+t*6+side));
+                var p=rim+scale*(right*spread*.59f+up*(.04f+.14f*t-.38f*sweep*sweep));
+                var a=(right*side-up*sweep)*(.097f*scale);
+                var b=up*(scale*(.033f+.026f*Sin(i*.72f+side+t*5)));
+                Quad(p-a-b,p-a+b,p+a+b,p+a-b,new Color(.56f,.54f,.48f,.16f*fade),1);
+            }
+        }
+
         void Blade(Camera cam,float now)
         {
-            if (!weapon || !weapon.gameObject.activeInHierarchy || (melee.Grip && weapon.transform!=melee.Grip))
+            var chain=melee.Chain;
+            if (!chain && (!weapon || !weapon.gameObject.activeInHierarchy || (melee.Grip && weapon.transform!=melee.Grip)))
             {
                 weapon=melee.Grip ? melee.Grip.GetComponentInChildren<MeshFilter>() :
                     melee.swordSway.GetComponentInChildren<MeshFilter>();
@@ -363,8 +443,15 @@ namespace DungeonGen
                 if (Vector3.Dot(axis,bounds.center)<0) axis=-axis;
                 localTip=bounds.center+axis*.97f;
                 localHeel=bounds.center+axis*.03f;
+                if(melee.Equipped && melee.Equipped.form==WeaponDefinition.Form.Sabre)
+                {
+                    localTip.y=bounds.max.y;
+                    localHeel.y=0;
+                }
             }
-            ribbon.gameObject.layer=weapon.gameObject.layer;
+            var moving=chain ? chain.Head : weapon.transform;
+            if(!moving)return;
+            ribbon.gameObject.layer=moving.gameObject.layer;
             var view=cam.transform;
             float lifetime=melee.HeavyBlade ? .102f : .074f;
             var edge=melee.Equipped ? melee.Equipped.Element : WeaponDefinition.Edge.None;
@@ -375,13 +462,13 @@ namespace DungeonGen
             sampleCount=keep;
             if(melee.BladeMoving && Time.deltaTime>0)
             {
-                var map=view.worldToLocalMatrix*weapon.transform.localToWorldMatrix;
+                var map=view.worldToLocalMatrix*moving.localToWorldMatrix;
                 if (sampleCount==samples.Length)
                 {
                     System.Array.Copy(samples,1,samples,0,--sampleCount);
                 }
-                samples[sampleCount++]=new BladeFrame {tip=map.MultiplyPoint3x4(localTip),
-                    heel=map.MultiplyPoint3x4(localHeel),time=now};
+                samples[sampleCount++]=new BladeFrame {tip=map.MultiplyPoint3x4(chain ? Vector3.back*.14f : localTip),
+                    heel=map.MultiplyPoint3x4(chain ? Vector3.forward*.02f : localHeel),time=now};
             }
             for(int j=1;j<sampleCount;j++)
             {

@@ -204,6 +204,18 @@ namespace DungeonGen
         }
 
         public int BatchCount => batches.Count;
+
+        // The main view's visibility grid does not include the far side of a recall portal.
+        internal void CollectPortalRoom(RecallWindow window,Vector3 at,float range)
+        {
+            foreach(var b in batches){
+                if(!b.Mesh || !b.Material || b.Bounds.SqrDistance(at)>range*range)continue;
+                for(int i=0;i<b.All.Count;i++){
+                    if(b.WorldBoxes[i].SqrDistance(at)>range*range)continue;
+                    window.Add(b.Mesh,b.Material,b.Submesh,b.All[i],b.WorldBoxes[i]);
+                }
+            }
+        }
         internal WallStories wallStories;
 
         public void Clear()
@@ -227,7 +239,7 @@ namespace DungeonGen
         /// </summary>
         public void AddInstance(GameObject prefab, Matrix4x4 placement, bool castShadows = true,
                                 Material replaceMat = null, Material withMat = null,
-                                CrawlwayPortals.Tile crawlway = null, Stonework.Pick finish = default)
+                                CrawlwayPortals.Tile crawlway = null, Stonework.Pick finish = default, int glowcapYield = 0)
         {
             if (prefab == null) return;
             if (!protoCache.TryGetValue(prefab, out Proto proto))
@@ -237,6 +249,7 @@ namespace DungeonGen
             }
 
             var detail = crawlway != null ? prefab.GetComponent<CrawlwayDetail>() : null;
+            GlowcapPatch.Bundle bundle = null;
             foreach (var part in proto.Parts)
             {
                 Material mat = (replaceMat != null && withMat != null && part.mat == replaceMat)
@@ -249,6 +262,15 @@ namespace DungeonGen
                 if (finish.palette != null && part.mesh == finish.palette.masonry &&
                     mesh != part.mesh && proto.Parts.Count == 1)
                     surfaceOverrides[(prefab, placement)] = mesh;
+                // Detach just the edible part, even for composite tables and wall stories.
+                if(Application.isPlaying && (Campaign.Active || glowcapYield>0 && !CoopSession.Live) &&
+                    mesh.name=="Glowcaps"){
+                    if(part.submesh==0){
+                        if(glowcapYield>0)bundle ??= new GlowcapPatch.Bundle(glowcapYield);
+                        GlowcapPatch.Place(transform,placement*part.local,mesh,mat,castShadows,bundle);
+                    }
+                    continue;
+                }
                 var key = new BatchKey { Mesh = mesh, Submesh = part.submesh, Mat = mat, CastShadows = castShadows };
                 key.IsTube = crawlway != null;
                 if (detail && detail.source == part.mesh && detail.distant &&
@@ -316,6 +338,8 @@ namespace DungeonGen
         {
             var fx = gameObject.AddComponent<DungeonEffects>();
             fx.Initialize(style, salt);
+            foreach (var patch in GetComponentsInChildren<GlowcapPatch>(true))
+                if (patch.Grouped) fx.RegisterHarvest(patch);
             foreach (var b in batches)
                 fx.Register(b.Mesh, b.Material, b.Submesh, b.All, b.Tiles);
         }

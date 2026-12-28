@@ -95,13 +95,21 @@ namespace DungeonGen
             // too: they're access points — props must never block the climb,
             // and the flood-fill must keep them reachable.
             var doorRoomCells = new HashSet<Vector3Int>();
+            // Include the return route in the same connected floor check as a door.
+            if(gen.Refuge!=null && room.Contains(gen.Refuge.cell))doorRoomCells.Add(gen.Refuge.cell);
+            if(gen.Passage!=null && room.Contains(gen.Passage.cell))doorRoomCells.Add(gen.Passage.cell);
+            if(gen.Road!=null && room.Contains(gen.Road.cell))doorRoomCells.Add(gen.Road.cell);
             foreach (var door in gen.Doors)
             {
                 doorRoomCells.Add(door.HallwayCell + door.Direction);
                 doorRoomCells.Add(door.HallwayCell); // host side of satellite doors
             }
             foreach (var ladder in gen.Ladders)
+            {
                 doorRoomCells.Add(ladder.BaseCell);
+                if (gen.PitAt(ladder.BaseCell) != null)
+                    doorRoomCells.Add(ladder.BaseCell + Vector3Int.up * ladder.HeightCells + ladder.WallDir);
+            }
 
             // A BRIDGE AND ITS LANDINGS ARE A DOORWAY. The deck is walkable — deliberately NOT
             // in room.Holes, or the threshold flood-fill can't cross it — so it needs reserving
@@ -223,6 +231,8 @@ namespace DungeonGen
             var grid = gen.Grid;
             bool Open(Vector3Int p) => grid.InBounds(p) && grid[p] != CellType.Empty;
             var hDirs = HDirs;
+            var visuals = parent.GetComponent<DungeonVisualizer>();
+            var accents = visuals ? visuals.roomAccents : null;
 
             var vaults = new HashSet<Room>();
             int totalPlaced = 0;
@@ -237,6 +247,7 @@ namespace DungeonGen
             for (int ri = 0; ri < gen.Rooms.Count; ri++)
             {
                 Room room = gen.Rooms[ri];
+                int firstAccent = accents?.Count ?? 0;
                 var theme = new HashStream(room.Bounds.min, gen.DecorSalt(11000));
                 PropSet set = style.PropsFor(room.Type, theme.Next01());
                 // Give a repeated room type a second look before repeating a
@@ -248,6 +259,7 @@ namespace DungeonGen
                 if (set == null || set.entries == null || set.entries.Count == 0) continue;
 
                 int yFloor = room.Bounds.yMin;
+                var regionOf = new Dictionary<PropSet.PropEntry, int>();
 
                 // Independent per-pass RNG streams (deterministic, room-local).
                 // Changing one pass's tuning must never shift another's draws.
@@ -268,6 +280,12 @@ namespace DungeonGen
                 var reserved = rz.Reserved;
                 if (room == spawnRoom || room.Type == RoomType.Start)
                     reserved.Add(room.InteriorFloorCell);
+                if(gen.Refuge!=null && room.Contains(gen.Refuge.cell))
+                for(int i=0;i<gen.Refuge.pierRows;i++)
+                {
+                    reserved.Add(gen.Refuge.Pier(i,-1));
+                    reserved.Add(gen.Refuge.Pier(i,1));
+                }
                 Vector3Int entrance = rz.Entrance;
                 Vector3Int enterDir = rz.EnterDir;
                 var zones = rz.Zones;
@@ -309,33 +327,41 @@ namespace DungeonGen
                     return false;
                 }
 
-                // Pathability: all thresholds mutually reachable across
-                // unblocked floor cells. Rooms are small; BFS is trivial.
-                bool ThresholdsConnected()
+                // A pit can divide the walkable floor into banks already linked
+                // by ladders below this plane. Preserve every existing connection
+                // on each bank. Removing cells can only split groups, never join them.
+                int ThresholdGroups()
                 {
-                    if (reserved.Count <= 1) return true;
+                    if (reserved.Count <= 1) return reserved.Count;
                     var open = new HashSet<Vector3Int>(floor);
                     open.ExceptWith(blocked);
-                    Vector3Int startCell = default; bool found = false;
-                    foreach (var c in reserved) { startCell = c; found = true; break; }
-                    if (!found) return true;
-                    var seen = new HashSet<Vector3Int> { startCell };
                     var q = new Queue<Vector3Int>();
-                    q.Enqueue(startCell);
-                    while (q.Count > 0)
+                    int groups = 0;
+                    foreach (var start in reserved)
                     {
-                        var c = q.Dequeue();
-                        foreach (var d in hDirs)
+                        if (!open.Remove(start)) continue;
+                        groups++;
+                        q.Enqueue(start);
+                        while (q.Count > 0)
                         {
-                            var n = c + d;
-                            if (!open.Contains(n) || seen.Contains(n)) continue;
-                            seen.Add(n);
-                            q.Enqueue(n);
+                            var c = q.Dequeue();
+                            foreach (var d in hDirs)
+                                if (open.Remove(c+d)) q.Enqueue(c+d);
                         }
                     }
-                    foreach (var c in reserved)
-                        if (!seen.Contains(c)) return false;
-                    return true;
+                    return groups;
+                }
+                int initialGroups = room.Holes.Count > 0 ? ThresholdGroups() : 1;
+                bool ThresholdsConnected() => ThresholdGroups() <= initialGroups;
+
+                // Test a feature's footprint before committing to the first
+                // wall or centroid. Do not roll a different model per retry.
+                bool CanAnchor(Vector3Int c)
+                {
+                    if (PropSnap.NearStair(grid,c) || !blocked.Add(c)) return false;
+                    bool fits = ThresholdsConnected();
+                    blocked.Remove(c);
+                    return fits;
                 }
 
                 // ---- Placement helpers ----
@@ -347,7 +373,8 @@ namespace DungeonGen
                 {
                     if (e.prefabs == null || e.prefabs.Length == 0) return null;
                     int start = s.Next() % e.prefabs.Length;
-                    if (!e.varyModels || e.anchor != PropAnchor.FloorScatter) return e.prefabs[start];
+                    if (!e.varyModels || (e.anchor != PropAnchor.FloorScatter && e.anchor != PropAnchor.WallMounted))
+                        return e.prefabs[start];
                     // A random starting point breaks ties without consuming extra draws.
                     GameObject choice = null;
                     int best = int.MaxValue;
@@ -399,6 +426,8 @@ namespace DungeonGen
                     // dungeon is unaffected.
                     packing.Floor.Add(cell, worldPos, DecorPacking.RadiusFor(e, prefab));
                     placedProps.Add((cell, e.label, rot));  // for NearPropAsset + minSpacing
+                    if (accents != null)
+                        RoomAccent.Record(accents, firstAccent, room.Type, e.label, worldPos, rot);
                     frequency.TryGetValue(prefab,out int uses);
                     frequency[prefab] = uses + 1;
                     if (floorHeights != null)
@@ -460,6 +489,14 @@ namespace DungeonGen
                             (socketStream.Next01() - 0.5f) * 2f * s.positionJitter, 0f,
                             (socketStream.Next01() - 0.5f) * 2f * s.positionJitter);
                         Vector3 childPos = (Vector3)m.GetColumn(3) + childRot * jitter;
+                        if (room.Type is (RoomType.Study or RoomType.Library) && s.name=="Socket_Chair")
+                        {
+                            // Leave a clear approach to the writing strip and the sealed recipe.
+                            var offset = new HashStream(room.Bounds.min,gen.DecorSalt(11120));
+                            int side = offset.Next()%2==0 ? 1 : -1;
+                            childPos += parentRot * new Vector3(side*(.42f+offset.Next01()*.14f),0,.22f);
+                            childRot = Quaternion.Euler(0,side*(15+16*offset.Next01()),0)*childRot;
+                        }
 
                         // Occupancy: a child that lands outside the room's
                         // footprint or on a reserved threshold is skipped (a
@@ -672,10 +709,35 @@ namespace DungeonGen
 
                 // Keep the original seeded shuffle as a tie breaker. At a corner
                 // the whole row shares a wall normal, including its last piece.
-                Dictionary<Vector3Int,Vector3Int> PlanRow(List<Vector3Int> cells, int limit)
+                bool ClearWall(Vector3Int c,Vector3Int d) =>
+                    !Open(c+d) && (wallFaces==null || (wallFaces.PropsAllowed(grid.Index(c),d) &&
+                    wallFaces.WallPropsAllowed(grid.Index(c),d) && !wallFaces.IsClaimed(grid.Index(c),d)));
+
+                bool Walk(Vector3Int p)=>zones.ContainsKey(p) && Placeable(p) && !blocked.Contains(p)
+                    && !gen.IsManholeOpening(p) && !PropSnap.NearStair(grid,p);
+
+                // Check the working face before committing a host to a wall.
+                // Prefer a continuous run with a spare mount for the fire.
+                int KitchenSpace(Vector3Int c,Vector3Int d)
+                {
+                    if(!Walk(c-d))return -1;
+                    int space=0;
+                    var tangent=new Vector3Int(-d.z,0,d.x);
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        var p=c+side*tangent;
+                        if(Walk(p) && Walk(p-d) && !reserved.Contains(p) && ClearWall(p,d))space++;
+                    }
+                    return space;
+                }
+
+                Dictionary<Vector3Int,Vector3Int> PlanRow(List<Vector3Int> cells, int limit, bool clear)
                 {
                     var available = new HashSet<Vector3Int>(cells);
                     int best = 0;
+                    float bestView = float.NegativeInfinity;
+                    var fromDoor = new Vector3(entrance.x+.5f,yFloor,entrance.z+.5f);
+                    var viewAxis = (centroid-fromDoor).normalized;
                     Vector3Int head = default, normal = default, step = default;
                     foreach (var c in cells)
                     foreach (var d in hDirs)
@@ -684,12 +746,22 @@ namespace DungeonGen
                         int count = 0;
                         for (var p=c; count<limit && available.Contains(p); p+=tangent)
                         {
-                            if (Open(p+d) || PropSnap.NearStair(grid,p) ||
+                            if (Open(p+d) || PropSnap.NearStair(grid,p) || (clear && (!ClearWall(p,d) || !Walk(p-d))) ||
                                 (wallFaces!=null && !wallFaces.PropsAllowed(grid.Index(p),d))) break;
                             count++;
                         }
-                        if (count<=best) continue;
-                        best=count; head=c; normal=d; step=tangent;
+                        if (count==0 || count<best) continue;
+                        // Among equally long runs prefer beds whose fronts can be
+                        // seen on entry, close enough to read through the fog.
+                        float view=0;
+                        if(clear)
+                        {
+                            var toBeds=(Vector3)(c-entrance)+(Vector3)tangent*((count-1)*.5f);
+                            view=2f*Vector3.Dot(viewAxis,toBeds.normalized)
+                                +Vector3.Dot(d,toBeds.normalized)-.29f*toBeds.magnitude;
+                        }
+                        if(count==best && view<=bestView)continue;
+                        best=count; bestView=view; head=c; normal=d; step=tangent;
                     }
                     var row = new Dictionary<Vector3Int,Vector3Int>();
                     for (int i=0; i<best; i++)
@@ -703,6 +775,111 @@ namespace DungeonGen
                 }
 
                 int DirIndex(Vector3Int d) => d.x > 0 ? 0 : d.x < 0 ? 1 : d.z > 0 ? 2 : 3;
+
+                // Lay short parallel runs beside a clear spine. A missing tile, pillar or
+                // crossing breaks a run rather than pushing its end to a random wall.
+                void PlaceAisles(PropSet.PropEntry e,HashStream rng)
+                {
+                    var anchor=placedProps.Find(p=>p.label==e.hostLabel);
+                    if(anchor.label==null)return;
+                    var front=Vector3Int.RoundToInt(anchor.rotation*Vector3.forward);
+                    var across=new Vector3Int(-front.z,0,front.x);
+                    int placed=0, firstSide=rng.Next()%2==0 ? 1 : -1;
+                    for(int row=1;row<=4 && placed<e.maxPerRoom;row++)
+                    {
+                        var middle=anchor.cell+front*row;
+                        if(!Walk(middle))break;
+                        usedCells.Add(middle);
+                        for(int side=firstSide;side!=0 && placed<e.maxPerRoom;side=side==firstSide?-side:0)
+                        {
+                            var c=middle+across*side;
+                            if(!Walk(c)||reserved.Contains(c)||usedCells.Contains(c)||
+                               !Walk(c+across*side)||!Walk(c+front)||NearEntry(c))continue;
+                            var pos=parent.position+((Vector3)c+new Vector3(.5f,0,.5f))*cellSize;
+                            pos+=(Vector3)front*((rng.Next01()-.5f)*.24f)-(Vector3)across*side*.24f;
+                            if(TryPlaceAt(e,c,Quaternion.LookRotation(-side*across),pos,rng))placed++;
+                        }
+                    }
+                    bool NearEntry(Vector3Int c)=>zones[c]==RoomZone.Entrance || gen.IsManholeOpening(c);
+                }
+
+                // Score the places a cook or guard could actually reach from the
+                // host. Measuring from the working side avoids linking furniture
+                // across a wall, missing floor, or a stairwell. Each run of bunks
+                // shares one locker, even when it has several possible hosts.
+                void PlaceCompanion(PropSet.PropEntry e)
+                {
+                    var rng=new HashStream(room.Bounds.min,gen.DecorSalt(11008+set.entries.IndexOf(e)));
+                    if(rng.Next01()>=e.chancePerHost)return;
+                    if(e.companionLayout==CompanionLayout.Aisle){PlaceAisles(e,rng);return;}
+                    if(e.companionLayout==CompanionLayout.Runner)
+                    {
+                        var host=placedProps.Find(p=>p.label==e.hostLabel);
+                        if(host.label==null)return;
+                        var cell=host.cell+Vector3Int.RoundToInt(host.rotation*Vector3.forward);
+                        if(!Walk(cell)||reserved.Contains(cell)||usedCells.Contains(cell))return;
+                        var origin=parent.position+((Vector3)cell+new Vector3(.5f,0,.5f))*cellSize;
+                        TryPlaceAt(e,cell,host.rotation,origin,rng);
+                        return;
+                    }
+                    bool table=e.companionLayout==CompanionLayout.WorkTable;
+                    bool storage=e.companionLayout==CompanionLayout.Stockroom;
+                    float best=float.NegativeInfinity;
+                    Vector3Int chosen=default, facing=default, approach=default;
+                    foreach(var (host,label,rotation) in placedProps)
+                    {
+                        if(label!=e.hostLabel)continue;
+                        var front=Vector3Int.RoundToInt(rotation*Vector3.forward);
+                        var start=storage?host-front:host+front;
+                        if(!Walk(start))continue;
+                        var queue=new Queue<Vector3Int>();
+                        var distance=new Dictionary<Vector3Int,int>{{start,0}};
+                        queue.Enqueue(start);
+                        while(queue.Count>0)
+                        {
+                            var aisle=queue.Dequeue();
+                            int steps=distance[aisle];
+                            foreach(var dir in hDirs)
+                            {
+                                var c=aisle+dir;
+                                if(!Walk(c))continue;
+                                if(steps<4 && distance.TryAdd(c,steps+1))queue.Enqueue(c);
+                                if(c==start || usedCells.Contains(c) || reserved.Contains(c) ||
+                                    TooCloseSameLabel(c,e.label,e.minSpacing))continue;
+                                if(!table && (Open(c+dir) || (e.needsClearWall ? !ClearWall(c,dir) :
+                                    wallFaces!=null && !wallFaces.PropsAllowed(grid.Index(c),dir))))continue;
+                                if((c-host).sqrMagnitude>16)continue;
+                                // The table faces the oven across the work area. For
+                                // wall fittings prefer the same run, then turn a corner.
+                                float score=table ? -steps*1.25f+rng.Next01()*2.4f : -steps*2f+rng.Next01()*1.6f;
+                                if(table)
+                                {
+                                    if((c-host).sqrMagnitude<2)continue;
+                                    score+=Vector3.Dot(dir,front)*1.6f;
+                                    if(!Open(c+dir))score-=1.5f;
+                                }
+                                else if(storage)
+                                {
+                                    if(Vector3.Dot(c-host,front)>=0)continue;
+                                    score-=Mathf.Abs(Vector3.Dot(c-host,rotation*Vector3.right))*1.4f;
+                                    if(dir==-front)score+=4f;
+                                }
+                                else if(dir==-front)score+=2.7f;
+                                if(score<=best || !CanAnchor(c))continue;
+                                best=score;chosen=c;facing=-dir;approach=aisle;
+                            }
+                        }
+                    }
+                    if(float.IsNegativeInfinity(best))return;
+                    var point=table?FloorWorld(chosen,e,rng):FloorWorldSnapped(chosen,e,rng,-facing);
+                    var pose=Quaternion.LookRotation(facing)*ScatterYaw(e,rng);
+                    if(!TryPlaceAt(e,chosen,pose,point,rng))return;
+                    // A paired wall mount claims this face itself, before any paintings.
+                    if(!table && e.needsClearWall && !set.entries.Any(m=>m.anchor==PropAnchor.WallMounted && m.hostLabel==e.label))
+                        wallFaces?.Claim(grid.Index(chosen),-facing);
+                    // Other groups can share the aisle. Keep ordinary scatter off it.
+                    usedCells.Add(approach);
+                }
 
                 // Wall faces available to a WallMounted entry: every solid
                 // face of every floor cell, minus faces whose wall asset
@@ -733,8 +910,7 @@ namespace DungeonGen
                 // ---- Entry order (most-constrained first, so tight
                 // placements claim their cells before flexible ones):
                 //   0 Feature        — the centrepiece spot
-                //   1 NearWallAsset  — beside a feature WALL (kit-placed, so
-                //                      its cells exist now); claim before fill
+                //   1 NearWallAsset and guaranteed pairs flanking a feature
                 //   2 guaranteed     — must place N, but anywhere eligible
                 //   3 scatter        — chance filler
                 //   4 NearPropAsset  — beside a HOST PROP
@@ -743,8 +919,10 @@ namespace DungeonGen
                 var ordered = new List<PropSet.PropEntry>(set.entries);
                 int Rank(PropSet.PropEntry e) =>
                     e.anchor == PropAnchor.Feature ? 0 :
+                    e.anchor == PropAnchor.WallMounted && !string.IsNullOrEmpty(e.hostLabel) ? 2 :
                     e.anchor == PropAnchor.NearWallAsset ? 1 :
-                    e.anchor == PropAnchor.NearPropAsset ? 4 :
+                    e.anchor == PropAnchor.NearPropAsset && e.companionLayout!=CompanionLayout.Adjacent ? 2 :
+                    e.anchor == PropAnchor.NearPropAsset ? (e.guaranteed && e.flankHost ? 1 : 4) :
                     e.anchor == PropAnchor.WallMounted && e.clearAboveFurniture ? 5 :
                     e.guaranteed ? 2 : 3;
                 ordered = ordered.OrderBy(Rank).ToList();
@@ -757,22 +935,20 @@ namespace DungeonGen
                 //
                 // Appended AFTER the sort, so every base entry draws first and base placement is
                 // unchanged whether regions exist or not.
-                var regionOf = new Dictionary<PropSet.PropEntry, int>();
-                gen.Regions.AppendEntries(room.InteriorFloorCell, ordered, regionOf);
+                if(RegionField.CanHost(room.Type)) gen.Regions.AppendEntries(room.InteriorFloorCell, ordered, regionOf);
 
                 // Nearest free floor cell to the room's true centroid (hoisted
                 // above — shared with FaceRoomCenter scatter facing).
-                (Vector3Int cell, bool ok) PickRoomCenterCell(string spacingLabel, int minSpacing)
+                (Vector3Int cell, bool ok) PickRoomCenterCell(string spacingLabel, int minSpacing, bool retry = false)
                 {
                     Vector3Int best = default; float bestDist = float.MaxValue; bool ok = false;
                     foreach (var c in floor)
                     {
                         if (!Placeable(c) || reserved.Contains(c) || usedCells.Contains(c)) continue;
-                        // A rejected centre would silently drop the vault's only reward.
                         if (TreasureChest.Allowed(room.Type) && PropSnap.NearStair(grid,c)) continue;
                         if (TooCloseSameLabel(c, spacingLabel, minSpacing)) continue;
                         float dist = (new Vector3(c.x + 0.5f, c.y, c.z + 0.5f) - centroid).sqrMagnitude;
-                        if (dist < bestDist) { bestDist = dist; best = c; ok = true; }
+                        if (dist < bestDist && (!retry || CanAnchor(c))) { bestDist = dist; best = c; ok = true; }
                     }
                     return (best, ok);
                 }
@@ -780,18 +956,19 @@ namespace DungeonGen
                 // Finds the named wall's run and a spot on it. targetNormal
                 // is derived from enterDir, so Back/Left/Right/Front are
                 // stable regardless of how this room is oriented on the grid.
+                Vector3Int WallNormal(FeatureWallSide side) => side switch
+                {
+                    FeatureWallSide.Front => -enterDir,
+                    FeatureWallSide.Right => new Vector3Int(enterDir.z, 0, -enterDir.x),
+                    FeatureWallSide.Left  => new Vector3Int(-enterDir.z, 0, enterDir.x),
+                    _ => enterDir,
+                };
+
                 (Vector3Int cell, Vector3Int normal, bool ok) PickWallSideCell(FeatureWallSide side, FeatureSpot spot,
                                                                                bool requirePropsAllowed,
                                                                                string spacingLabel, int minSpacing)
                 {
-                    Vector3Int targetNormal = side switch
-                    {
-                        FeatureWallSide.Back  => enterDir,
-                        FeatureWallSide.Front => -enterDir,
-                        FeatureWallSide.Right => new Vector3Int(enterDir.z, 0, -enterDir.x),
-                        FeatureWallSide.Left  => new Vector3Int(-enterDir.z, 0, enterDir.x),
-                        _ => enterDir,
-                    };
+                    Vector3Int targetNormal = WallNormal(side);
 
                     // Seed: first free cell (stable order) that's solid in
                     // exactly this direction. No seed = this room has no wall
@@ -874,6 +1051,8 @@ namespace DungeonGen
 
                 foreach (var e in ordered)
                 {
+                    // The sandbox still uses its exit hatch. The campaign has actual passages.
+                    if (room.Type == RoomType.Exit && Campaign.Active && e.label == "TheWayOut") continue;
                     if (e.prefabs == null || e.prefabs.Length == 0) continue;
 
                     // Height requirement, checked ONCE per entry rather than per cell: it is a
@@ -884,16 +1063,55 @@ namespace DungeonGen
 
                     if (e.anchor == PropAnchor.Feature)
                     {
+                        bool focal = e.guaranteed && room.Type is (RoomType.ThroneRoom or RoomType.Merchant
+                            or RoomType.Shrine or RoomType.Kitchen or RoomType.Pantry or RoomType.Barracks
+                            or RoomType.Treasury or RoomType.Library or RoomType.Study or RoomType.ChestVault or RoomType.Reliquary);
                         Vector3Int chosen; Vector3Int? wallNormal; bool foundCell;
                         if (e.featurePositionMode == FeaturePositionMode.RoomCenter)
                         {
-                            var (cell, ok) = PickRoomCenterCell(e.label, e.minSpacing);
+                            var (cell, ok) = PickRoomCenterCell(e.label, e.minSpacing, focal);
                             chosen = cell; wallNormal = null; foundCell = ok;
                         }
                         else
                         {
                             var (cell, normal, ok) = PickWallSideCell(e.featureWallSide, e.featureSpot, e.snapToWall, e.label, e.minSpacing);
                             chosen = cell; wallNormal = ok ? normal : (Vector3Int?)null; foundCell = ok;
+                            bool oven = room.Type==RoomType.Kitchen && e.label=="Oven";
+                            bool Occupied(Vector3Int c, Vector3Int d) =>
+                                wallFaces!=null && wallFaces.IsClaimed(grid.Index(c),d);
+                            if (focal && (!ok || !CanAnchor(cell) || (oven &&
+                                (Occupied(cell,normal) || KitchenSpace(cell,normal)<1))))
+                            {
+                                // The first run can end at a stair, a missing bank
+                                // or a protected wall. Prefer another bay on the same
+                                // side, then an adjacent wall with open floor in front.
+                                foundCell = false;
+                                float best = float.MaxValue;
+                                var preferred = WallNormal(e.featureWallSide);
+                                foreach (var c in floor)
+                                {
+                                    if (!Placeable(c) || reserved.Contains(c) || usedCells.Contains(c) ||
+                                        TooCloseSameLabel(c,e.label,e.minSpacing)) continue;
+                                    foreach (var d in hDirs)
+                                    {
+                                        if (Open(c+d) || !zones.ContainsKey(c-d)) continue;
+                                        if (e.snapToWall && wallFaces!=null && !wallFaces.PropsAllowed(grid.Index(c),d)) continue;
+                                        float score = ((Vector3)c + new Vector3(.5f,0,.5f) - centroid).magnitude
+                                            - 12 * Vector3.Dot(d,preferred);
+                                        if(oven)
+                                        {
+                                            int space=KitchenSpace(c,d);
+                                            if(space<0)score+=200;
+                                            else score-=space*18;
+                                            if(Occupied(c,d))score+=60;
+                                        }
+                                        var tangent = new Vector3Int(-d.z,0,d.x);
+                                        if (!zones.ContainsKey(c+tangent) || !zones.ContainsKey(c-tangent)) score += 6;
+                                        if (score >= best || !CanAnchor(c)) continue;
+                                        best = score; chosen = c; wallNormal = d; foundCell = true;
+                                    }
+                                }
+                            }
                         }
                         // A crawlway behind the wall can invalidate the preferred
                         // face. Keep the reward freestanding and facing the door.
@@ -923,12 +1141,20 @@ namespace DungeonGen
                         else
                         {
                             Vector3 dir = FeatureFacingDir(e.featureFacing, chosen, wallNormal);
+                            // The full-width counter must stay square to its 3m tile.
+                            if (room.Type == RoomType.Merchant && !wallNormal.HasValue)
+                                dir = -enterDir;
                             baseRot = dir.sqrMagnitude > 0.01f
                                 ? Quaternion.LookRotation(dir.normalized)
                                 : Quaternion.identity;
                         }
                         Quaternion rot = baseRot * Quaternion.Euler(0f, e.featureYaw, 0f);
-                        TryPlaceAt(e, chosen, rot, pos, featureStream);
+                        if(TryPlaceAt(e, chosen, rot, pos, featureStream) && wallNormal.HasValue &&
+                            (room.Type==RoomType.Kitchen && e.label=="Oven" || room.Type is RoomType.Library or RoomType.Study))
+                        {
+                            usedCells.Add(chosen-wallNormal.Value);
+                            wallFaces?.Claim(grid.Index(chosen),wallNormal.Value);
+                        }
                     }
                     else if (e.anchor == PropAnchor.CeilingHung)
                     {
@@ -1031,12 +1257,25 @@ namespace DungeonGen
                             {
                                 PropTier ctier = instancer != null ? e.tier : PropTier.FullGameObject;
                                 PropTint.Resolve(e, style, room, out var ceilTintFrom, out var ceilTintTo);
+                                // Static lamps have no joints. Hang them on a repeated segment
+                                // of the original cage chain, keeping an extra 75 cm in tall bays.
+                                if (e.suspension && e.tier == PropTier.StaticDecor && hangDrop > .75f)
+                                {
+                                    var links = new PropPlacement[Mathf.FloorToInt(hangDrop / .75f) - 1];
+                                    for (int i = 0; i < links.Length; i++)
+                                    {
+                                        links[i] = new PropPlacement { position = at, rotation = r };
+                                        at.y -= .75f;
+                                    }
+                                    PropInstancer.PlaceProps(instancer, e.suspension, links, ctier,
+                                        cellSize, root.transform, castShadows: false);
+                                }
                                 // A prop that hangs on a chain lengthens it here, through the
                                 // configure hook, so the joints are re-anchored in the same
                                 // frame they were built and before the first physics step. The
                                 // hook is only attached in a tall room, so an ordinary ceiling
                                 // prop never pays even a GetComponent for it.
-                                System.Action<GameObject> hang = hangDrop > 0.01f
+                                System.Action<GameObject> hang = !e.suspension && hangDrop > 0.01f
                                     ? (go => HangingChain.Extend(go, hangDrop, instancer))
                                     : (System.Action<GameObject>)null;
                                 PropInstancer.PlaceProps(instancer, prefab,
@@ -1044,6 +1283,8 @@ namespace DungeonGen
                                     ctier, cellSize, root.transform,
                                     replaceMat: ceilTintFrom, withMat: ceilTintTo);
                                 if (!e.sharesTile) usedCeilingCells.Add(c); // sharesTile doesn't reserve
+                                if (accents!=null && room.Type==RoomType.Merchant && e.label=="Trade lamps")
+                                    RoomAccent.Record(accents,firstAccent,room.Type,e.label,at,r);
                                 // Registers whether packed or not — see DecorPacking. The
                                 // ceiling is its own plane, so a hanging lantern never
                                 // arbitrates against the floor prop under it.
@@ -1086,6 +1327,24 @@ namespace DungeonGen
                         // no flood-fill; it just claims its face so a torch or
                         // another mount won't share it.
                         var faces = WallFaces(wallStream);
+                        if(room.Type==RoomType.Pantry && e.label=="Dry stores")
+                        {
+                            // The only two free tiles may connect opposite entrances.
+                            // In that case a hanging cupboard leaves the entire floor clear.
+                            if(placedProps.Any(p=>p.label=="Rations"))continue;
+                            faces.RemoveAll(f=>usedCells.Contains(f.cell)||!Walk(f.cell));
+                        }
+                        if(!string.IsNullOrEmpty(e.hostLabel))
+                        {
+                            var host=placedProps.Find(p=>p.label==e.hostLabel);
+                            if(host.label!=null)
+                            {
+                                var wall=-Vector3Int.RoundToInt(host.rotation*Vector3.forward);
+                                faces.RemoveAll(f=>f.cell!=host.cell || f.dir!=wall);
+                            }
+                            else if(e.label=="Abbey map")faces.RemoveAll(f=>usedCells.Contains(f.cell));
+                            else continue;
+                        }
                         int placedCount = 0;
                         int want = e.guaranteed ? e.count : int.MaxValue;
                         foreach (var (c, d) in faces)
@@ -1122,6 +1381,11 @@ namespace DungeonGen
                                 new[] { new PropPlacement { position = pos, rotation = rot } },
                                 tier, cellSize, root.transform,
                                 replaceMat: wallTintFrom, withMat: wallTintTo);
+                            if (e.varyModels)
+                            {
+                                frequency.TryGetValue(prefab, out int uses);
+                                frequency[prefab] = uses + 1;
+                            }
                             wallFaces?.Claim(grid.Index(c), d);
                             totalPlaced++;
                             placedCount++;
@@ -1137,13 +1401,15 @@ namespace DungeonGen
                         packing.WarnIfRefused(e);
                         var cells = Eligible(e, scatterStream);
                         var row = e.wallRun && e.snapToWall && !insideCorner
-                            ? PlanRow(cells,e.guaranteed ? e.count : e.maxPerRoom>0 ? e.maxPerRoom : cells.Count)
+                            ? PlanRow(cells,e.guaranteed ? e.count : e.maxPerRoom>0 ? e.maxPerRoom : cells.Count,e.needsClearWall)
                             : null;
                         int placedCount = 0;
                         int want = e.guaranteed ? e.count : int.MaxValue;
                         foreach (var c in cells)
                         {
                             if (placedCount >= want) break;
+                            if (e.needsClearWall && usedCells.Contains(c)) continue;
+                            if(e.label=="Lost colors" && !Walk(c))continue;
                             // Keep same-Label props apart (statues, etc.).
                             if (TooCloseSameLabel(c, e.label, e.minSpacing)) continue;
                             // Inside-corner: only concave-corner cells qualify.
@@ -1162,6 +1428,7 @@ namespace DungeonGen
                             // no (props-allowed) wall is skipped, not placed
                             // floating at its center.
                             if (e.snapToWall && !insideCorner && !wallDir.HasValue) continue;
+                            if (e.needsClearWall && (!wallDir.HasValue || !ClearWall(c,wallDir.Value) || !Walk(c-wallDir.Value))) continue;
 
                             // One position, the way it has always worked. Shared by the packed
                             // path below as its dart-thrower, so the two can never disagree
@@ -1209,7 +1476,28 @@ namespace DungeonGen
 
                             Quaternion rot = Rotation();
                             Vector3 pos = Candidate();
-                            if (TryPlaceAt(e, c, rot, pos, scatterStream)) placedCount++;
+                            if (TryPlaceAt(e, c, rot, pos, scatterStream))
+                            {
+                                placedCount++;
+                                if(e.needsClearWall && wallDir.HasValue)
+                                {
+                                    wallFaces?.Claim(grid.Index(c),wallDir.Value);
+                                    usedCells.Add(c-wallDir.Value);
+                                }
+                            }
+                        }
+                        // Open galleries can have doors on every usable wall.
+                        // Put a camp bed on the open floor only if the whole
+                        // footprint, including the bedside crate, fits one tile.
+                        if (placedCount==0 && (room.Type==RoomType.Barracks && e.label=="Bedrolls" ||
+                            room.Type==RoomType.Armory && e.label=="Watch swords"))
+                        {
+                            var (c,free)=PickRoomCenterCell(e.label,e.minSpacing,true);
+                            if (free && zones[c]!=RoomZone.Entrance)
+                            {
+                                var pos=parent.position+((Vector3)c+new Vector3(.5f,0,.5f))*cellSize;
+                                TryPlaceAt(e,c,Quaternion.LookRotation(-enterDir),pos,scatterStream);
+                            }
                         }
                     }
                     else if (e.anchor == PropAnchor.NearPropAsset)
@@ -1219,6 +1507,11 @@ namespace DungeonGen
                         // cell) prevents overlap; occupancy + spacing rules
                         // still apply, so no doorways/stairs/overlaps.
                         if (string.IsNullOrEmpty(e.hostLabel)) continue;
+                        if(e.companionLayout!=CompanionLayout.Adjacent)
+                        {
+                            PlaceCompanion(e);
+                            continue;
+                        }
                         var hosts = placedProps.Where(p => p.label == e.hostLabel).ToList();
                         foreach (var (host, _, facing) in hosts)
                         {
@@ -1235,6 +1528,20 @@ namespace DungeonGen
                                     if (!room.Contains(side) || room.Holes.Contains(side) || !Placeable(side) ||
                                         reserved.Contains(side) || usedCells.Contains(side) ||
                                         TooCloseSameLabel(side,e.label,e.minSpacing)) continue;
+                                    if (e.needsClearWall)
+                                    {
+                                        // The wall behind the host may end at a doorway or turn.
+                                        // Each flank needs its own solid, unoccupied backing.
+                                        var wall = Vector3Int.RoundToInt(facing * Vector3.back);
+                                        if (wall.sqrMagnitude != 1 || !ClearWall(side,wall) || !Walk(side-wall)) continue;
+                                        var at = FloorWorldSnapped(side,e,nearStream,wall);
+                                        if (TryPlaceWith(e,match,side,Quaternion.LookRotation(-wall),at))
+                                        {
+                                            wallFaces?.Claim(grid.Index(side),wall);
+                                            usedCells.Add(side-wall);
+                                        }
+                                        continue;
+                                    }
                                     TryPlaceWith(e, match, side, facing * ScatterYaw(e,nearStream),
                                         FloorWorld(side,e,nearStream));
                                 }
@@ -1303,6 +1610,11 @@ namespace DungeonGen
                         }
                     }
                 }
+
+                foreach(var site in gen.Regions.Sites)
+                    if(room.Contains(site.Cell))
+                        RegionDressing.Dress(gen,room,rz,cellSize,site,root.transform,instancer,
+                            wallFaces,packing,accents);
 
                 // Keep the floor and wall restrictions from this pass. The inhabitants
                 // aren't known until the navigation surface and spawn posts exist.

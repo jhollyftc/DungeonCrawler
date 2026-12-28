@@ -145,7 +145,7 @@ namespace DungeonGen
             timer -= Time.deltaTime;
             if (!listener) nearest = -1;
             else if (timer <= 0f || (nearest >= 0 && (!flames[nearest] ||
-                !flames[nearest].isActiveAndEnabled || AudioOcclusion.Sample(torches[nearest]) > 0f)))
+                !flames[nearest].isActiveAndEnabled || !AudioOcclusion.Manager.Direct(torches[nearest]))))
             {
                 timer = Mathf.Max(0f, settings.reassignInterval);
                 nearest = FindNearest(listener.transform.position);
@@ -194,7 +194,7 @@ namespace DungeonGen
                 // Retain a small bias for the current flame, even on legacy
                 // scenes with a steal margin intended for five simultaneous loops.
                 float score = i == nearest ? distance - Mathf.Min(settings.stealMargin, .4f) : distance;
-                if (score >= best || AudioOcclusion.Sample(torches[i]) > 0f) continue;
+                if (score >= best || !AudioOcclusion.Manager.Direct(torches[i])) continue;
                 best = score;
                 winner = i;
             }

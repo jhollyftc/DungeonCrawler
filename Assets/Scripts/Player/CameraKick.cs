@@ -86,6 +86,7 @@ namespace DungeonGen
 
         void LateUpdate()
         {
+            if (Hitstop.Paused || FloorTransition.Active || CoopSession.Down || CoopSession.Waiting) return;
             // Unscaled time: the kick must play THROUGH a hitstop dip — the punch
             // landing while the world hangs is most of the effect.
             float dt = Time.unscaledDeltaTime;

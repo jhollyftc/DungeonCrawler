@@ -10,15 +10,19 @@ namespace DungeonGen
         enum Phase { Submerged, Breach, Watch, Lash, Bite, Inflate, Leap, Recover, Stagger, Dead }
         Phase phase;
         PlayerRoomTracker tracker;
-        Health target;
+        Health target, vitality;
         NavMeshAgent agent;
         CapsuleCollider body;
         Transform skin;
         Transform[] bones;
+        internal Transform Carapace=>bones[0];
         Vector3 home, heading, back, shove;
         float clock, travel, duration, altitude, nextLook, swell, compression, extension;
         int walls;
-        AudioClip call, slap, chomp, threat, rise, spring, latch, lastBreath;
+        AudioClip spring;
+        static readonly CritterCue call=new("ToadSwell"), slap=new("ToadLand"),
+            chomp=new("ToadBite"), threat=new("ToadWarn"), rise=new("ToadBurst"),
+            latch=new("ToadStick"), lastBreath=new("ToadFade");
         const float BiteContact=.68f;
         bool biteResolved;
         internal float ElementSpeed {get;set;}=1;
@@ -35,14 +39,7 @@ namespace DungeonGen
             frog.tracker=tracker;
             frog.home=point;
             frog.walls=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
-            frog.call=Resources.Load<AudioClip>("StoneToad/Gather");
-            frog.threat=Resources.Load<AudioClip>("StoneToad/Threat");
-            frog.rise=Resources.Load<AudioClip>("StoneToad/Rise");
             frog.spring=Resources.Load<AudioClip>("StoneToad/Spring");
-            frog.latch=Resources.Load<AudioClip>("StoneToad/Latch");
-            frog.lastBreath=Resources.Load<AudioClip>("StoneToad/LastBreath");
-            frog.chomp=Resources.Load<AudioClip>("StoneToad/Clamp");
-            frog.slap=Resources.Load<AudioClip>("StoneToad/Belly");
             frog.skin=Instantiate(prefab,go.transform,false).transform;
             frog.skin.localScale=Vector3.one*1.36f;
             frog.bones=frog.skin.GetComponent<SkinnedMeshRenderer>().bones;
@@ -51,6 +48,7 @@ namespace DungeonGen
             foreach(var t in go.GetComponentsInChildren<Transform>(true))t.gameObject.layer=LayerMask.NameToLayer("NPC");
             go.AddComponent<FactionMember>().faction=Faction.Dungeon;
             var hp=go.AddComponent<Health>();
+            frog.vitality=hp;
             hp.max=36;hp.debugDamage=false;
             hp.OnDied+=frog.Die;
             hp.OnDamaged+=frog.Hit;
@@ -64,6 +62,9 @@ namespace DungeonGen
             go.SetActive(true);
             return true;
         }
+
+        void Play(CritterCue cue,float gain,float pitch)
+            => cue.Play(transform.position+Vector3.up*.4f,gain,pitch);
 
         void Play(AudioClip clip,float gain,float pitch)
         {
@@ -247,16 +248,17 @@ namespace DungeonGen
             swell=Lerp(swell,callPose,1-Exp(-18*dt));
             compression=Lerp(compression,squat,1-Exp(-30*dt));
             extension=Lerp(extension,Sin(PI*Pow(leap,.7f)),1-Exp(-32*dt));
-            float breath=.5f+.5f*Sin(Time.time*3.6f+home.x);
+            float weary=phase==Phase.Watch || phase==Phase.Recover ? vitality.Strain:0;
+            float breath=.5f+.5f*Sin(Time.time*3.6f+home.x+weary*Sin(Time.time*2.5f));
             // Rock onto the rear legs, then spring up toward the player's chest.
             float rear=phase==Phase.Bite?SmoothStep(0,1,clock/.28f)*(1-SmoothStep(0,1,(clock-.74f)/.29f)):0;
             skin.localPosition=Vector3.up*(altitude+.12f*rear+.30f*thrust)+Vector3.forward*(.37f*thrust-.10f*brace-.13f*rear);
             float press=.15f*compression;
             skin.localScale=1.36f*new Vector3(1+press*.27f,1-press,1+press*.09f);
             bones[0].localPosition=back+Vector3.up*(.006f*breath);
-            bones[0].localRotation=Quaternion.Euler(-11*Sin(2*PI*leap)-19*rear-4*brace-10*thrust,0,0);
+            bones[0].localRotation=Quaternion.Euler(-11*Sin(2*PI*leap)-19*rear-4*brace-10*thrust,0,weary*(3+3*breath));
             bones[1].localRotation=Quaternion.Euler(-9*swell-6*extension-18*gape-9*thrust,0,0);
-            bones[2].localScale=Vector3.one*(1+.34f*swell+breath*.046f);
+            bones[2].localScale=Vector3.one*(1+.34f*swell+breath*(.046f+.13f*weary));
             if(phase==Phase.Leap && emerging)Surface(1-SmoothStep(0,1,leap/.29f));
             LookAtPlayer(dt);
             for(int i=5;i<=11;i+=6){

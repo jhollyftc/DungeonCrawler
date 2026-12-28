@@ -127,7 +127,7 @@ namespace DungeonGen
             if (cachedGen != gen || gen.SecretDoor == null) return;
             gen.SecretMapped = true;
             dirty = true;
-            int floor = gen.SecretDoor.HallwayCell.y - lowestOccupiedY + 1;
+            int floor = FloorNumber(gen.SecretDoor.HallwayCell.y);
             PlayerMessage.Show($"Marked on your map · Floor {floor} · Turn the skull among the books");
         }
         GUIStyle labelStyle;
@@ -144,7 +144,8 @@ namespace DungeonGen
         /// at y=5 would otherwise announce itself as "Floor 5" — a number that means
         /// nothing to a player and changes between seeds for no visible reason.
         /// </summary>
-        public int CurrentFloorNumber => CurrentFloor - lowestOccupiedY + 1;
+        public int CurrentFloorNumber => FloorNumber(CurrentFloor);
+        internal int FloorNumber(int gridY) => gridY - lowestOccupiedY + 1;
         /// <summary>How many grid levels this dungeon actually occupies.</summary>
         public int FloorCount => Mathf.Max(1, highestOccupiedY - lowestOccupiedY + 1);
 
@@ -177,7 +178,7 @@ namespace DungeonGen
 
             if (floorLabel != null) floorLabel.enabled = visible && !scroll;
 
-            if (vis == null || vis.Generator == null) return;
+            if (vis == null || vis.Generator == null || DepthCrossing.Streaming) return;
 
             // A regenerate (F1 / PgUp) builds a NEW generator. Watching the instance is
             // what wipes the old dungeon's exploration instead of carrying it into a
@@ -200,6 +201,7 @@ namespace DungeonGen
             if (tracker == null || !tracker.HasPlayer) return;
             tracker.Refresh();
             Vector3Int cell = tracker.CurrentCell;
+            TraceRefuge(ref cell);
             if(CoopSession.Ally)
             {
                 var other=CoopSession.Ally.position;
@@ -229,7 +231,7 @@ namespace DungeonGen
             if (cell != lastPlayerCell)
             {
                 lastPlayerCell = cell;
-                Reveal(cell);
+                if(!knownRefuge.Contains(cell))Reveal(cell);
                 dirty = true;   // the player marker moved even if nothing new was revealed
             }
 
@@ -252,7 +254,7 @@ namespace DungeonGen
                 heading.localRotation=Quaternion.Euler(0,0,-tracker.player.eulerAngles.y);
         }
 
-        void ResetForNewDungeon()
+        internal void ResetForNewDungeon()
         {
             cachedGen = vis.Generator;
             inkFloor=int.MinValue;
@@ -264,7 +266,10 @@ namespace DungeonGen
             foreach(var pin in pins.Values) if(pin.icon) Destroy(pin.icon.gameObject);
             pins.Clear();
             ResetSurvey();
+            ResetRefuge();
             IndexLandmarks();
+            if(Campaign.Active && Campaign.Run.wellPoint!=default)MarkWell(Campaign.Run.wellPoint);
+            if(waiting!=null)RestoreSurvey(waiting);
             BuildConnectorSets();
             MeasureOccupiedFloors();
             lastPlayerCell = new Vector3Int(int.MinValue, int.MinValue, int.MinValue);
@@ -704,7 +709,7 @@ namespace DungeonGen
             int py = c.z * rasterStep;
             int t = Mathf.Min(wallThickness, rasterStep / 2);
 
-            bool Closed(Vector3Int d)=>gen.Cavern?.Opens(c,d)!=true && IsSolid(gen,c+d);
+            bool Closed(Vector3Int d)=>!gen.OutsidePassage(c,d) && IsSolid(gen,c+d);
             if (scroll)
             {
                 foreach (var d in CompassEdges)

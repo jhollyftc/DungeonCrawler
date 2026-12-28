@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: f9364558ba098bd41837f069ac790b0d, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 8391061362615938849, guid: fb2d4686aa75d8548998668b8704bac5, type: 3}
     - target: {fileID: 919132149155446097, guid: f9364558ba098bd41837f069ac790b0d, type: 3}
       propertyPath: m_Name
       value: collapsed_wall
@@ -84,5 +88,5 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.031769536, y: 0.030457875, z: 0.01012268}
-  m_Center: {x: 0.000816791, y: -0.00001861453, z: 0.0043038176}
+  m_Size: {x: 0.03, y: 0.03, z: 0.01012268}
+  m_Center: {x: 0, y: 0.015, z: 0.0043038176}

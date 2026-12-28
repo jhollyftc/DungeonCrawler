@@ -11,6 +11,7 @@ namespace DungeonGen
         AudioClip collapse;
         internal void Scree(Vector3 point,bool impact)
         {
+            if(impact)Pressure(point,1.26f,true);
             Spray(Matter.CeilingDust,point+Y*.07f,point.y,Vector3.zero,impact?22:7,impact?1.65f:.68f,0);
             Spray(Matter.Rubble,point+Y*.12f,point.y,Vector3.zero,impact?26:9,impact?1.5f:.72f,0);
         }
@@ -72,6 +73,7 @@ namespace DungeonGen
             if(rumbleAt>0 && now>=rumbleAt)
             {
                 rumbleAt=0;
+                WorldCue.Scree.Play(fallSite+Y*.12f,.41f);
                 if((eye-fallSite).sqrMagnitude<49)
                 {
                     if(!tremor)tremor=cam.GetComponentInParent<CameraKick>()??cam.GetComponentInChildren<CameraKick>();
@@ -92,34 +94,53 @@ namespace DungeonGen
             quietUntil=now+45;
         }
         // A tumbling broken prism with a chipped shoulder and five distinct faces.
+        Mesh chipMesh;
+        Material chipSurface;
+        readonly Matrix4x4[] chipTransforms=new Matrix4x4[128];
+        int chipCount;
         void StoneChunk(Vector3 p,float radius,float angle,float seed,float fade)
         {
+            if(chipCount==chipTransforms.Length || fade<=0)return;
+            if(!chipMesh){
+                chipMesh=ChippedStone();
+                chipSurface=Resources.Load<Material>("Harvest/FallStone");
+            }
             var basis=Quaternion.Euler(angle*57,seed*90+angle*24,seed*52);
-            var a=basis*Vector3.right*radius;
-            var b=basis*Vector3.forward*(radius*(.68f+.23f*Mathf.Sin(seed*9)));
-            var h=basis*Y*(radius*(.44f+.22f*Mathf.Cos(seed*4)));
-            Vector3 Rim(int i)=>i switch{
-                0=>a-b*.53f,1=>a*.46f+b,2=>-a*.62f+b*.85f,
-                3=>-a-b*.51f,_=>a*.08f-b
-            };
-            var stone=new Color(.127f,.116f,.107f,fade);
-            void Face(Vector3 v,Vector3 w,Vector3 x,Vector3 y){
-                var n=Vector3.Cross(w-v,x-v).normalized;
-                float light=.51f+.41f*Mathf.Abs(n.y)+.16f*Mathf.Sin(seed*5);
-                var tint=stone*light;tint.a=fade;
-                Quad(v,w,x,y,tint);
+            var size=new Vector3(1,.48f+.22f*Mathf.Cos(seed*4),.78f+.18f*Mathf.Sin(seed*9));
+            chipTransforms[chipCount++]=Matrix4x4.TRS(p,basis,size*(radius*Mathf.SmoothStep(0,1,fade*2)));
+        }
+
+        // A split cobble with two broken bevels and hard normals. Each facet samples the ceiling atlas.
+        static Mesh ChippedStone()
+        {
+            var points=new System.Collections.Generic.List<Vector3>();
+            var coords=new System.Collections.Generic.List<Vector2>();
+            var tris=new System.Collections.Generic.List<int>();
+            Vector3[] rim={new(1,0,-.48f),new(.73f,0,.66f),new(-.25f,0,1),
+                new(-.94f,0,.5f),new(-.8f,0,-.58f),new(.17f,0,-1)};
+            void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d){
+                int k=points.Count;
+                if(Vector3.Dot(Vector3.Cross(b-a,c-a),a)<0)(b,d)=(d,b);
+                points.Add(a);points.Add(b);points.Add(c);points.Add(d);
+                coords.Add(new(.13f,.3f));coords.Add(new(.34f,.3f));coords.Add(new(.34f,.51f));coords.Add(new(.13f,.51f));
+                tris.Add(k);tris.Add(k+1);tris.Add(k+2);tris.Add(k);tris.Add(k+2);tris.Add(k+3);
             }
-            groundLit=true;
-            for(int i=0;i<5;i++){
-                var u=Rim(i);var v=Rim((i+1)%5);
-                Face(p+u-h,p+v-h,p+v*.76f+h,p+u*.76f+h);
+            Vector3 Top(int i)=>rim[i]*.72f+Vector3.up*.88f;
+            Vector3 Mid(int i)=>rim[i]+Vector3.up*(.24f*Mathf.Sin(i*15));
+            Vector3 Base(int i)=>rim[i]*.81f-Vector3.up*.93f;
+            for(int i=0;i<6;i++){
+                int j=(i+1)%6;
+                Face(Base(i),Base(j),Mid(j),Mid(i));
+                Face(Mid(i),Mid(j),Top(j),Top(i));
             }
-            for(int i=-1;i<=1;i+=2){
-                var c=p+h*i;float s=i==1?.76f:1;
-                Face(c+Rim(0)*s,c+Rim(1)*s,c+Rim(2)*s,c+Rim(3)*s);
-                Face(c+Rim(0)*s,c+Rim(3)*s,c+Rim(4)*s,c+Rim(4)*s);
+            foreach(int i in new[]{0,3}){
+                Face(Top(i),Top(i+1),Top(i+2),Top((i+3)%6));
+                Face(Base(i),Base(i+1),Base(i+2),Base((i+3)%6));
             }
-            groundLit=false;
+            var m=new Mesh{name="Fractured vault stone"};
+            m.SetVertices(points);m.SetUVs(0,coords);m.SetTriangles(tris,0);
+            m.RecalculateNormals();m.RecalculateTangents();
+            return m;
         }
 
         bool TryCrumble(Camera cam,float now)
@@ -140,7 +161,7 @@ namespace DungeonGen
                 fallSite=floor.point;
                 rumbleAt=now+Mathf.Sqrt(height/4.905f)+.12f;
                 if(!collapse)collapse=Resources.Load<AudioClip>("Feedback/Collapse");
-                OneShotAudioPool.Play(collapse,p,.67f,.94f+Sample()*.12f,null,AudioSpatial.Default);
+                OneShotAudioPool.Play(collapse,start,.46f,.94f+Sample()*.12f,null,AudioSpatial.Default);
                 Spray(Matter.CeilingDust,start-Y*.09f,start.y,Vector3.zero,10,1.38f,0);
                 Spray(Matter.CeilingDust,floor.point+Y*.028f,floor.point.y,Vector3.zero,21,1.84f,rumbleAt-now);
                 for(int j=0;j<37;j++)

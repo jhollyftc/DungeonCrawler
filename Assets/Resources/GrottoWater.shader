@@ -26,7 +26,7 @@ Shader "Dungeon/Grotto springs"
             float4 _Paddle0,_Paddle1,_Paddle2,_Paddle3,_Paddle4;
             float4 _Spring,_Pool,_Ring0,_Ring1,_Ring2;
             CBUFFER_END
-            struct V { float4 pos:SV_POSITION; float3 world:TEXCOORD0; float4 uv:TEXCOORD1; float4 local:TEXCOORD2; float rapid:TEXCOORD3; };
+            struct V { float4 pos:SV_POSITION; float3 world:TEXCOORD0; float4 uv:TEXCOORD1; float4 local:TEXCOORD2; float rapid:TEXCOORD3; half fog:TEXCOORD4; };
             float hash(float2 p){float3 q=frac(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return frac((q.x+q.y)*q.z);}
             float noise(float2 p){
                 float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);
@@ -91,6 +91,7 @@ Shader "Dungeon/Grotto springs"
                 o.local=float4(p.xz,attr.x,alpha);
                 o.rapid=k==0?attr.y:0;
                 o.pos=TransformWorldToHClip(o.world);
+                o.fog=ComputeFogFactor(o.pos.z);
                 o.uv=uv;return o;
             }
             float paddle(float2 p,float4 r){
@@ -270,7 +271,8 @@ Shader "Dungeon/Grotto springs"
                         col+=float3(.38,.65,1.8)*pulse*glow*(1-smoothstep(_Surge.w-.7,_Surge.w,r));
                     }
                 }
-                return half4(GrottoMist(col,i.world,_CaveAxis,_CaveStart),alpha);
+                return half4(lerp(MixFog(col,i.fog), GrottoMist(col,i.world,_CaveAxis,_CaveStart),
+                    GrottoImmersion(_CaveAxis,_CaveStart)),alpha);
             }
             ENDHLSL
         }

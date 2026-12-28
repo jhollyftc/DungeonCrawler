@@ -125,6 +125,8 @@ namespace DungeonGen
 
             Vector3 point = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
             OnImpact?.Invoke(point, force);
+            // A fatal throw has already played the fracture or explosion.
+            if (TryGetComponent<DestructibleProp>(out var prop) && prop.Broken) return;
 
             // CULL AFTER OnImpact, NEVER BEFORE. That event is what DestructibleProp turns
             // into damage and what NPC alerting listens to — culling above this line would

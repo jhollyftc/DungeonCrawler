@@ -7,7 +7,7 @@ namespace DungeonGen
     public sealed partial class DungeonEffects
     {
         // Values correspond to ImpactRefraction's wave profiles.
-        enum WaveKind { Blast, Heat, Ice, Thunder, Roots }
+        enum WaveKind { Blast, Heat, Ice, Thunder, Roots, Pressure }
         struct Wave
         {
             public Vector3 center;
@@ -27,6 +27,8 @@ namespace DungeonGen
 
         void RefractSpell(Power power,Vector3 center)
         {
+            if((center-eye).sqrMagnitude<225 && (power==Power.Flame || power==Power.Frost || power==Power.Storm || power==Power.Bloom))
+                SpellWake(power,center);
             switch(power)
             {
                 case Power.Flame: AddWave(center,WaveKind.Heat,.59f,2.66f,.024f); break;

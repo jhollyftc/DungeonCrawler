@@ -29,6 +29,13 @@ namespace DungeonGen
         [Tooltip("Props this region ADDS, at a chance scaled by its local influence.\n\nPHASE 1 SUPPORTS FloorScatter, CeilingHung and WallMounted ONLY. Feature, guaranteed and NearPropAsset entries are skipped with a warning: those ranks run BEFORE scatter in the most-constrained-first order (§8), and a region entry cannot join them without reordering the whole pass — which would shift every existing placement.")]
         public PropSet props;
 
+        [Tooltip("Non-blocking groups for the heart of the region. Low floor details only, feet at the origin.")]
+        public GameObject[] floorGroups;
+        [Tooltip("Optional hanging fringe along the wall. Top at the origin, front faces +Z.")]
+        public GameObject fringe;
+        [Tooltip("Moving props for this habitat, separate from the static batches.")]
+        public GameObject floatingCandle;
+
         [Tooltip("How far this region reaches, in CELLS, before its influence hits zero. The primary tuning dial, and deliberately per-region: a spider nest is tight and intense, a flooded quarter broad and thin.\n\nRolled per run between these bounds.")]
         public Vector2 radiusRange = new Vector2(10f, 16f);
 
@@ -41,6 +48,12 @@ namespace DungeonGen
         [Tooltip("Colour for this region in the DungeonVisualizer gizmo. Cosmetic — it does NOT tint the dungeon (palette shifts are a later phase, deliberately held back until the prop path is proven neutral).")]
         public Color gizmoColor = new Color(0.6f, 0.9f, 0.5f, 1f);
 
+        public enum Habitat { Overgrowth, Infestation, Water, Occupation, Haunted, Garrison, Desecration, Corruption, Embers, Dawn, Slime }
+        public Habitat habitat;
+        public Color lightTint = Color.white;
+        [Range(.8f,1.3f)] public float density=1;
+        public AudioClip ambience;
+        [Range(0,.45f)] public float gain;
         public string Label => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
     }
 }

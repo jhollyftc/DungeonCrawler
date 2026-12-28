@@ -10,7 +10,7 @@ namespace DungeonGen
     {
         [Range(0,1)] public float intensity = 1;
         public SkinnedMeshRenderer skin;
-        enum Cue { Calm, Listen, Signal, Taunt, Fear, Victory, Attack, Angry, Hurt, Wounded, Dead }
+        enum Cue { Calm, Chat, Listen, Signal, Taunt, Fear, Victory, Attack, Angry, Hurt, Wounded, Dead }
         static readonly string[] Names = { "ArchLeft","EarLeft","ArchRight","EarRight","EarsBack",
             "Blink","Glare","Snarl","Grin","Smirk","Dismay" };
         readonly int[] slots = new int[Names.Length];
@@ -74,7 +74,9 @@ namespace DungeonGen
             }
             if(brain.IsEscaping)return Cue.Fear;
             if(health.Health01<=brain.woundedThreshold)return Cue.Wounded;
+            if(body.Examining)return Cue.Fear;
             if(brain.IsAlerted || senses.Awareness01>=.8f)return Cue.Angry;
+            if(brain.TalkingTo)return Cue.Chat;
             if(brain.IsInvestigating || brain.IsGlancing || senses.SinceHeard<1.2f || senses.Awareness01>=.4f)return Cue.Listen;
             return Cue.Calm;
         }
@@ -90,6 +92,16 @@ namespace DungeonGen
             float arch=0,other=0,ear=0,fold=0,squint=0,glare=0,snarl=0,grin=0,smirk=0,dismay=0,jaw=0;
             switch(cue)
             {
+                case Cue.Chat:
+                    var talk = body.Dialogue;
+                    arch = .39f + .55f*talk.accent;
+                    other = talk.Uneasy ? .78f : .14f;
+                    ear = talk.Speaking ? .17f : .45f + .48f*talk.accent;
+                    fold = talk.Uneasy ? .38f : 0;
+                    dismay = talk.Uneasy ? .51f : 0;
+                    smirk = talk.Smug && talk.Speaking ? .82f : 0;
+                    squint = talk.Uneasy ? 0 : .13f+.28f*talk.accent;
+                    break;
                 case Cue.Listen:
                     arch=.96f;ear=.74f+.24f*Mathf.Sin(t*12)*Mathf.Exp(-2*t);squint=.1f;jaw=119; break;
                 case Cue.Signal:
@@ -109,7 +121,7 @@ namespace DungeonGen
                 case Cue.Hurt:
                     squint=1;fold=1;snarl=.91f;dismay=.55f;break;
                 case Cue.Wounded:
-                    squint=.38f;fold=.72f;dismay=.76f;arch=.18f;jaw=115+14*Mathf.Sin(t*5);break;
+                    squint=.38f;fold=.72f;dismay=.76f;arch=.18f;ear=.53f;jaw=115+19*Mathf.Sin(t*6);break;
                 case Cue.Dead:
                     squint=1;fold=.9f;dismay=.4f;break;
                 default:

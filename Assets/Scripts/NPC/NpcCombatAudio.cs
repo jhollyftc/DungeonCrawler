@@ -41,7 +41,7 @@ namespace DungeonGen
         {
             if (!clip || Time.time < nextCall || Time.time < nextReaction ||
                 AudioCull.TooFar(transform, Mathf.Min(10f, cullDistance))
-                || AudioOcclusion.Sample(transform.position + Vector3.up) > 0f) return false;
+                || AudioOcclusion.Sample(transform.position + Vector3.up) >= .9f) return false;
             if (clip == lastCall && Time.time < nextCall + 1f) return false;
             nextCall = Time.time + Mathf.Clamp(clip.length + .45f, 1.35f, 3.2f);
             lastCall = clip;
@@ -59,6 +59,7 @@ namespace DungeonGen
 
         /// <summary>The voice source (grunts/death cry) — NpcFace follows its amplitude to open the jaw.</summary>
         public AudioSource Source => source;
+        internal GoblinVoice Goblin { get; private set; }
 
         [Header("Hurt")]
         [Tooltip("Grunts/snarls when damaged. Several = free variation.")]
@@ -120,6 +121,8 @@ namespace DungeonGen
             source.priority = AudioPriority.NpcVoice;
 
             AudioBus.Route(source, mixerGroup);
+            if (TryGetComponent<GoblinBodyLanguage>(out var goblin))
+                Goblin = new GoblinVoice(this, health, goblin);
         }
 
         void OnEnable()
@@ -144,7 +147,13 @@ namespace DungeonGen
         void HandleSwing()
         {
             if (health.IsDead) return;
+            AmbientDirector.Telegraph(transform.position);
             if (Time.time < nextAttackTime) return;
+            if (Goblin != null && Goblin.Attack())
+            {
+                nextAttackTime = Time.time + attackInterval;
+                return;
+            }
             if (Random.value > attackChance) return;
             nextAttackTime = Time.time + attackInterval;
 
@@ -153,7 +162,7 @@ namespace DungeonGen
 
         void HandleDamaged(DamageInfo info)
         {
-            if (info.amount <= 0 || health.Current <= 0) return;
+            if (info.amount <= 0 || health.Current <= 0 || health.LastOutcome!=DamageOutcome.None) return;
             if (Time.time < nextHurtTime) return;
             if (Random.value > hurtChance) return;              // not every hit grunts — the impact SFX still plays
             nextHurtTime = Time.time + hurtInterval;
@@ -198,17 +207,25 @@ namespace DungeonGen
                 while (i == lastIndex);
             }
             if (clips[i] == null) return;
-            if (call && (source.isPlaying || !ReserveCall(clips[i]))) return;
+            if (Goblin == null && call && (source.isPlaying || !ReserveCall(clips[i]))) return;
             if (reaction && !AudioCull.TooFar(transform, 10f))
             {
                 // Keep hit feedback immediate, even when several victims react together.
                 if (Time.time < nextCall || Time.time < nextReaction) volume *= .55f;
                 nextReaction = Time.time + Mathf.Min(.65f, clips[i].length);
             }
+            if (Goblin != null && clips != bodyFallClips)
+            {
+                var cue = clips == deathClips ? GoblinVoice.Cue.Death :
+                    reaction ? GoblinVoice.Cue.Hurt : GoblinVoice.Cue.Effort;
+                if (Goblin.Play(clips[i], volume, cue, call)) lastIndex = i;
+                return;
+            }
             lastIndex = i;
 
+            source.priority=call && !AudioCull.TooFar(transform,5) ? AudioPriority.NearbyWarning : AudioPriority.NpcVoice;
             source.pitch = Random.Range(pitchRange.x, pitchRange.y);
-            AudioOcclusion.PlayOneShot(source, clips[i], volume);
+            AudioOcclusion.PlayOneShot(source, clips[i], volume*AmbientDirector.Crowd(transform.position));
         }
     }
 }

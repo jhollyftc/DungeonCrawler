@@ -49,6 +49,8 @@ namespace DungeonGen
             float t = Time.time + seed;
             float flare = combat && combat.Active ? Mathf.Clamp01(1-Mathf.Abs(combat.PoseTime-combat.Impact+.1f)*4)*combat.Strength : 0;
             float light = intensity*(1+.06f*Mathf.Sin(9*t)+.035f*Mathf.Sin(19*t)+.38f*flare);
+            if(health && !dead)
+                light*=1-health.Strain*(.26f+.25f*Mathf.Sin(t*21)*Mathf.Cos(t*11));
             props.SetVector(Pulse,new Vector4(gaze.x*.011f,gaze.y*.009f,light,intensity));
             embers.SetPropertyBlock(props);
         }

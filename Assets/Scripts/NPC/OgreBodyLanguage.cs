@@ -39,9 +39,9 @@ namespace DungeonGen
             AdvanceFeet(Time.deltaTime);
             AdvanceAttack();
             AdvanceReactions();
-            injury=Mathf.MoveTowards(injury,vitality ? vitality.WoundSeverity : 0,Time.deltaTime*2.3f);
+            injury=Mathf.MoveTowards(injury,vitality ? Mathf.Lerp(vitality.Strain,vitality.WoundSeverity,.31f) : 0,Time.deltaTime*2.3f);
             strain=injury*(1-attackWeight)*(1-recoilWeight)*(1-Mathf.Clamp01(pain));
-            float cycle=motionTime*4.4f+breathOffset;
+            float cycle=motionTime*4.4f+breathOffset+2.2f*injury*Mathf.Sin(motionTime*.68f);
             pant=.5f+.5f*Mathf.Sin(cycle+.39f*Mathf.Sin(cycle*.47f));
             float priorClock=clock;
             if (recoilWeight>=1 || attackWeight>=1 || walk>.995f) clock=0;
@@ -166,7 +166,11 @@ namespace DungeonGen
             bones[3].localRotation*=Quaternion.Euler((-lean*.81f+4*search-4*compression)*walk,twist+scan*24+turn*20,load*4+scan*8);
             // Sink on the loaded leg before solving the feet. The head
             // counter-rotates so the ogre can still watch its opponent.
-            float sag=strain*(.7f+.3f*pant+.48f*Mathf.Max(0,load)*walk);
+            float injuredSide=vitality && vitality.Wear ? Mathf.Sign(vitality.Wear.Side):1;
+            float heave=Mathf.Pow(Mathf.Max(0,Mathf.Sin(motionTime*1.72f)),6)*strain*strain;
+            float sag=strain*(.68f+.38f*pant+.49f*Mathf.Max(0,injuredSide*load)*walk);
+            sag+=heave*(cavernTroll?.14f:.38f)*(1-walk);
+            bones[2].localRotation*=Quaternion.Euler(-4*heave,0,4*injuredSide*strain);
             bones[0].localPosition+=height*new Vector3(-.022f*strain,-.048f*sag,0);
             bones[1].localRotation*=Quaternion.Euler(14*sag,-6*strain,9*sag);
             bones[2].localRotation*=Quaternion.Euler(10*sag-5*strain*(1-pant),0,4*strain);

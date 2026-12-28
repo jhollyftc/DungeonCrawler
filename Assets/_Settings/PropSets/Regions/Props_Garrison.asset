@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4513e280b80619d4e86cb1fe07bbf2c4, type: 3}
+  m_Name: Props_Garrison
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
+  entries:
+  - label: Region Shield_round
+    prefabs:
+    - {fileID: 7014604945571054171, guid: e232e82a921921041a46f19c6c8833eb, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 1
+    chancePerCell: 0.47
+    maxPerRoom: 6
+    preferredZones: 8
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.48
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.2701159
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Region Sacks
+    prefabs:
+    - {fileID: 6680784657634432675, guid: 64848e2d0b4943d45be319e07b9b8db7, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 0
+    count: 1
+    chancePerCell: 0.31
+    maxPerRoom: 4
+    preferredZones: 8
+    facing: 3
+    yawRange: {x: -14, y: 14}
+    subCellJitter: 0.48
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.5650696
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0

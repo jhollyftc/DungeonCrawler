@@ -15,9 +15,9 @@ namespace DungeonGen
     [DefaultExecutionOrder(15000)]
     public sealed partial class CoopSession : MonoBehaviour
     {
-        enum Msg : byte { Hello, Start, Floor, Ready, Pose, Actors, Hit, Hurt, Result, Use, Claim, Grant, Taken, Revive, Drop, Mark, Effect, Arrow, Shade, Push, Bodies, Strike, Cut, Grate, Hold, Held, Release, CancelHold, Sound, Toss, Shove }
+        enum Msg : byte { Hello, Start, Floor, Ready, Pose, Actors, Hit, Hurt, Result, Use, Claim, Grant, Taken, Revive, Drop, Mark, Effect, Arrow, Shade, Push, Bodies, Strike, Cut, Grate, Hold, Held, Release, CancelHold, Sound, Toss, Shove, Ember, Stone, GoblinLine, GoblinTalk }
         const ushort Port=7777;
-        const int Protocol=7042;
+        const int Protocol=7044;
         static CoopSession current;
         public static bool Live => current && current.playing;
         public static bool Guest => Live && !current.host;

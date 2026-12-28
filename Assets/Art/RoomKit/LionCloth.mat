@@ -1,0 +1,99 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LionCloth
+  m_Shader: {fileID: 4800000, guid: 203cef5400810ad4c9652acb62eda401, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 773e6b6c255be6242a5a4185485666ae, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 28ab363a8ef3b4141a428ad8b826eb40, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FinishMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 7c2e9c050c135354da77385d8a9d37ce, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _StoneGrain:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AgedStone: 0
+    - _BandSoftness: 0.9
+    - _Bands: 2
+    - _BumpScale: 0.73
+    - _FinishScatter: 0
+    - _FlickerAmount: 0
+    - _FlickerCellSize: 0
+    - _FlickerSpeed: 1.5
+    - _Gel: 0
+    - _GelDst: 0
+    - _GrottoAir: 0
+    - _OutlineEnabled: 1
+    - _OutlineWidth: 0.0026
+    - _RimAmount: 0
+    - _RimThreshold: 0.72
+    - _ShadowSoftness: 0.7
+    - _SpecPower: 24
+    - _SpecSoftness: 0.25
+    - _TunnelCoat: 0
+    - _UseBladeBlood: 0
+    - _UseCreatureEyes: 0
+    - _UseFinish: 0
+    m_Colors:
+    - _Affliction: {r: 0, g: 0, b: 0, a: 0}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BasinFlow: {r: 0, g: 0, b: 0, a: 0}
+    - _BladeBlood: {r: 0, g: 0, b: 0, a: 0}
+    - _BladeSection: {r: 0.00036, g: 0.0019, b: 0.00674, a: 0}
+    - _CrustU: {r: 0, g: 0, b: 0, a: 0}
+    - _CrustV: {r: 0, g: 0, b: 0, a: 0}
+    - _EdgeMagic: {r: 0, g: 0, b: 0, a: 0}
+    - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+    - _FinishAxes: {r: 0, g: 0, b: 0, a: 0}
+    - _FinishGrade: {r: 1, g: 1, b: 1, a: 1}
+    - _Fittings: {r: 1, g: 1, b: 1, a: 0}
+    - _GelLoot: {r: 0, g: 0, b: 0, a: 0}
+    - _GelTint: {r: 0, g: 0, b: 0, a: 0}
+    - _LanternBand: {r: 0, g: 0, b: 0, a: 0}
+    - _OutlineColor: {r: 0.02, g: 0.02, b: 0.03, a: 1}
+    - _RimColor: {r: 1, g: 0.93, b: 0.8, a: 1}
+    - _ScarA: {r: 0, g: 0, b: 0, a: 0}
+    - _ScarB: {r: 0, g: 0, b: 0, a: 0}
+    - _ScarC: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadowTint: {r: 0.37, g: 0.37, b: 0.4, a: 1}
+    - _SpecColor: {r: 0.12, g: 0.098, b: 0.08, a: 1}
+    - _Wear: {r: 0, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

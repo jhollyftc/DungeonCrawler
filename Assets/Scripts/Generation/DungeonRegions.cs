@@ -54,7 +54,61 @@ namespace DungeonGen
         /// </summary>
         public float YScale = 3f;
 
+        public DepthAtlas.Chapter Chapter { get; internal set; }
+        public static bool CanHost(RoomType type)=>type is RoomType.Generic or RoomType.Barracks or
+            RoomType.Library or RoomType.Kitchen or RoomType.Shrine or RoomType.ThroneRoom;
+
+        public int Strongest(Vector3 cell,out float weight)
+        {
+            int best=-1;
+            weight=0;
+            for(int i=0;i<Sites.Count;i++)
+            {
+                float w=Influence(i,cell);
+                if(w>weight){weight=w;best=i;}
+            }
+            weight=Mathf.SmoothStep(0,1,Mathf.Clamp01(weight));
+            return best;
+        }
+
+        public void Atmosphere(Vector3 cell,ref Color tint,ref float density)
+        {
+            void Blend(ref Color fog,Color hue,float mix)
+            {
+                float value=Mathf.Max(.025f,fog.maxColorComponent);
+                fog=Color.Lerp(fog,hue*(value/Mathf.Max(.01f,hue.maxColorComponent)),mix);
+                fog.a=1;
+            }
+            if(Chapter!=null)
+            {
+                Blend(ref tint,Chapter.haze,Chapter.mix);
+                density*=Chapter.density;
+            }
+            for(int i=0;i<Sites.Count;i++)
+            {
+                float w=Mathf.SmoothStep(0,1,Influence(i,cell));
+                if(w<=0)continue;
+                var d=Sites[i].Definition;
+                Blend(ref tint,d.lightTint,w*.84f);
+                density*=Mathf.Lerp(1,d.density,w);
+            }
+        }
+
         public bool Any => Sites.Count > 0;
+
+        // Match the room that owns the site, even in narrow, concave or stacked rooms.
+        public RegionDefinition.Habitat? Heart(Room room)
+        {
+            if(room!=null)
+                foreach(var s in Sites)
+                    if(s.Cell==room.InteriorFloorCell)return s.Definition.habitat;
+            return null;
+        }
+
+        public bool HasResidents(Room room) => Heart(room) is RegionDefinition.Habitat.Occupation
+            or RegionDefinition.Habitat.Infestation or RegionDefinition.Habitat.Haunted
+            or RegionDefinition.Habitat.Corruption or RegionDefinition.Habitat.Slime
+            or RegionDefinition.Habitat.Embers;
 
         /// <summary>
         /// How strongly region <paramref name="i"/> reaches this cell, 0..1.
@@ -62,7 +116,7 @@ namespace DungeonGen
         /// Not normalised against the other regions — see the class summary. Zero beyond the
         /// radius is what leaves most of the dungeon vanilla.
         /// </summary>
-        public float Influence(int i, Vector3Int cell)
+        public float Influence(int i, Vector3 cell)
         {
             if (i < 0 || i >= Sites.Count) return 0f;
             RegionSite s = Sites[i];
@@ -83,16 +137,15 @@ namespace DungeonGen
         /// Place the region sites for a run.
         ///
         /// BEST-CANDIDATE SAMPLING, because with four sites clumping is not a cosmetic problem —
-        /// two landing together wastes half the run's content. Each site generates a handful of
-        /// candidates and keeps the one farthest from those already placed. Deterministic, no
+        /// two landing together wastes half the run's content. Each site compares eligible rooms in seeded order
+        /// and keeps the one farthest from those already placed. Deterministic, no
         /// relaxation loop.
         ///
         /// CANDIDATES ARE ROOM CENTRES, not arbitrary grid points, so every region has a real
         /// space at its core rather than centring in solid rock with only its fringes touching
         /// anything the player can walk through.
         /// </summary>
-        public void Place(List<RegionSite> chosen, IReadOnlyList<Room> rooms, System.Random rng,
-                          int candidatesPerSite = 8)
+        public void Place(List<RegionSite> chosen, IReadOnlyList<Room> rooms, System.Random rng)
         {
             Sites.Clear();
             if (chosen == null || chosen.Count == 0 || rooms == null || rooms.Count == 0) return;
@@ -101,9 +154,10 @@ namespace DungeonGen
             {
                 Vector3Int best = default;
                 float bestScore = -1f;
-                for (int c = 0; c < candidatesPerSite; c++)
+                int start=rng.Next(rooms.Count);
+                for (int c = 0; c < rooms.Count; c++)
                 {
-                    Room r = rooms[rng.Next(0, rooms.Count)];
+                    Room r = rooms[(start+c)%rooms.Count];
                     Vector3Int cand = r.InteriorFloorCell;
 
                     // Score = distance to the NEAREST already-placed site. Maximising it spreads
@@ -121,6 +175,7 @@ namespace DungeonGen
                     if (score > bestScore) { bestScore = score; best = cand; }
                 }
 
+                if(bestScore<=0 && Sites.Count>0)break;
                 var site = want;
                 site.Cell = best;
                 Sites.Add(site);
@@ -196,6 +251,11 @@ namespace DungeonGen
         /// </summary>
         public float MultiplierAt(Dictionary<PropSet.PropEntry, int> regionOf, PropSet.PropEntry e, Vector3Int cell)
         {
+            // PassageWear has its own bone scatter independent of regional props.
+            int index=e?.label=="Bones" ? Strongest(cell,out _) : -1;
+            if(index>=0 && Sites[index].Definition.habitat is RegionDefinition.Habitat.Occupation
+                    or RegionDefinition.Habitat.Haunted or RegionDefinition.Habitat.Embers
+                    or RegionDefinition.Habitat.Slime)return 0;
             if (regionOf == null || e == null || !regionOf.TryGetValue(e, out int i)) return 1f;
             return Influence(i, cell);
         }

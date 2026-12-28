@@ -8,6 +8,18 @@ namespace DungeonGen
     public sealed class VineCut : MonoBehaviour
     {
         Mesh piece;
+        System.Collections.IEnumerator Wither()
+        {
+            var r=GetComponent<MeshRenderer>();
+            var props=new MaterialPropertyBlock();
+            for(int i=1;i<=28 && r;i++)
+            {
+                r.GetPropertyBlock(props);
+                props.SetVector("_Wear",new Vector4(7,i/28f,0,0));
+                r.SetPropertyBlock(props);
+                yield return new WaitForSeconds(.24f);
+            }
+        }
         void OnDestroy(){if(piece)Destroy(piece);}
 
         // Cache the chain before the live plant is removed. Bend short sections
@@ -180,6 +192,7 @@ namespace DungeonGen
                 if((side>0)==plane.GetSide(anchor)){
                     go.name="Vine stump";
                     var stump=go.GetComponent<VineCut>();
+                    stump.StartCoroutine(stump.Wither());
                     stump.StartCoroutine(stump.Droop(chain,end,floor,blow));
                     continue;
                 }

@@ -233,8 +233,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcPerception
   faction: 1
-  maxHearRadius: 8
-  viewRadius: 12
+  maxHearRadius: 10
+  viewRadius: 13
   viewAngle: 108
   eyeHeight: 1.79
   sightBlockMask:
@@ -370,12 +370,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 165a5616f72c9d64a8661615f14d47ef, type: 3}
   - {fileID: 8300000, guid: 60d495a355966de4fa92789886b408b6, type: 3}
   attack:
-  - {fileID: 8300000, guid: cfc7d3a1e694d8a47bdaba2f218faf63, type: 3}
-  - {fileID: 8300000, guid: f8b30f93d965d4948819375fc39f3cfe, type: 3}
-  - {fileID: 8300000, guid: edc565b6f8a16bf498178c3d6a371773, type: 3}
-  - {fileID: 8300000, guid: 61f5fbf6b99353646977b9d5e56dc065, type: 3}
-  - {fileID: 8300000, guid: 2a4774d6b90187940ba33db3853ea890, type: 3}
-  - {fileID: 8300000, guid: e15c12b2e34793b478871f64c1d63a5a, type: 3}
+  - {fileID: 8300000, guid: 434c474c490e4578b5d61cfb569a78b1, type: 3}
+  - {fileID: 8300000, guid: 8324579268c84c86a8355b9071990b2a, type: 3}
+  - {fileID: 8300000, guid: a2bbcff85dab4857b3fbf16392d25773, type: 3}
+  - {fileID: 8300000, guid: 29530dc34a9f4db9a83fd7e11bd63880, type: 3}
+  - {fileID: 8300000, guid: 9323eac37bbe45168dd1f5c0d59dfe8a, type: 3}
   hurt:
   - {fileID: 8300000, guid: 412b030faec04ad428c56e2e6028d277, type: 3}
   - {fileID: 8300000, guid: 868e60780aa44cd4d834616195f2d2b6, type: 3}
@@ -391,28 +390,30 @@ MonoBehaviour:
   - {fileID: 8300000, guid: de7c2887c29700b48af126bc791be636, type: 3}
   - {fileID: 8300000, guid: 8103544ceab53794085b93e981b92598, type: 3}
   steps:
-  - {fileID: 8300000, guid: b5e14c9a80c6313449b3d2ec61701cde, type: 3}
-  - {fileID: 8300000, guid: 8bb10f87bb2a19049a6f884b32a940d3, type: 3}
-  - {fileID: 8300000, guid: e6b8884261ed1d244baee92663ffbe31, type: 3}
+  - {fileID: 8300000, guid: 1eb69cdeb7184997af2c5c899c1cbd92, type: 3}
+  - {fileID: 8300000, guid: ebd180c888964adaaa838dc4b8890633, type: 3}
+  - {fileID: 8300000, guid: 793c053ad53a4eaa8544ffcd0ee4092b, type: 3}
+  - {fileID: 8300000, guid: 2bb66291f8d247829affab3949bc55aa, type: 3}
+  - {fileID: 8300000, guid: 690aa502d8494a249bb5fa8b8c6f8e01, type: 3}
   hook:
-  - {fileID: 8300000, guid: a049122cb2aa7f548a4bebe02c108910, type: 3}
-  - {fileID: 8300000, guid: b1f280b02d5288b4b8a1efd9f58c0d66, type: 3}
-  - {fileID: 8300000, guid: cf1c861ad66157446afee146f9eccf38, type: 3}
+  - {fileID: 8300000, guid: 4127eae8f07348bb8dde23b87313c738, type: 3}
+  - {fileID: 8300000, guid: 0ed6e63d17ab45bab05deb05c45fb9f0, type: 3}
+  - {fileID: 8300000, guid: d76e22f2a6074650be9529d0104f4d44, type: 3}
   slam:
-  - {fileID: 8300000, guid: fd76867f15591c74787f2c853eaffd81, type: 3}
-  - {fileID: 8300000, guid: 5024883e32a62cc45b208cb009962f5e, type: 3}
-  - {fileID: 8300000, guid: c23b41f062c331e48b1f2b7a1799a990, type: 3}
+  - {fileID: 8300000, guid: b11d143294b14b9b9e621744b9a3a845, type: 3}
+  - {fileID: 8300000, guid: b27ce5649b5d482d8d2bfb09d3bfa41e, type: 3}
+  - {fileID: 8300000, guid: 6cc4f9ba1e524eb69f1e4758f9f974e0, type: 3}
   stomp:
-  - {fileID: 8300000, guid: 71626fd8b4c92a640bc0331ac04ede8c, type: 3}
-  - {fileID: 8300000, guid: ca55cc72a2e44f749bccf33315838cd7, type: 3}
-  - {fileID: 8300000, guid: 57619f3714d482842a464effb3d2a6d2, type: 3}
+  - {fileID: 8300000, guid: 3af61b35278b4fa2a657ad326744e7e2, type: 3}
+  - {fileID: 8300000, guid: 68dbfb0c4589423abb3c8ec1819ef41d, type: 3}
+  - {fileID: 8300000, guid: e6550552f8e74b2a8079bdf1c56f6c93, type: 3}
   fall:
-  - {fileID: 8300000, guid: ff6ab15faf42dc641bbec7440ed28dfc, type: 3}
-  - {fileID: 8300000, guid: 3159056073ab5c64d9a8ed7535775fd9, type: 3}
-  - {fileID: 8300000, guid: d7e9b744265fe194a95df16f0e89886a, type: 3}
+  - {fileID: 8300000, guid: 6d7ebef047404ab2a7224a343837749e, type: 3}
+  - {fileID: 8300000, guid: 953f1866a8b642818d55c23625e170c3, type: 3}
+  - {fileID: 8300000, guid: fdab4254e6c34d3797690c8448dd55ce, type: 3}
   voiceLevel: 0.51
   stepLevel: 0.31
-  contactLevel: 0.8
+  contactLevel: 0.72
   lunge: []
   lash: []
   swing: []

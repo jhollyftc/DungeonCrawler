@@ -450,6 +450,10 @@ namespace DungeonGen
         /// mirror-image reason, so the two compose without either knowing about the other.
         /// </summary>
         public bool IsLocked { get; private set; }
+        [Tooltip("Open ironwork transmits more sound than a solid door leaf.")]
+        [SerializeField] bool barred;
+        internal bool Barred => barred || GetComponentInParent<PrisonDoorMarker>();
+        internal bool SettledClosed => isActiveAndEnabled && Mathf.Abs(CurrentAngle)<3 && SwingSpeed<.09f;
 
         [Header("Locked")]
         [Tooltip("How far a locked door twitches when shoved, in degrees. Small — this is a door refusing to move, not a door opening slightly.")]

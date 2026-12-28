@@ -13,7 +13,7 @@ namespace DungeonGen
         readonly List<Vector4> drops=new();
         readonly List<AudioSource> currents=new();
         readonly AudioClip[] drips=new AudioClip[3];
-        readonly List<(AudioSource source,Vector3 bottom,Vector3 top)> falls=new();
+        readonly List<(AudioSource source,Vector3 bottom,Vector3 top,float gain)> falls=new();
         Mesh stream;
         Material river;
         AmbientDirector director;
@@ -243,8 +243,8 @@ namespace DungeonGen
                 }
                 Lamp(target.x*Hand,target.y+1.4f,target.z-.77f,5.8f,upper?3:4,new Color(.4f,.76f,.87f));
                 Vector3 bottom=target+Vector3.up*.55f;
-                var roar=Emitter(bottom,"GrottoFalls",upper?.23f:.28f,upper?1.05f:.86f,12);
-                falls.Add((roar,bottom,lip+Vector3.up*.36f));
+                var roar=Emitter(bottom,"GrottoFalls",upper?.115f:.14f,upper?1.05f:.86f,12);
+                falls.Add((roar,bottom,lip+Vector3.up*.36f,roar.volume));
             }
             Fall(SpringZ,true);
             Fall(PoolZ,false);
@@ -311,6 +311,11 @@ namespace DungeonGen
                 var p=Vector3.Lerp(fall.bottom,fall.top,u*u);
                 p.y=Lerp(fall.bottom.y,fall.top.y,u);
                 fall.source.transform.localPosition=p;
+                // Retain the close roar at both ends of the falls. Beyond the
+                // bank leave room for quieter transients and their echoes.
+                float distance=Vector3.Distance(eye,fall.source.transform.position);
+                float gain=SmoothStep(1f,.32f,InverseLerp(2,8,distance));
+                AudioOcclusion.SetBaseVolume(fall.source,fall.gain*gain);
             }
             foreach(var source in currents){
                 bool active=shown && (source.transform.position-eye).sqrMagnitude<Pow(source.maxDistance+1,2);

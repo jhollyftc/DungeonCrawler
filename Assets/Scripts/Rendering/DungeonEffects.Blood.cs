@@ -5,15 +5,17 @@ namespace DungeonGen
 {
     public sealed partial class DungeonEffects
     {
+        enum BloodKind : byte { Red, Goblin, Spider }
         struct Drop
         {
             public Vector3 start, velocity;
             public float born, life, radius, tail, shade;
+            public BloodKind kind;
         }
         struct Stain
         {
             public Vector3 center, along;
-            public bool goblin;
+            public BloodKind kind;
             public float born, size, seed;
         }
         // Airborne drops and long-lived spatters have separate budgets. A new
@@ -22,7 +24,21 @@ namespace DungeonGen
         readonly Stain[] stains = new Stain[128];
         int nextDrop, nextStain;
 
-        void Bleed(Vector3 point, Vector3 feet, Vector3 cut, float force, bool lethal, DamageType type,bool goblin)
+        void SpiderBleed(Health spider, DamageInfo hit, bool lethal)
+        {
+            // A spider may be inverted or hanging from silk. Keep the hit on
+            // the shell and trace down to stone rather than using its pivot as ground.
+            var body = spider.transform;
+            var center = body.position + body.up*.3f;
+            var point = (hit.point-center).sqrMagnitude < 1f ? hit.point : center;
+            var floor = body.position;
+            floor.y = Physics.Raycast(point+Y*.08f, -Y, out var ground, 4f, 1, QueryTriggerInteraction.Ignore)
+                ? ground.point.y : point.y-4f;
+            var cut = hit.direction.sqrMagnitude > .01f ? hit.direction.normalized : body.forward;
+            Bleed(point,floor,cut,Clamp(.76f+hit.amount*.012f,.8f,1.1f),lethal,hit.type,BloodKind.Spider);
+        }
+
+        void Bleed(Vector3 point, Vector3 feet, Vector3 cut, float force, bool lethal, DamageType type, BloodKind kind)
         {
             bool pierce = type == DamageType.Projectile;
             var outward = (point-feet).normalized;
@@ -73,17 +89,17 @@ namespace DungeonGen
                         start=start, velocity=velocity, born=born,
                         radius=radius, life=Min(flight,stream ? .83f : .28f+Sample()*.31f),
                         tail=stream ? .033f+Sample()*.056f : .009f+Sample()*.021f,
-                        shade=.084f+Sample()*.184f
+                        shade=.084f+Sample()*.184f, kind=kind
                     };
                     nextDrop=(nextDrop+1)%blood.Length;
                     if(k==0 && flight<.83f)
-                        Spatter(start,velocity,flight,feet.y,born+flight,radius*3.3f,goblin);
+                        Spatter(start,velocity,flight,feet.y,born+flight,radius*3.3f,kind);
                 }
             }
-            if (lethal) Spatter(point,cut*.3f,.55f,feet.y,Time.time+.56f,.182f*size,goblin);
+            if (lethal) Spatter(point,cut*.3f,.55f,feet.y,Time.time+.56f,.182f*size,kind);
         }
 
-        void Spatter(Vector3 start, Vector3 v, float flight, float floor, float born, float radius,bool goblin=false)
+        void Spatter(Vector3 start, Vector3 v, float flight, float floor, float born, float radius, BloodKind kind)
         {
             var p=start+v*flight;
             p.y=floor;
@@ -94,7 +110,7 @@ namespace DungeonGen
             var along = Vector3.ProjectOnPlane(v,Y).normalized;
             if (along.sqrMagnitude<.1f) along=Radial(Sample()*PI);
             stains[nextStain]=new Stain { center=p+Y*.006f, along=along, born=born,
-                size=radius, goblin=goblin, seed=Sample()*6.28f };
+                size=radius, kind=kind, seed=Sample()*6.28f };
             nextStain=(nextStain+1)%stains.Length;
         }
 
@@ -106,7 +122,10 @@ namespace DungeonGen
                 float t=now-mark.born;
                 if (mark.size<=0 || t<0 || t>16 || (eye-mark.center).sqrMagnitude>81) continue;
                 float s=mark.size*(.32f+.68f*SmoothStep(0,1,Min(1,t*(mark.size>.19f ? 1.15f : 7))));
-                var tint=new Color(mark.goblin?.026f:.059f,.0012f,.0024f,.77f*(1-InverseLerp(11,16,t)));
+                float opacity=.77f*(1-InverseLerp(11,16,t));
+                var tint=mark.kind==BloodKind.Spider
+                    ? new Color(.014f,.091f,.003f,opacity)
+                    : new Color(mark.kind==BloodKind.Goblin ? .026f : .059f,.0012f,.0024f,opacity);
                 var x=mark.along*s;
                 var z=Vector3.Cross(Y,x)*.63f;
                 var a=x*(1+.23f*Sin(mark.seed));
@@ -133,7 +152,9 @@ namespace DungeonGen
                 float age=t/d.life;
                 float fade=near*(1-InverseLerp(.84f,1,age));
                 float r=d.radius*(1-.68f*age)*(.5f+.5f*near);
-                var c=new Color(d.shade,.002f,.004f,fade);
+                bool green=d.kind==BloodKind.Spider;
+                var c=green ? new Color(d.shade*.29f,d.shade*1.51f,d.shade*.047f,fade)
+                            : new Color(d.shade,.002f,.004f,fade);
                 float back=Max(0,t-d.tail*(1-age));
                 var q=d.start+back*(d.velocity-Y*(4.905f*back));
                 var middle=(q+p)*.5f+Y*(1.226f*(t-back)*(t-back));
@@ -157,9 +178,15 @@ namespace DungeonGen
                 }
                 if (d.tail>.032f)
                 {
-                    Line(p-side*.6f,neck-side*.22f,r*.21f,new Color(.042f,.001f,.003f,fade*.65f),.31f);
-                    Glow(p+up*r*.28f-right*r*.27f,r*.41f,new Color(.72f,.096f,.066f,.78f*fade));
-                    if(t<.085f) Glow(middle,r*3.6f,new Color(.13f,.001f,.003f,.21f*near*(1-t/.085f)));
+                    var edge=green ? new Color(.008f,.067f,.002f,fade*.65f) : new Color(.042f,.001f,.003f,fade*.65f);
+                    var glint=green ? new Color(.51f,.88f,.14f,.78f*fade) : new Color(.72f,.096f,.066f,.78f*fade);
+                    Line(p-side*.6f,neck-side*.22f,r*.21f,edge,.31f);
+                    Glow(p+up*r*.28f-right*r*.27f,r*.41f,glint);
+                    if(t<.085f)
+                    {
+                        float mist=.21f*near*(1-t/.085f);
+                        Glow(middle,r*3.6f,green ? new Color(.04f,.19f,.003f,mist) : new Color(.13f,.001f,.003f,mist));
+                    }
                 }
             }
         }

@@ -14,6 +14,7 @@ namespace DungeonGen
         [Range(60,480)] public float speed = 300;
 
         NpcPerception senses;
+        NpcBrain brain;
         Health health;
         int blink;
         float phase;
@@ -23,6 +24,7 @@ namespace DungeonGen
         {
             if (!left || !right || !skin || !skin.sharedMesh) { enabled = false; return; }
             senses = GetComponent<NpcPerception>();
+            brain = GetComponent<NpcBrain>();
             health = GetComponent<Health>();
             blink = skin.sharedMesh.GetBlendShapeIndex("Blink");
             phase = (GetEntityId().GetHashCode() & 1023) * .017f;
@@ -32,6 +34,8 @@ namespace DungeonGen
         {
             if ((!skin.isVisible && !skin.updateWhenOffscreen) || (health && health.IsDead)) return;
             Transform target = senses ? senses.VisibleTargetEye : null;
+            if (!target && brain) target = brain.ExaminedBody;
+            if (!target && brain) target = brain.ConversationEye;
             float t = Time.time + phase;
             // Keep idle glances binocular. During pursuit both eyes instead
             // converge on the same world point, even while the head turns.

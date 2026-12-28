@@ -6,7 +6,7 @@ namespace DungeonGen
 {
     public partial class DungeonMapper
     {
-        enum Site { Lock, Chest, Shrine, Cavern, Falls, Crystal, Caps, Camp, Journal }
+        enum Site { Lock, Chest, Shrine, Cavern, Falls, Crystal, Caps, Camp, Journal, Basin, Dry }
         sealed class Landmark
         {
             public Site kind;
@@ -39,6 +39,8 @@ namespace DungeonGen
             Site.Caps => "Luminous mushrooms",
             Site.Camp => "Abandoned camp",
             Site.Journal => "Survey journal",
+            Site.Basin => "Well of Souls",
+            Site.Dry => "Spent well",
             _ => "Cavern entrance"
         };
 
@@ -52,7 +54,7 @@ namespace DungeonGen
             if(!scroll) return;
             if(landmarkArt==null)
             {
-                landmarkArt=new Texture2D[(int)Site.Journal+1];
+                landmarkArt=new Texture2D[(int)Site.Dry+1];
                 for(int i=0;i<landmarkArt.Length;i++) landmarkArt[i]=DrawSite((Site)i);
             }
             foreach(var room in cachedGen.Rooms)
@@ -247,6 +249,21 @@ namespace DungeonGen
                 }
                 switch(kind)
                 {
+                    case Site.Basin:
+                    case Site.Dry:
+                        var ink=kind==Site.Dry?brown:teal;
+                        Stroke(ink,4,9,48,86,48,74,26,56,19,40,19,22,25,9,48);
+                        Stroke(ink,4,38,19,32,11,64,11,57,19);
+                        Stroke(ink,3,19,39,77,39);
+                        if(kind==Site.Basin)
+                        {
+                            Stroke(teal,5,48,86,36,68,39,59,48,56,57,61,60,68,48,86);
+                            Stroke(ochre,3,48,67,48,64);
+                            Stroke(teal,3,18,58,22,69,17,77);
+                            Stroke(teal,3,75,59,80,68,76,76);
+                        }
+                        else Stroke(red,4,22,67,72,22);
+                        break;
                     case Site.Lock:
                         Stroke(red,5,26,51,27,68,34,79,45,83,58,82,68,72,69,51);
                         Stroke(ochre,16,33,33,63,33);

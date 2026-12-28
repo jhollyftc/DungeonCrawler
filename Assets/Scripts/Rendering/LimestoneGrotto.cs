@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
 using static UnityEngine.Mathf;
@@ -21,36 +23,69 @@ namespace DungeonGen
         Light[] lights;
         bool shown=true;
 
-        public static void Attach(DungeonVisualizer dungeon,DungeonVisibility visibility)
+        // Only sample the scalar field and triangulate off-thread. Layout and
+        // seed are fixed before dispatch. Mesh upload and physics stay on the main thread.
+        Task<(List<Vector3> points,List<int> faces)> carving;
+        internal bool GeometryReady=>carving==null || carving.IsCompleted;
+
+        internal static LimestoneGrotto Prepare(DungeonVisualizer dungeon,DungeonGenerator gen,int worldSeed,Transform parent)
         {
-            var gen=dungeon.Generator;
+            var site=Setup(dungeon,gen,worldSeed,parent);
+            if(site)site.carving=Task.Run(site.CarveData);
+            return site;
+        }
+
+        static LimestoneGrotto Setup(DungeonVisualizer dungeon,DungeonGenerator gen,int worldSeed,Transform parent)
+        {
             var plan=CavernBranch.Plan(gen);
-            if(plan==null || !Resources.Load<Shader>("GrottoStone"))return;
+            if(plan==null || !Resources.Load<Shader>("GrottoStone"))return null;
             var go=new GameObject("DungeonGrotto");
-            go.transform.SetParent(dungeon.transform,false);
+            go.SetActive(false);
+            go.transform.SetParent(parent,false);
             var site=go.AddComponent<LimestoneGrotto>();
             site.branch=plan;
-            site.visibility=visibility;
             site.mouthIndex=gen.Grid.Index(plan.Cell);
-            site.seed=(dungeon.seed&255)*.37f;
+            site.seed=(worldSeed&255)*.37f;
             site.variant=plan.Variant;
             site.Layout=(CavernType)((gen.DecorSalt(80433)&int.MaxValue)%6);
             uint denRoll=unchecked((uint)gen.DecorSalt(80447));
-            site.trollDen=site.Generated && ((denRoll^(denRoll>>16))%5==0) &&
-                dungeon.TryGetComponent<DungeonNavBaker>(out var baker) && dungeon.config.depth>=baker.ogreMinDepth;
+            var population=dungeon.GetComponent<DungeonPopulation>();
+            var trollPlan=population?.cavernTrolls;
+            bool den=trollPlan!=null && trollPlan.overrideDefaults ? trollPlan.Roll(gen.DecorSalt(61013))>0 : (denRoll^(denRoll>>16))%5==0;
+            site.trollDen=site.Generated && den && (!population || population.Revealed(trollPlan,gen.Config.depth)) &&
+                dungeon.TryGetComponent<DungeonNavBaker>(out var baker) && gen.Config.depth>=baker.ogreMinDepth;
             site.PlanLayout(gen.DecorSalt(80434));
             site.run=plan.Run+1.6f;
             go.transform.localRotation=Quaternion.LookRotation(plan.Direction);
             go.transform.localPosition=plan.Entrance+(Vector3)plan.Direction*site.run-Vector3.up*3;
+            return site;
+        }
+
+        public static void Attach(DungeonVisualizer dungeon,DungeonVisibility visibility)
+        {
+            foreach(var stage in AttachSteps(dungeon,visibility)) { }
+        }
+
+        internal static IEnumerable<string> AttachSteps(DungeonVisualizer dungeon,DungeonVisibility visibility)
+        {
+            var gen=dungeon.Generator;
+            var site=gen.PreparedCave;
+            gen.PreparedCave=null;
+            if(!site)site=Setup(dungeon,gen,dungeon.seed,dungeon.transform);
+            if(!site)yield break;
+            site.visibility=visibility;
+            var go=site.gameObject;
+            go.transform.SetParent(dungeon.transform,false);
+            site.enabled=false;
+            go.SetActive(true);
             try{
-                site.Build();
+                foreach(var stage in site.BuildSteps())yield return stage;
                 site.pieces=go.GetComponentsInChildren<Renderer>();
                 site.lights=go.GetComponentsInChildren<Light>();
-                gen.Cavern=plan; // Open only after the replacement collision is ready.
-            }catch{
-                go.SetActive(false);
-                Destroy(go);
-                throw;
+                gen.Cavern=site.branch; // Open only after the replacement collision is ready.
+                site.enabled=true;
+            }finally{
+                if(site && !site.enabled){go.SetActive(false);Destroy(go);}
             }
         }
         public static GameObject Create(DungeonVisualizer dungeon)
@@ -61,7 +96,7 @@ namespace DungeonGen
             var cave=go.AddComponent<LimestoneGrotto>();
             cave.seed=(dungeon.seed&255)*.37f;
             cave.PlanLayout(0);
-            cave.Build();
+            foreach(var stage in cave.BuildSteps()) { }
             go.SetActive(false);
             return go;
         }
@@ -146,7 +181,7 @@ namespace DungeonGen
 
         // Surface nets (dual marching cubes). Each intersected voxel gets a
         // shared vertex at the mean edge crossing. Emit one quad per sign change.
-        Mesh Carve()
+        (List<Vector3> points,List<int> faces) CarveData()
         {
             const int nx=111,ny=70,plane=nx*ny;
             const float step=.32f;
@@ -204,7 +239,7 @@ namespace DungeonGen
                 points.Add(point);
             }
             if(branch!=null)LinePortal(points,faces);
-            return Make("Limestone shell",points,faces);
+            return (points,faces);
         }
 
         static Mesh Make(string label,List<Vector3> vertices,List<int> triangles)
@@ -221,17 +256,41 @@ namespace DungeonGen
 
         bool BehindFalls=>branch!=null && Layout is CavernType.Cathedral or CavernType.Flooded or CavernType.WeepingGrotto;
 
-        void Build()
+        // MeshCollider.sharedMesh cooks triangles synchronously on first use.
+        // Finish a worker cook with the default collider options before assignment.
+        struct CookStone : IJob
+        {
+            public EntityId id;
+            public void Execute()=>Physics.BakeMesh(id,false);
+        }
+        JobHandle cook;
+
+        IEnumerable<string> Cook(Mesh mesh)
+        {
+            if(!DepthCrossing.Streaming)yield break;
+            cook=new CookStone{id=mesh.GetEntityId()}.Schedule();
+            JobHandle.ScheduleBatchedJobs();
+            while(!cook.IsCompleted)yield return "collision";
+            cook.Complete();
+        }
+
+        IEnumerable<string> BuildSteps()
         {
             rock=new Material(Resources.Load<Shader>("GrottoStone"));
             rock.SetVector("_Origin",transform.position);
-            shell=Carve();
+            var data=carving==null?CarveData():carving.GetAwaiter().GetResult();
+            carving=null;
+            shell=Make("Limestone shell",data.points,data.faces);
             Render(gameObject,shell);
+            foreach(var step in Cook(shell))yield return step;
             var wall=gameObject.AddComponent<MeshCollider>();
             wall.sharedMesh=shell;
             Physics.SyncTransforms();
-            Grow(wall);
+            yield return "shell";
+            foreach(var stage in Grow(wall))yield return stage;
+            yield return "calcite";
             BuildWater();
+            yield return "water";
             if(BehindFalls)Lamp(Course(PoolZ)+.6f,Level(PoolZ)+1.53f,PoolZ+5.18f,3.9f,4.2f,new Color(1,.54f,.19f));
             DressCavern(wall);
             if(Application.isPlaying)BuildHazards(wall);
@@ -247,9 +306,10 @@ namespace DungeonGen
             lamp.transform.SetParent(transform,false);
             lamp.transform.localPosition=new Vector3(x*Hand,y,z);
             lamp.range=range;lamp.intensity=energy;lamp.color=color;lamp.type=LightType.Point;
+            PlayerExposure.Register(lamp,true);
         }
 
-        void Grow(MeshCollider wall)
+        IEnumerable<string> Grow(MeshCollider wall)
         {
             var rng=new System.Random(312+(int)(seed*100));
             float Rand(float min,float max)=>Lerp(min,max,(float)rng.NextDouble());
@@ -306,16 +366,18 @@ namespace DungeonGen
                     if(roof)Tip(root+new Vector3(tilt,height,0));
                 }
             }
+            yield return "spires";
             Deposits(wall,vertices,tris,solid,finish);
             if(branch!=null)Threshold(vertices,tris,solid,rng);
             while(finish.Count<vertices.Count)finish.Add(Vector2.zero);
+            yield return "minerals";
             formations=Make("Calcite and scree",vertices,tris);
             formations.SetUVs(1,finish);
             var child=new GameObject("Calcite curtains");
             child.transform.SetParent(transform,false);
-            Render(child,formations);
             // Physics only needs referenced positions. Omit overhead sheets,
             // loose gravel, shading normals and the mineral vertex channel.
+            yield return "scree";
             int[] remap=new int[vertices.Count];
             var hull=new List<Vector3>();
             for(int i=0;i<solid.Count;i++){
@@ -329,13 +391,13 @@ namespace DungeonGen
             spires=new Mesh{name="Calcite collision",indexFormat=IndexFormat.UInt32};
             spires.SetVertices(hull);
             spires.SetTriangles(solid,0);
+            foreach(var step in Cook(spires))yield return step;
+            // Adding the collider after the filter would cook the entire visual
+            // mesh synchronously before we can assign our pre-baked hull.
             child.AddComponent<MeshCollider>().sharedMesh=spires;
+            Render(child,formations);
         }
-        // The player's distant black backdrop cuts across long cave sightlines.
-        // Suppress only this renderer and restore it on every exit.
-        Renderer backdrop;
-        readonly List<MeshRenderer> backdropCandidates=new();
-        float nextBackdropCheck;
+        readonly LongSightline caveView=new();
         void LateUpdate()
         {
             var camera=Camera.main;
@@ -354,28 +416,12 @@ namespace DungeonGen
                 }
                 if(!inside && (!near || Vector3.Dot(camera.transform.forward,branch.Direction)<.2f)){Restore();return;}
             }
-            if(backdrop || !camera || Time.unscaledTime<nextBackdropCheck)return;
-            nextBackdropCheck=Time.unscaledTime+.5f;
-            camera.transform.root.GetComponentsInChildren(false,backdropCandidates);
-            foreach(var r in backdropCandidates)
-            {
-                if(r.name!="Ring" || r.forceRenderingOff || r.bounds.size.sqrMagnitude<900 ||
-                   !r.sharedMaterial || r.sharedMaterial.name!="Material_Black")continue;
-                backdrop=r;
-                r.forceRenderingOff=true;
-                break;
-            }
-            backdropCandidates.Clear();
+            caveView.Clear(camera);
         }
 
         void OnDisable()=>Restore();
-        void Restore()
-        {
-            if(backdrop)backdrop.forceRenderingOff=false;
-            nextBackdropCheck=0;
-            backdrop=null;
-        }
+        void Restore()=>caveView.Restore();
 
-        void OnDestroy(){ReleaseHazards();ReleaseHabitat();ReleaseWater();Destroy(spires);Destroy(shell);Destroy(formations);Destroy(rock);}
+        void OnDestroy(){cook.Complete();ReleaseHazards();ReleaseHabitat();ReleaseWater();Destroy(spires);Destroy(shell);Destroy(formations);Destroy(rock);}
     }
 }

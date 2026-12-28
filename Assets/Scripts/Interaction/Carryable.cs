@@ -48,7 +48,22 @@ namespace DungeonGen
         }
         PropPhysicsSleep sleeper;
 
-        public string Prompt => $"Pick up {displayName}";
+        void Start()
+        {
+            // Wait for authored PushableProp/grate setup and runtime loot naming.
+            if(!Body || TryGetComponent<PropFoley>(out _))return;
+            var kind=displayName switch {
+                "Sapphire" or "Ruby" or "Emerald" or "Gem"=>PropFoley.Kind.Gem,
+                "Spellbook Stand"=>PropFoley.Kind.Tome,
+                "Shield"=>PropFoley.Kind.Shield,
+                "Skull"=>PropFoley.Kind.Bone,
+                _=>PropFoley.Kind.Furniture
+            };
+            PropFoley.Attach(Body,kind);
+        }
+
+        internal bool Jewel=>displayName=="Sapphire";
+        public string Prompt => Jewel ? "Take sapphire   ·   Alchemy" : $"Pick up {displayName}";
 
         public void Interact(Transform interactor)
         {
@@ -57,6 +72,17 @@ namespace DungeonGen
             // Picking a prop up hands it to physics, same as pushing it. The carry rig drives
             // a DYNAMIC body deliberately (§10 — a kinematic carry would walk props through
             // walls), so a still-sleeping prop must wake before the rig takes hold of it.
+            if(Jewel)
+            {
+                var bag=interactor.GetComponentInParent<CampaignInventory>();
+                if(!bag || !FieldMaterials.Outside){PlayerMessage.Show("Collectible during an expedition");return;}
+                if(gameObject.activeSelf && bag.Gather(new[]{new Portion(Ingredient.Sapphire)}))
+                {
+                    gameObject.SetActive(false);
+                    Destroy(gameObject);
+                }
+                return;
+            }
             if (sleeper != null) sleeper.Wake();
 
             // The interactor component may live on the player root OR on the eye,

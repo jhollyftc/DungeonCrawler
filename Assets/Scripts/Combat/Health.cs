@@ -17,6 +17,7 @@ namespace DungeonGen
         public float max = 30f;
         [Tooltip("Log every hit with amount, source, and remaining HP. Leave on while combat is being proven out.")]
         public bool debugDamage = true;
+        [System.NonSerialized] internal bool fragile;
 
         /// <summary>After damage is applied. Fires on every hit, including the killing one (before OnDied).</summary>
         public event Action<DamageInfo> OnDamaged;
@@ -24,6 +25,13 @@ namespace DungeonGen
         public event Action<DamageInfo> OnDied;
 
         public float Current { get; private set; }
+        internal CreatureWear Wear { get; set; }
+        internal bool WearTarget()=>Wear || TryGetComponent<NpcBrain>(out _) || TryGetComponent<DungeonRat>(out _) ||
+            TryGetComponent<StoneToad>(out _) || TryGetComponent<ChestMimic>(out _);
+        internal bool Injured(CreatureWear.Zone zone)=>Wear && Health01<.8f && Wear.Has(zone);
+        internal float Strain => Mathf.SmoothStep(0,1,Mathf.InverseLerp(.8f,.11f,Health01));
+        internal float RecoveryFactor => 1+Strain*((Injured(CreatureWear.Zone.RightArm)?.10f:0)
+            +(Injured(CreatureWear.Zone.Head)?.055f:0)+(Injured(CreatureWear.Zone.Torso)?.035f:0));
         internal float LastDamage { get; private set; }
         public float Health01 => max > 0f ? Current / max : 0f;
         // Ease into visible strain before the AI's usual 35% retreat decision.
@@ -44,7 +52,7 @@ namespace DungeonGen
         public Mitigation LastMitigation { get; private set; }
         public DamageOutcome LastOutcome => LastMitigation.outcome;
 
-          private Animator animator;
+        private Animator animator;
         IDamageMitigator[] mitigators;
 
         void Awake()
@@ -70,23 +78,52 @@ namespace DungeonGen
         // impacts, interrupting attacks, or pushing a rat back every tick.
         internal void TakePeriodicDamage(in DamageInfo info) => ApplyDamage(info,true);
 
-        internal void ScaleForPair(){max*=1.35f;Current*=1.35f;}
-        internal void SyncLife(float value){if(!IsDead)Current=Mathf.Clamp(value,0,max);}
-        internal void Recover(){SyncLife(max*.45f);}
-        internal void Replicate(float value,DamageInfo blow)
+        bool vitality;
+        internal void SetVitality(bool active)
+        {
+            if(active==vitality)return;
+            vitality=active;
+            max+=active?25:-25;
+            if(Current>max)SyncLife(max);
+        }
+
+        internal void ScaleForPair(){if(fragile)return;max*=1.35f;Current*=1.35f;}
+        internal void SyncLife(float value)
         {
             if(IsDead)return;
-            LastDamage=Mathf.Max(0,Current-value);
+            if(value>=max && Current<max && Wear)Wear.Restore();
+            Current=Mathf.Clamp(value,0,max);
+        }
+        internal void Recover(){SyncLife(max*.45f);}
+        internal void Replicate(float value,DamageInfo blow,DamageOutcome outcome,bool periodic,Vector3 site)
+        {
+            if(IsDead)return;
+            LastDamage=Mathf.Max(0,blow.amount);
             SyncLife(value);
+            blow.point=transform.position+transform.rotation*site;
+            LastMitigation=outcome==DamageOutcome.None?Mitigation.None:Mitigation.Of(outcome,SurfaceType.Metal);
+            RecordWear(blow,periodic,site);
+            if(periodic && Current>0)return;
             SurfaceImpact.ReportDamage(this,blow);
             OnDamaged?.Invoke(blow);
             if(Current<=0){IsDead=true;OnDied?.Invoke(blow);}
             if(animator)animator.SetFloat("Health",Current);
         }
 
+        void RecordWear(DamageInfo blow,bool periodic,Vector3 site)
+        {
+            if(LastOutcome==DamageOutcome.Parried || (blow.amount<=0 && LastOutcome==DamageOutcome.None))return;
+            if(Current<=0 && (periodic || LastOutcome!=DamageOutcome.None || !TryGetComponent<GoblinBodyLanguage>(out _)))return;
+            var wear=CreatureWear.Ensure(this);
+            if(!wear)return;
+            wear.enabled=true;
+            wear.Record(blow,periodic,LastOutcome,site);
+        }
+
         void ApplyDamage(in DamageInfo info,bool periodic)
         {
             if (IsDead || CoopSession.Route(this,info,periodic)) return;
+            if (Campaign.Active && TryGetComponent<CampaignPlayer>(out var player) && player.Sheltered) return;
 
             // Let the victim's own defences alter the blow FIRST — a raised shield, a parry,
             // future armour. Consulted here rather than in each attacker so blocking works
@@ -98,6 +135,7 @@ namespace DungeonGen
             // (NpcCombatAudio's grunt volume, NpcHitReactions' knockback, NpcFace's shock)
             // must react to the blow that ACTUALLY landed, not the one that was thrown.
             DamageInfo blow = info;
+            var leech=Alchemy.Modify(this,ref blow,periodic);
             Mitigation result = Mitigation.None;
             if (mitigators != null)
             {
@@ -113,9 +151,12 @@ namespace DungeonGen
             }
             LastMitigation = result;
 
-            LastDamage = Mathf.Min(Current,Mathf.Max(0f,blow.amount));
+            LastDamage = fragile && blow.amount > 0 ? Current : Mathf.Min(Current,Mathf.Max(0f,blow.amount));
             Current -= LastDamage;
-            bool cooperativePlayer=CoopSession.Outcome(this,blow);
+            if(leech && LastDamage>0 && result.outcome==DamageOutcome.None)leech.Siphon(LastDamage);
+            var site=Quaternion.Inverse(transform.rotation)*(blow.point-transform.position);
+            RecordWear(blow,periodic,site);
+            bool cooperativePlayer=CoopSession.Outcome(this,blow,periodic,site);
 
             if (debugDamage)
                 Debug.Log($"[Health] {name} took {blow.amount:0.#} {blow.type} damage " +
@@ -153,7 +194,7 @@ namespace DungeonGen
         public void Heal(float amount)
         {
             if (IsDead) return;
-            Current = Mathf.Min(max, Current + Mathf.Max(0f, amount));
+            SyncLife(Current + Mathf.Max(0f, amount));
         }
     }
 }

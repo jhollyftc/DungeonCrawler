@@ -1,0 +1,363 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 873a66102b059c24dbfca4069c9bf7d2, type: 3}
+  m_Name: SanctuaryLayout
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.SanctuaryLayout
+  edits:
+  - key: Furnishings/Dry spring
+    offset: {x: 14.588, y: 0, z: -5.380001}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0.9999523, z: -0, w: 0.009769924}
+    hidden: 0
+  - key: Furnishings/Storage chest
+    offset: {x: 0.34, y: 0, z: 3.670002}
+    scale: {x: 0.86742, y: 0.86742, z: 0.86742}
+    turn: {x: -0, y: 0.19742465, z: -0, w: 0.98031807}
+    hidden: 0
+  - key: Garden/Bracken 23
+    offset: {x: -0.13773596, y: -0.126, z: -0.03299713}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.19947973, y: -0.015785774, z: 0.37027282, w: 0.9071145}
+    hidden: 0
+  - key: Garden/Bracken 26
+    offset: {x: 0, y: 0, z: 0.45500183}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0.4995782, y: -0, z: -0, w: 0.8662689}
+    hidden: 0
+  - key: Garden/Bracken 36
+    offset: {x: -0.28799987, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: -0.42444885, w: 0.90545195}
+    hidden: 0
+  - key: Garden/Bracken 58
+    offset: {x: 0, y: -0.192, z: -0.1499939}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.32551098, y: -0, z: -0, w: 0.9455383}
+    hidden: 0
+  - key: Garden/Bracken 61
+    offset: {x: 0, y: 0, z: 0.37400055}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0.52890694, y: -0, z: -0, w: 0.84867984}
+    hidden: 0
+  - key: Garden/Bracken 62
+    offset: {x: 0, y: 0, z: -0.31307983}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.34415802, y: 0.1040309, z: 0.26999825, w: 0.8932154}
+    hidden: 0
+  - key: Garden/Bracken 65
+    offset: {x: 0, y: 0, z: 0.52698517}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0.55209655, y: -0, z: -0, w: 0.8337802}
+    hidden: 0
+  - key: Garden/Bracken 66
+    offset: {x: 0, y: -0.177, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0.36093378, y: -0.012588561, z: -0.032503944, w: 0.9319399}
+    hidden: 0
+  - key: Garden/Bracken 76
+    offset: {x: 0, y: -0.194, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: 0.4333875, w: 0.90120775}
+    hidden: 0
+  - key: Garden/Grass 47
+    offset: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.32672235, y: 0.020135574, z: -0.058123272, w: 0.94311655}
+    hidden: 0
+  - key: Garden/Grass 57
+    offset: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.14098607, y: -0.7640467, z: -0.124002255, w: 0.6172349}
+    hidden: 0
+  - key: Garden/Sedge 27
+    offset: {x: 0, y: 0.08, z: -0.1109848}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.39460352, y: -0, z: -0, w: 0.9188515}
+    hidden: 0
+  - key: Garden/Sedge 29
+    offset: {x: 0.45728827, y: 0.065, z: -0.14941406}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.122384995, y: 0.36718094, z: -0.4733371, w: 0.7912977}
+    hidden: 0
+  - key: Garden/Sedge 56
+    offset: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.32010648, y: -0.31291968, z: -0.11292191, w: 0.8870523}
+    hidden: 0
+  - key: Garden/Sedge 68
+    offset: {x: 0, y: 0, z: -0.8596344}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.13662852, y: -0.8843146, z: -0.42849874, w: 0.12533705}
+    hidden: 0
+  - key: Garden/Sedge 69
+    offset: {x: -0.00019168854, y: 0, z: 0.23904037}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.016099561, y: -0.89172727, z: -0.43028235, w: -0.13935748}
+    hidden: 0
+  - key: Garden/Shoot 24
+    offset: {x: -0.2336762, y: 0, z: 0.18099976}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
+  - key: Garden/Shoot 39
+    offset: {x: 0, y: 0.104, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: -0.32508382, w: 0.94568527}
+    hidden: 0
+  - key: Garden/Shoot 40
+    offset: {x: 0.08447623, y: 0.169, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: -0.3227166, w: 0.94649565}
+    hidden: 0
+  - key: Garden/Shoot 67
+    offset: {x: -0.20109081, y: 0.093, z: -0.25364685}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.29286045, y: -0, z: -0, w: 0.95615524}
+    hidden: 0
+  - key: Garden/Sprig 08
+    offset: {x: 0, y: 0.51, z: -0.7862663}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.7918074, y: -0, z: -0, w: 0.61077094}
+    hidden: 0
+  - key: Garden/Sprig 45
+    offset: {x: 0, y: 0.524, z: -0.57928467}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.82170963, y: -0.24136882, z: -0.35993907, w: 0.37010568}
+    hidden: 0
+  - key: Garden/Sprig 50
+    offset: {x: 0, y: 0.251, z: -0.1625557}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.16620898, y: 0.22803633, z: -0.7752805, w: 0.565079}
+    hidden: 0
+  - key: Garden/Sprig 53
+    offset: {x: 0, y: 0.419, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0.1053934, y: 0.25719017, z: 0.8888597, w: 0.3642443}
+    hidden: 0
+  - key: Garden/Sprig 60
+    offset: {x: 0, y: 0.65, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0.88116574, y: -0, z: -0, w: 0.4728075}
+    hidden: 0
+  - key: Garden/Sprig 80
+    offset: {x: 0, y: 0.213, z: 0.020355225}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: -0.8855954, w: 0.46445772}
+    hidden: 0
+  - key: Ivy/East wall 2
+    offset: {x: 0, y: 0, z: 1.1489983}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
+  - key: Ruins/East rubble
+    offset: {x: 0, y: 0, z: -0.15800095}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
+  - key: Ruins/Fallen column
+    offset: {x: 0, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 1
+  - key: Ruins/West rubble
+    offset: {x: -3.294, y: 0, z: 3.2770004}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
+  - key: Ruins/West rubble
+    offset: {x: 9.65, y: 0, z: -4.0600014}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0.99803114, z: -0, w: -0.06272105}
+    hidden: 0
+  - key: Ruins/West rubble
+    offset: {x: 9.65, y: 0, z: 3.3099976}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0.99803114, z: -0, w: -0.06272105}
+    hidden: 0
+  - key: Workshops/Alchemy table
+    offset: {x: 11.319, y: 0, z: 7.2299995}
+    scale: {x: 0.87626, y: 0.87626, z: 0.87626}
+    turn: {x: -0, y: -0.7749753, z: -0, w: -0.63199157}
+    hidden: 0
+  - key: Workshops/Anvil
+    offset: {x: -7.219, y: 0, z: 4.598999}
+    scale: {x: 0.76135, y: 0.76135, z: 0.76135}
+    turn: {x: -0, y: 0.6613027, z: -0, w: 0.75011915}
+    hidden: 0
+  - key: "Workshops/Assayer\u2019s desk"
+    offset: {x: -2.244, y: -0.031000001, z: -6.9490013}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: 0.022463832, z: -0, w: -0.9997477}
+    hidden: 0
+  - key: Workshops/Forge
+    offset: {x: -12.301001, y: 0, z: 6.3499985}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: 0.99999493, z: -0, w: 0.003185587}
+    hidden: 0
+  - key: Workshops/Quench trough
+    offset: {x: -8.82, y: 0, z: 2.4869995}
+    scale: {x: 0.82322, y: 0.82322, z: 0.82322}
+    turn: {x: -0, y: -0.029189128, z: -0, w: 0.99957395}
+    hidden: 0
+  - key: "Workshops/Smith\u2019s workbench"
+    offset: {x: -7.11, y: 0, z: 12.399998}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: 0.99999595, z: -0, w: 0.002845471}
+    hidden: 0
+  additions:
+  - source: {fileID: 2466494913561431473, guid: f80037cdd7a72474eaed21cb5f82de4b, type: 3}
+    position: {x: -2.916, y: 0, z: 50.699}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: 0.3192588, z: -0, w: 0.9476676}
+    solid: 1
+  - source: {fileID: 1249593855075034214, guid: 4caba3ccfe0b0fc4289b8ef6d4b2a75e, type: 3}
+    position: {x: 10.4, y: 0, z: 61.844868}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: -0, y: -0, z: -0, w: 1}
+    solid: 1
+  - source: {fileID: 1249593855075034214, guid: 4caba3ccfe0b0fc4289b8ef6d4b2a75e, type: 3}
+    position: {x: 9.676, y: 0, z: 52.139}
+    scale: {x: 1.0000002, y: 1, z: 1.0000002}
+    turn: {x: -0, y: -0.7011783, z: -0, w: 0.71298605}
+    solid: 1
+  - source: {fileID: 919132149155446097, guid: 643fc8502e061e7449d83fc0f34f1abb, type: 3}
+    position: {x: 9.729, y: 0, z: 50.022}
+    scale: {x: 0.69063985, y: 0.69064, z: 0.69063985}
+    turn: {x: -0, y: -0.8759156, z: -0, w: 0.48246434}
+    solid: 1
+  - source: {fileID: 919132149155446097, guid: 2a0084de0b674f748bf177833938385e, type: 3}
+    position: {x: 10.248, y: 1.66, z: 51.245}
+    scale: {x: 1.0000001, y: 1, z: 1.0000001}
+    turn: {x: -0, y: -0.6992836, z: -0, w: 0.7148444}
+    solid: 0
+  - source: {fileID: 919132149155446097, guid: b1830c0c9b89c5a459519a2ee201d916, type: 3}
+    position: {x: -4.175, y: 1.48, z: 51.005}
+    scale: {x: 1.0000005, y: 1, z: 1.0000005}
+    turn: {x: -0, y: 0.70457274, z: 0, w: 0.709632}
+    solid: 0
+  catalog:
+  - Furnishings/Dry spring
+  - Furnishings/Storage chest
+  - Garden/Bracken 01
+  - Garden/Bracken 03
+  - Garden/Bracken 06
+  - Garden/Bracken 10
+  - Garden/Bracken 11
+  - Garden/Bracken 16
+  - Garden/Bracken 20
+  - Garden/Bracken 23
+  - Garden/Bracken 26
+  - Garden/Bracken 31
+  - Garden/Bracken 36
+  - Garden/Bracken 37
+  - Garden/Bracken 41
+  - Garden/Bracken 46
+  - Garden/Bracken 51
+  - Garden/Bracken 58
+  - Garden/Bracken 61
+  - Garden/Bracken 62
+  - Garden/Bracken 64
+  - Garden/Bracken 65
+  - Garden/Bracken 66
+  - Garden/Bracken 71
+  - Garden/Bracken 76
+  - Garden/Bracken 77
+  - Garden/Bracken 78
+  - Garden/Bracken 79
+  - Garden/Grass 09
+  - Garden/Grass 14
+  - Garden/Grass 19
+  - Garden/Grass 22
+  - Garden/Grass 33
+  - Garden/Grass 47
+  - Garden/Grass 52
+  - Garden/Grass 57
+  - Garden/Grass 72
+  - Garden/Grass 75
+  - Garden/Sedge 02
+  - Garden/Sedge 13
+  - Garden/Sedge 21
+  - Garden/Sedge 27
+  - Garden/Sedge 29
+  - Garden/Sedge 30
+  - Garden/Sedge 34
+  - Garden/Sedge 35
+  - Garden/Sedge 55
+  - Garden/Sedge 56
+  - Garden/Sedge 68
+  - Garden/Sedge 69
+  - Garden/Sedge 74
+  - Garden/Shoot 07
+  - Garden/Shoot 15
+  - Garden/Shoot 17
+  - Garden/Shoot 18
+  - Garden/Shoot 24
+  - Garden/Shoot 28
+  - Garden/Shoot 32
+  - Garden/Shoot 38
+  - Garden/Shoot 39
+  - Garden/Shoot 40
+  - Garden/Shoot 42
+  - Garden/Shoot 44
+  - Garden/Shoot 59
+  - Garden/Shoot 63
+  - Garden/Shoot 67
+  - Garden/Shoot 70
+  - Garden/Shoot 73
+  - Garden/Sprig 04
+  - Garden/Sprig 05
+  - Garden/Sprig 08
+  - Garden/Sprig 12
+  - Garden/Sprig 25
+  - Garden/Sprig 43
+  - Garden/Sprig 45
+  - Garden/Sprig 48
+  - Garden/Sprig 49
+  - Garden/Sprig 50
+  - Garden/Sprig 53
+  - Garden/Sprig 54
+  - Garden/Sprig 60
+  - Garden/Sprig 80
+  - Ivy/East pillar 1
+  - Ivy/East pillar 4
+  - Ivy/East wall 1
+  - Ivy/East wall 2
+  - Ivy/East wall 3
+  - Ivy/East wall 4
+  - Ivy/Rose window left
+  - Ivy/Rose window right
+  - Ivy/West pillar 1
+  - Ivy/West pillar 2
+  - Ivy/West pillar 3
+  - Ivy/West pillar 4
+  - Ivy/West wall 1
+  - Ivy/West wall 2
+  - Ivy/West wall 3
+  - Ivy/West wall 4
+  - Lighting/Chandelier 1
+  - Lighting/Chandelier 2
+  - Ruins/East pier 4
+  - Ruins/East rubble
+  - Ruins/Fallen column
+  - Ruins/West pier 1
+  - Ruins/West pier 4
+  - Ruins/West rubble
+  - Shrine/Binding stone
+  - Shrine/East watchman
+  - Shrine/West watchman
+  - Workshops/Alchemy table
+  - Workshops/Anvil
+  - "Workshops/Assayer\u2019s desk"
+  - Workshops/Enchanting altar
+  - Workshops/Forge
+  - Workshops/Quench trough
+  - "Workshops/Smith\u2019s workbench"

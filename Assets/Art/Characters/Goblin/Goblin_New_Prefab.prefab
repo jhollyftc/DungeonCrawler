@@ -2674,14 +2674,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcPerception
   faction: 1
-  maxHearRadius: 4.5
-  viewRadius: 10
-  viewAngle: 65
+  maxHearRadius: 12
+  viewRadius: 14
+  viewAngle: 116
   eyeHeight: 1.25
   sightBlockMask:
     serializedVersion: 2
     m_Bits: 3263
-  sightGainPerSecond: 1
+  sightGainPerSecond: 2.35
   hearGain: 0.6
   decayPerSecond: 0.15
   investigateThreshold: 0.3
@@ -2774,7 +2774,7 @@ MonoBehaviour:
   useRagdollForReactions: 0
   applyCapsuleKnockback: 1
   toppleTime: 0.5
-  corpseLinger: 8
+  corpseLinger: 90
   sinkTime: 2.5
   sinkDepth: 1.8
 --- !u!114 &6171010360131370062
@@ -2793,32 +2793,27 @@ MonoBehaviour:
   mixerGroup: {fileID: -5445025898975355743, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   cullDistance: 20
   hurtClips:
-  - {fileID: 8300000, guid: 050b752e6693e71449305eeaf4b7ce11, type: 3}
-  - {fileID: 8300000, guid: 1a4ebd93f82f36e43ac1203cd5a50875, type: 3}
-  - {fileID: 8300000, guid: 9ecb3b7b7aef6a84b8634ea59b7d7671, type: 3}
-  - {fileID: 8300000, guid: 7d16c974f07758245b9160be4dd73359, type: 3}
+  - {fileID: 8300000, guid: 9d4005ef0672418c89d4e68bb3e83444, type: 3}
+  - {fileID: 8300000, guid: 710a7ad62803413a95696c9a415aaa5c, type: 3}
+  - {fileID: 8300000, guid: a2e46a303b544c6abaef53dd5363eca1, type: 3}
   hurtFullImpulse: 6
-  hurtMinimumVolume: 0.7
-  hurtInterval: 0.25
-  hurtChance: 0.8
+  hurtMinimumVolume: 0.56
+  hurtInterval: 0.55
+  hurtChance: 0.63
   attackClips:
-  - {fileID: 8300000, guid: d8fa6644d3178be47835d257b2946013, type: 3}
-  - {fileID: 8300000, guid: 79f238a299a4d934987215eac9283c9e, type: 3}
-  - {fileID: 8300000, guid: a47358bdaf579fa4b919ae8531ad21cb, type: 3}
-  - {fileID: 8300000, guid: 3907560c238c46846a6c74b83f3de73d, type: 3}
-  - {fileID: 8300000, guid: e309b11208606844b9c92cd45cb21412, type: 3}
-  attackVolume: 1
-  attackChance: 0.55
-  attackInterval: 3.6
+  - {fileID: 8300000, guid: e784fb0438824133add761358830b57b, type: 3}
+  - {fileID: 8300000, guid: 279922b54650418391d069f06397f721, type: 3}
+  - {fileID: 8300000, guid: c646d3dd7bba4700a19a8c7b7c366fd3, type: 3}
+  - {fileID: 8300000, guid: b63ba008ee284b0d93e751f40465d211, type: 3}
+  attackVolume: 0.88
+  attackChance: 0.68
+  attackInterval: 2.35
   deathClips:
-  - {fileID: 8300000, guid: 243d0c175d1731341969a115165658cf, type: 3}
-  - {fileID: 8300000, guid: 1a4ebd93f82f36e43ac1203cd5a50875, type: 3}
-  - {fileID: 8300000, guid: edcbcf989f0e01246bdc904f2fad94d6, type: 3}
-  - {fileID: 8300000, guid: 9ecb3b7b7aef6a84b8634ea59b7d7671, type: 3}
-  - {fileID: 8300000, guid: 7d16c974f07758245b9160be4dd73359, type: 3}
+  - {fileID: 8300000, guid: 70831f910a4f44a99f268f9a8810d29a, type: 3}
+  - {fileID: 8300000, guid: 6f7007e8cc0b45c1b186ff607c340973, type: 3}
   bodyFallClips: []
   bodyFallDelay: 1.1
-  deathVolume: 1
+  deathVolume: 0.94
   pitchRange: {x: 0.9, y: 1}
 --- !u!114 &1281831484388905450
 MonoBehaviour:
@@ -2944,7 +2939,7 @@ MonoBehaviour:
   debugFullRagdoll: 0
   deathForceScale: 0.5
   playerWalksThroughCorpse: 1
-  corpseLinger: 8
+  corpseLinger: 90
   sinkTime: 2.5
   sinkDepth: 1.8
 --- !u!114 &-1282895514766020466
@@ -3216,29 +3211,28 @@ MonoBehaviour:
   combatBus: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   stepBus: {fileID: -2029272390745678996, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   idle:
-  - {fileID: 8300000, guid: a2b8b5936fb77aa41a50d437bffbb799, type: 3}
-  - {fileID: 8300000, guid: c00737e4b8957e949a3399992d97d518, type: 3}
-  - {fileID: 8300000, guid: 5b284217f9f78d643aa45159dfc75591, type: 3}
+  - {fileID: 8300000, guid: 9731b3e1d2fd4473a99c19fced0aad66, type: 3}
+  - {fileID: 8300000, guid: 7a9f59d21cd543699d166a96291ddd64, type: 3}
+  - {fileID: 8300000, guid: 241b09de57334ffb9f93f7d7271730cd, type: 3}
   alert:
-  - {fileID: 8300000, guid: 3a26a61520da04244ac41ceb30ed4fc1, type: 3}
-  - {fileID: 8300000, guid: 4e28106af3d14c04793954754faa22cf, type: 3}
-  - {fileID: 8300000, guid: 3e2fe9aaeb98527489f554d6f843e751, type: 3}
+  - {fileID: 8300000, guid: d49f95f7a340455788bd8f9f00c8f499, type: 3}
+  - {fileID: 8300000, guid: d9a9ce580caa49768604f7d409fce28b, type: 3}
   taunt:
-  - {fileID: 8300000, guid: cdae5787e97b405fae365989163d7b16, type: 3}
-  - {fileID: 8300000, guid: 4d287c7e10544493bb401e1f039422df, type: 3}
+  - {fileID: 8300000, guid: c28e67fd319e4c0b9b844f8bc1733604, type: 3}
+  - {fileID: 8300000, guid: 8ee4e4f5d12546aaa923b8181c3b8a00, type: 3}
   attack: []
   hurt: []
   stagger:
-  - {fileID: 8300000, guid: f3734baaa61ef824d85ed028864f829c, type: 3}
-  - {fileID: 8300000, guid: 737065f0552845544af1081515f451c8, type: 3}
-  - {fileID: 8300000, guid: 97018dbbeff56354ca61c93360c7fdac, type: 3}
+  - {fileID: 8300000, guid: f0ef5a12ecd64e399ff71164ec416765, type: 3}
+  - {fileID: 8300000, guid: 9ef43fec2d6d4a66b8bde3a86e260d23, type: 3}
+  - {fileID: 8300000, guid: 052e063c248f41edb165f032148684e1, type: 3}
   death: []
   steps: []
   hook: []
   slam: []
   stomp: []
   fall: []
-  voiceLevel: 0.87
+  voiceLevel: 0.74
   stepLevel: 0.31
   contactLevel: 0.8
   lunge: []

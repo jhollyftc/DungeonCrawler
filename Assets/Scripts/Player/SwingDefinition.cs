@@ -35,6 +35,21 @@ namespace DungeonGen
         [Range(0, .95f)] public float contactArc;
         [Tooltip("Extra forward reach at the crest of the blade arc, in metres.")]
         public float arcReach;
+        internal float cleaveHalfAngle;
+        internal bool pointFirst;
+        internal float disengage;
+        internal FlailMotion flail;
+        // Optional camera-space contact key for long weapons. Blend its
+        // correction along the existing arc, zero at both ends of the cut.
+        Vector3 contactOffset, contactTurn;
+        internal void PassThrough(Vector3 position,Vector3 angles)
+        {
+            contactOffset=contactTurn=Vector3.zero;
+            ComputePose(impactT,out var p,out var e,out _);
+            float arc=4*contactArc*(1-contactArc);
+            contactOffset=(position-p)/arc;
+            contactTurn=(angles-e)/arc;
+        }
         [Tooltip("Extra seconds after the swing before the next can start.")]
         public float cooldown = 0.05f;
 
@@ -88,6 +103,11 @@ namespace DungeonGen
                 euler = Vector3.Lerp(Vector3.zero, windupEuler, k);
                 suppress = k;
             }
+            else if (nt < slashEnd && flail!=null)
+            {
+                flail.Pose(FlailMotion.Frame(this,nt),out pos,out euler);
+                suppress=1f;
+            }
             else if (nt < slashEnd)
             {
                 // Two Hermite segments meet at impact with the same velocity.
@@ -112,8 +132,20 @@ namespace DungeonGen
                 {
                     float arc = 4 * k * (1 - k);
                     pos.z += arcReach * arc;
-                    pos.y += .032f * arc;
-                    euler.z += 7 * arc * (1 - 2*k);
+                    if(!pointFirst)
+                    {
+                        pos.y += .032f * arc;
+                        euler.z += 7 * arc * (1 - 2*k);
+                    }
+                    else if(disengage!=0 && k<contactArc)
+                    {
+                        // Circle the guard on entry. Return to the line of
+                        // the point with zero sideways speed at impact.
+                        float loop=Mathf.Sin(Mathf.PI*k/contactArc);
+                        euler.y+=disengage*loop*loop;
+                    }
+                    pos += contactOffset * arc;
+                    euler += contactTurn * arc;
                 }
                 suppress = 1f;
             }

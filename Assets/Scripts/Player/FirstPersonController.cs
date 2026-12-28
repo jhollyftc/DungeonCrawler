@@ -152,6 +152,9 @@ namespace DungeonGen
 
         /// <summary>True while crouched. Read by anything that cares how quiet the player is (future NPC alerting).</summary>
         public bool IsCrouching { get; private set; }
+        // Count only intentional travel. Controller velocity includes collision
+        // correction even when we restore the player's position after Move.
+        internal float StrideSpeed { get; private set; }
         /// <summary>Current horizontal speed (m/s). Physics pushes scale off this, so how hard you shove things follows how fast you're actually moving.</summary>
         public float HorizontalSpeed => new Vector3(cc.velocity.x, 0f, cc.velocity.z).magnitude;
         /// <summary>Grounded this frame. Head bob reads it so the camera doesn't bob mid-air. Flickers on step descents (see PlayerFootsteps' coyote time), so smooth anything that keys off it.</summary>
@@ -221,11 +224,45 @@ namespace DungeonGen
         float standHeight;
         Vector3 standCenter;
         float standCamY;
-        static readonly Collider[] ladderHits = new Collider[8];
+        static readonly Collider[] ladderHits = new Collider[24];
         private GUIStyle style;
         private DungeonVisualizer dungeon;
         private PlayerCarry carry;
         private Health health;
+        float takeoffY;
+        Vector3 previousFeet;
+        bool airborne;
+
+        // Measure the height lost from the last support, not the apex of a jump.
+        // A ladder catches the fall. Warps and floor changes start a fresh measurement.
+        void TrackFall(Vector3 before, bool onLadder)
+        {
+            Vector3 feet = transform.TransformPoint(cc.center) - Vector3.up * (cc.height * .5f);
+            Vector3 start = feet + (before - transform.position);
+            if (!airborne || onLadder || (start - previousFeet).sqrMagnitude > .36f)
+                takeoffY = start.y;
+            previousFeet = feet;
+            airborne = !onLadder && !cc.isGrounded;
+            if (airborne || onLadder) return;
+
+            float drop = takeoffY - feet.y;
+            if (drop < 1.4f) return;
+
+            if (dungeon && dungeon.Generator != null)
+            {
+                Vector3Int cell = Vector3Int.FloorToInt((feet + Vector3.up * .15f - dungeon.transform.position) / dungeon.cellSize);
+                var pit = dungeon.Generator.PitAt(cell);
+                if (pit != null && cell.y == pit.BottomY && TryGetComponent<PlayerFootsteps>(out var steps))
+                    steps.PitImpact(drop);
+            }
+
+            if (drop <= 2.1f || !health || health.IsDead) return;
+            health.TakeDamage(new DamageInfo
+            {
+                amount = Mathf.CeilToInt((drop - 2.1f) * 8f), type = DamageType.Fall,
+                point = feet, direction = Vector3.down
+            });
+        }
         static readonly RoomType[] warpRoomTypes = (RoomType[])Enum.GetValues(typeof(RoomType));
 
         /// <summary>Warp targets that are NOT room types, appended after them. Sewer chambers
@@ -272,6 +309,7 @@ namespace DungeonGen
             if (health)
             {
                 if (!TryGetComponent<PotionBelt>(out _)) gameObject.AddComponent<PotionBelt>();
+                if (!TryGetComponent<PlayerExposure>(out _)) gameObject.AddComponent<PlayerExposure>();
                 PlayerVitals.Attach(health, cam);
             }
             if (!TryGetComponent<PauseMenu>(out _)) gameObject.AddComponent<PauseMenu>();
@@ -293,37 +331,46 @@ namespace DungeonGen
 
         void Update()
         {
+            StrideSpeed=0;
             if (Hitstop.Paused || CoopSession.Down || CoopSession.Waiting) return;
             if (FloorTransition.Active) return;
-            if (Input.GetKeyDown(KeyCode.F10) && dungeon)
+            if (!Campaign.Active)
             {
-                ToggleGrotto();
-                return;
-            }
-            if (grotto && grotto.activeSelf && (Input.GetKeyDown(KeyCode.F1) ||
-                Input.GetKeyDown(KeyCode.F2) || Input.GetKeyDown(KeyCode.PageUp) ||
-                Input.GetKeyDown(KeyCode.PageDown))) ToggleGrotto();
-            if (Input.GetKeyDown(KeyCode.F1) && dungeon)
-            {
-                FloorTransition.Begin(dungeon.config.depth, dungeon.config.depth, null);
-                return;
-            }
-            // PgUp / PgDn: change depth but keep the SAME seed, so you can watch
-            // one seed grow/shrink with depth. Pinning the seed is what makes the
-            // comparison meaningful rather than just a different random dungeon.
-            if (Input.GetKeyDown(KeyCode.PageUp)) ChangeDepth(+1);
-            if (Input.GetKeyDown(KeyCode.PageDown)) ChangeDepth(-1);
-            if (encounterTour && Input.GetKeyDown(KeyCode.N)) NextEncounter();
+                if (Input.GetKeyDown(KeyCode.F10) && dungeon)
+                {
+                    ToggleGrotto();
+                    return;
+                }
+                if (grotto && grotto.activeSelf && (Input.GetKeyDown(KeyCode.F1) ||
+                    Input.GetKeyDown(KeyCode.F2) || Input.GetKeyDown(KeyCode.PageUp) ||
+                    Input.GetKeyDown(KeyCode.PageDown))) ToggleGrotto();
+                if (Input.GetKeyDown(KeyCode.F1) && dungeon)
+                {
+                    FloorTransition.Begin(dungeon.config.depth, dungeon.config.depth, null);
+                    return;
+                }
+                // PgUp / PgDn: change depth but keep the SAME seed, so you can watch
+                // one seed grow/shrink with depth. Pinning the seed is what makes the
+                // comparison meaningful rather than just a different random dungeon.
+                if (Input.GetKeyDown(KeyCode.F11) && !CoopSession.Live && Time.timeScale>0 && dungeon)
+                {
+                    PreviewRegion();
+                    return;
+                }
+                if (Input.GetKeyDown(KeyCode.PageUp)) ChangeDepth(+1);
+                if (Input.GetKeyDown(KeyCode.PageDown)) ChangeDepth(-1);
+                if (encounterTour && Input.GetKeyDown(KeyCode.N)) NextEncounter();
 
-            // Home / End: cycle the warp-target RoomType; F2: teleport there. Lets
-            // you jump straight to a Throne/Shrine/etc. to check its props/lighting
-            // without walking the whole generated layout to find one.
-            if (Input.GetKeyDown(KeyCode.Home)) warpTypeIndex = (warpTypeIndex - 1 + WarpTargetCount) % WarpTargetCount;
-            if (Input.GetKeyDown(KeyCode.End)) warpTypeIndex = (warpTypeIndex + 1) % WarpTargetCount;
-            if (Input.GetKeyDown(KeyCode.F2))
-            {
-                if (warpTypeIndex < warpRoomTypes.Length) WarpToRoomType(warpRoomTypes[warpTypeIndex]);
-                else WarpToSpace(warpTypeIndex - warpRoomTypes.Length);
+                // Home / End: cycle the warp-target RoomType; F2: teleport there. Lets
+                // you jump straight to a Throne/Shrine/etc. to check its props/lighting
+                // without walking the whole generated layout to find one.
+                if (Input.GetKeyDown(KeyCode.Home)) warpTypeIndex = (warpTypeIndex - 1 + WarpTargetCount) % WarpTargetCount;
+                if (Input.GetKeyDown(KeyCode.End)) warpTypeIndex = (warpTypeIndex + 1) % WarpTargetCount;
+                if (Input.GetKeyDown(KeyCode.F2))
+                {
+                    if (warpTypeIndex < warpRoomTypes.Length) WarpToRoomType(warpRoomTypes[warpTypeIndex]);
+                    else WarpToSpace(warpTypeIndex - warpRoomTypes.Length);
+                }
             }
 
             // Cursor capture.
@@ -380,6 +427,7 @@ namespace DungeonGen
             // Everything currently asking to slow us: a drawn bow, a charging heavy swing, a
             // heavy weapon in hand. Composed by RequestMoveScale rather than fought over.
             speed *= MoveScale;
+            if(Alchemy.Active(this,Tonic.Windstep))speed*=1.18f;
 
             // BACKPEDALLING IS SLOW, AND IT SCALES WITH HOW BACKWARD YOU ARE rather than being a
             // flag. A threshold ("is z negative") would make a diagonal retreat snap between full
@@ -433,7 +481,10 @@ namespace DungeonGen
             // asked for this frame — see the pushTolerance tooltip for why. Vertical
             // is left alone (gravity/jump/ladder resolution is legitimate).
             Vector3 afterPos = transform.position;
+            TrackFall(beforePos, climbing);
             Vector3 rawHorizontal = new Vector3(afterPos.x - beforePos.x, 0f, afterPos.z - beforePos.z);
+            StrideSpeed = climbing || Time.deltaTime <= 0 ? 0 :
+                Mathf.Clamp(Vector3.Dot(rawHorizontal, horizontal.normalized) / Time.deltaTime, 0, horizontal.magnitude);
             if (sprint && sprintCostPerSecond>0 && Vector3.Dot(rawHorizontal, horizontal.normalized)>.1f*Time.deltaTime)
                 stamina.Drain(sprintCostPerSecond*Time.deltaTime);
             float intendedMag = horizontalIntent.magnitude;
@@ -696,6 +747,38 @@ namespace DungeonGen
             verticalVelocity = 0;
         }
 
+        int nextRegion;
+        internal void PreviewRegion()
+        {
+            var sites=dungeon.Generator.Regions.Sites;
+            if(sites.Count==0){PlayerMessage.Show("No local regions on this depth");return;}
+            int index=nextRegion++%sites.Count;
+            var site=sites[index];
+            var room=dungeon.Generator.Rooms.Find(r=>r.Contains(site.Cell));
+            // A region's centre can be occupied by a table, altar, patrol or column.
+            // Check the player's capsule before committing the warp.
+            bool Clear(Vector3Int cell)
+            {
+                if(room==null || !room.Contains(cell) || room.Holes.Contains(cell) ||
+                    PropSnap.NearStair(dungeon.Generator.Grid,cell))return false;
+                var floor=dungeon.transform.position+((Vector3)cell+new Vector3(.5f,0,.5f))*dungeon.cellSize;
+                float r=cc.radius+.09f;
+                return !Physics.CheckCapsule(floor+Vector3.up*(r+.16f),
+                    floor+Vector3.up*(1.88f-r),r,~0,QueryTriggerInteraction.Ignore);
+            }
+            for(int radius=0;radius<=4;radius++)
+            for(int x=-radius;x<=radius;x++)
+            for(int z=-radius;z<=radius;z++)
+            {
+                var cell=site.Cell+new Vector3Int(x,0,z);
+                if(Mathf.Max(Mathf.Abs(x),Mathf.Abs(z))!=radius || !Clear(cell))continue;
+                WarpToCell(cell,site.Definition.Label);
+                PlayerMessage.Show($"{site.Definition.Label}   ·   {index+1}/{sites.Count}   ·   Seed {dungeon.seed}");
+                return;
+            }
+            PlayerMessage.Show("No clear footing in "+site.Definition.Label);
+        }
+
         /// <summary>Shared teleport, so every warp target snaps to the floor the same way.</summary>
         void WarpToCell(Vector3Int fc, string what)
         {
@@ -760,8 +843,15 @@ namespace DungeonGen
         /// so this has to live at class scope — nested inside Update() it's just an
         /// unused local function, which compiles clean and never runs.
         /// </summary>
+        internal void FaceOpening(float down)
+        {
+            pitch = down;
+            if (cam) cam.localRotation = Quaternion.Euler(pitch, 0, 0);
+        }
+
         void OnGUI()
         {
+            if (Campaign.Active) return;
             if (Hitstop.Paused || CoopSession.Down || CoopSession.Waiting) return;
             if (!showControls || style == null) return;
 
@@ -793,7 +883,7 @@ namespace DungeonGen
                 "Shift - Sprint\n" +
                 "Ctrl / Mouse4 - Crouch\n" +
                 "E - Interact / Pick up / Drop\n" +
-                "1 / 2 / 3 - Sword+Shield / Bow / Torch+Shield\n" +
+                "1 / 2 / 3 - Sword+Shield / Bow / Torch+Shield\nT - Snuff / relight ember\nF - Douse wall torch / light with torch\nG - Toss stone\n" +
                 "LMB (hold) - Light Attack / Draw Bow\n" +
                 "LMB (carrying) - Throw (winds up)\n" +
                 "RMB (hold) - Shield Block / tap to Parry\n" +
@@ -807,6 +897,7 @@ namespace DungeonGen
                 "F1 - New Dungeon (same depth)\n" +
                 (encounterTour ? "N - Next encounter\n" : "") +
                 "PgUp/PgDn - Depth +/- (same seed)\n" +
+                "F11 - Visit next region\n" +
                 "Home/End - Warp Target Room +/-\n" +
                 "F2 - Warp to Target Room\n" +
                 "F10 - Limestone cavern / return\n" +

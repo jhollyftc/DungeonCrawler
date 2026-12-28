@@ -46,6 +46,7 @@ namespace DungeonGen
                 if (!pursuer && vis && vis.TryGetComponent<PlayerRoomTracker>(out var tracker)) pursuer=tracker.player;
                 if (!pursuer) return false;
                 Disarmed=true;
+                if (TryGetComponent<NpcCombatAudio>(out var voice)) voice.Goblin?.Retreat();
                 goblin.Combat?.Interrupt();
                 goblin.Personality?.Stop(true);
                 if (melee.IsSwinging) melee.CancelSwing();

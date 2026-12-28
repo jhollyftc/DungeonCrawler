@@ -22,7 +22,8 @@ namespace DungeonGen
         AudioSource sound;
         AudioClip draw, slide, pin, turn;
         float started, previous, focus, initialHealth;
-        bool released, restoring;
+        bool released, restoring, usingBone;
+        LockpickPickup model;
 
         internal static void Begin(PotionBelt belt, Component door, Vector3 point, Vector3 outside)
         {
@@ -69,7 +70,7 @@ namespace DungeonGen
             slide=Resources.Load<AudioClip>("CombatProps/PickSlide");
             pin=Resources.Load<AudioClip>("CombatProps/PickPin");
             turn=Resources.Load<AudioClip>("CombatProps/PickTurn");
-            var model=Resources.Load<LockpickPickup>("CombatProps/Lockpick");
+            model=Resources.Load<LockpickPickup>("CombatProps/Lockpick");
             tool=new GameObject("Lockpick in use").transform;
             tool.SetParent(transform,false);
             tool.gameObject.layer=LayerMask.NameToLayer("Ignore Raycast");
@@ -82,6 +83,10 @@ namespace DungeonGen
         void StartPicking()
         {
             if(!hp || hp.IsDead || !view)return;
+            var wing = physicsDoor ? physicsDoor.GetComponentInParent<CampaignWing>() : null;
+            usingBone = wing && physicsDoor == wing.Gate;
+            tool.GetComponent<MeshFilter>().sharedMesh = usingBone ? wing.Finger : model.GetComponent<MeshFilter>().sharedMesh;
+            tool.GetComponent<MeshRenderer>().sharedMaterials = usingBone ? new[] { wing.Ivory } : model.GetComponent<MeshRenderer>().sharedMaterials;
             origin=transform.position;
             initialHealth=hp.Current;
             started=Time.time;
@@ -129,12 +134,20 @@ namespace DungeonGen
             Cue(1.54f,turn,.41f);
             if(t>=Release && !released)
             {
-                if(!belt.SpendLockpick()){enabled=false;return;}
+                if(usingBone)
+                {
+                    if(!Campaign.Active || Campaign.Run.stage != Campaign.Stage.Pick){enabled=false;return;}
+                    GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Lock);
+                    Campaign.Run.stage=Campaign.Stage.Escape;
+                    Campaign.Save();
+                }
+                else if(!belt.SpendLockpick()){enabled=false;return;}
                 released=true;
                 if(chest) chest.Unlock();
                 else if(physicsDoor)
                 {
                     physicsDoor.Unlock(); // GateAudio plays the bolt release.
+                    if(usingBone)PlayerMessage.Show("Unlocked   ·   Push against the bars to open");
 
                 }
                 else
@@ -161,7 +174,10 @@ namespace DungeonGen
                 Quaternion.AngleAxis(-38+67*twist-12*rake,Vector3.right)*
                 Quaternion.AngleAxis(180,Vector3.up);
             // Slide along the shaft. Rotation is about the insertion point, not the handle.
-            var pivot=new Vector3(.142f+.022f*rake+.09f*(1-Ease(t,.39f,.51f)+Ease(t,1.84f,2)),.025f,.025f);
+            // At the cell plate the straight shaft is 31 mm behind the hooked tip.
+            // Keep the shaft centered as the pick turns inside the small escutcheon.
+            float shaft=usingBone || chest ? .025f : -.006f;
+            var pivot=new Vector3(.142f+.022f*rake+.09f*(1-Ease(t,.39f,.51f)+Ease(t,1.84f,2)),.025f,shaft);
             float reach=drawIn+lower;
             var offset=new Vector3(.28f*reach,-.7f*reach*reach,-.16f*reach);
             tool.SetPositionAndRotation(socket+frame*offset-rotation*pivot,rotation);

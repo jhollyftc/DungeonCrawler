@@ -42,7 +42,7 @@ namespace DungeonGen
         float R(float lo,float hi)=>Lerp(lo,hi,(float)rng.NextDouble());
 
         internal static void Scatter(Transform parent,PlayerRoomTracker player,LimestoneGrotto cave,
-            Vector3[] sites,int seed)
+            Vector3[] sites,int seed,CreatureSpawnRule plan)
         {
             var prefab=Resources.Load<GameObject>("StoneToad/Toadlet");
             if(!prefab)return;
@@ -52,9 +52,9 @@ namespace DungeonGen
             var nav=new NavMeshQueryFilter{agentTypeID=0,areaMask=NavMesh.AllAreas};
             int mask=LayerMask.GetMask("Default","Doors","Props","Destructible","DoorBarred");
             var used=new System.Collections.Generic.List<Vector3>();
-            int count=random.Next(3,6);
+            int count=plan.Groups(random.Next(3,6));
             for(int i=0;i<sites.Length*12 && used.Count<count;i++){
-                var site=sites[i%sites.Length];
+                var site=sites[(plan.overrideDefaults?used.Count/plan.Size+i/(plan.Size*3):i)%sites.Length];
                 float angle=(float)random.NextDouble()*PI*2;
                 var local=site+new Vector3(Cos(angle),0,Sin(angle))*(.25f+(i<sites.Length*3?.86f:3f)*(float)random.NextDouble());
                 var world=cave.transform.TransformPoint(local);
@@ -64,6 +64,7 @@ namespace DungeonGen
                    Physics.CheckSphere(floor.point+Vector3.up*.23f,.19f,mask,QueryTriggerInteraction.Ignore) ||
                    used.Exists(p=>(p-floor.point).sqrMagnitude<2.25f))continue;
                 used.Add(floor.point);
+                plan.placed++;
                 var go=Instantiate(prefab,floor.point,Quaternion.Euler(0,angle*Rad2Deg,0),parent);
                 go.name="Cavern toadlet";
                 var t=go.AddComponent<CavernToadlet>();

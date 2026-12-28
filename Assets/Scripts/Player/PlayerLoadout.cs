@@ -101,10 +101,53 @@ namespace DungeonGen
             Apply(Current, announce: false);
         }
 
+        CampaignInventory inventory;
+        bool emptyHands;
+        bool HasShield => !emptyHands && !Campaign.Prisoner && inventory?.Items?.missingShield!=true;
+        bool twoHandedMelee;
+        internal bool WeaponParry => Current==Slot.Melee && twoHandedMelee;
+        bool ShowsShield(Slot slot) => HasShield && slot!=Slot.Bow && !(slot==Slot.Melee && twoHandedMelee);
+        bool HasTorch => !Campaign.Prisoner && inventory?.Items?.missingTorch!=true;
+
+        internal void SetPrisoner(bool emptyHanded)
+        {
+            inventory=GetComponent<CampaignInventory>();
+            emptyHands=emptyHanded;
+            Apply(Current, false);
+        }
+
+        float nextStone;
         void Update()
         {
             if (Hitstop.Paused || CoopSession.Down) return;
             TickTorch();
+            aimedLamp=null;
+            if (Campaign.Prisoner) return;
+            if(Time.timeScale>0 && Cursor.lockState==CursorLockMode.Locked && CanStow && !FloorTransition.Active &&
+                (!carry || !carry.HandsBusy) && TryGetComponent<FirstPersonController>(out var motor) &&
+                motor.isActiveAndEnabled && motor.cam && (!TryGetComponent<Health>(out var hp)||!hp.IsDead))
+            {
+                aimedLamp=WallEmber.Target(motor.cam,Current==Slot.Torch && torch && !torch.Snuffed);
+                if(Input.GetKeyDown(KeyCode.F))
+                {
+                    if(aimedLamp)CoopSession.SetEmber(aimedLamp,!aimedLamp.Out);
+                    return;
+                }
+                if(Input.GetKeyDown(KeyCode.G))
+                {
+                    if(Time.time<nextStone)return;
+                    nextStone=Time.time+3.5f;
+                    LureStone.Throw(motor.cam.position,motor.cam.forward);
+                    CoopSession.CastStone(motor.cam.position,motor.cam.forward);
+                    return;
+                }
+            }
+            if (Input.GetKeyDown(KeyCode.T) && HasTorch && torch && CanStow && Time.timeScale>0)
+            {
+                if (Current==Slot.Torch) TryEquip(Slot.Melee);
+                if (Current!=Slot.Torch) torch.ToggleEmber();
+                return;
+            }
             if (Input.GetKeyDown(meleeKey)) TryEquip(Slot.Melee);
             else if (Input.GetKeyDown(bowKey)) TryEquip(Slot.Bow);
             else if (Input.GetKeyDown(torchKey)) TryEquip(Slot.Torch);
@@ -118,14 +161,22 @@ namespace DungeonGen
         /// applies at spawn — Awake order between the two components is undefined, and this
         /// re-applies the current slot immediately, so it is correct whichever ran first.
         /// </summary>
-        public void SetMeleeViewmodel(GameObject root)
+        public void SetMeleeViewmodel(GameObject root, bool twoHanded=false)
         {
-            if (dynamicMeleeViewmodel == root) return;
+            if (dynamicMeleeViewmodel == root && twoHandedMelee==twoHanded) return;
+            twoHandedMelee=twoHanded;
             dynamicMeleeViewmodel = root;
             Apply(Current, announce: false);
         }
 
         PlayerWeaponSlots spiritSlots;
+        internal void InventorySlot(Slot slot, PlayerWeaponSlots spirit)
+        {
+            spiritSlots=spirit;
+            bool change=Current!=slot;
+            Current=slot;
+            Apply(slot,change);
+        }
         internal void InstallBow(PlayerWeaponSlots slots)
         {
             spiritSlots=slots;
@@ -136,9 +187,11 @@ namespace DungeonGen
         public void TryEquip(Slot slot)
         {
             if (slot == Current || Time.time < readyAt) return;
+            if(slot==Slot.Torch && !HasTorch || slot==Slot.Bow && !spiritSlots && inventory?.Items?.missingBow==true)return;
 
             // Two-handed carry owns the hands entirely — the viewmodel is already
             // stowed, and re-showing it here would put a bow through a carried barrel.
+            if (Campaign.Prisoner) return;
             if (carry != null && carry.HandsBusy)
             {
                 if (debugLoadout) Debug.Log("[Loadout] swap refused — hands occupied.", this);
@@ -243,7 +296,7 @@ namespace DungeonGen
             if (slot == Slot.Torch && torchViewmodels != null)
                 foreach (var g in torchViewmodels) yield return g;
             // The off-hand rides every ONE-HANDED slot; the bow takes both hands.
-            if (slot != Slot.Bow && offhandViewmodels != null)
+            if (ShowsShield(slot) && offhandViewmodels != null)
                 foreach (var g in offhandViewmodels) yield return g;
         }
 
@@ -251,6 +304,16 @@ namespace DungeonGen
         {
             foreach (var g in VisibleRoots(slot)) if (g == go) return true;
             return false;
+        }
+
+        WallEmber aimedLamp;
+        void OnGUI()
+        {
+            if(!aimedLamp || Time.timeScale==0 || Hitstop.Paused || CoopSession.Down || FloorTransition.Active)return;
+            var label=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,fontSize=Mathf.Clamp(Screen.height/50,14,22)};
+            label.normal.textColor=new Color(1,.88f,.65f);
+            GUI.Box(new Rect(Screen.width*.5f-125,Screen.height*.545f,250,label.fontSize+12),
+                aimedLamp.Out?"[F] Relight torch":"[F] Extinguish torch",label);
         }
 
         internal bool CanStow => pendingExchange == null && Time.time >= readyAt && !IsBusy()
@@ -269,9 +332,9 @@ namespace DungeonGen
             // ONE FLAG PER SLOT, not `!isMelee`. The binary form was correct while there were
             // two slots and silently wrong the moment a third arrived — "not melee" stopped
             // meaning "bow", and the bow would have been enabled and visible in the torch slot.
-            bool isMelee = slot == Slot.Melee;
-            bool isBow = slot == Slot.Bow;
-            bool isTorch = slot == Slot.Torch;
+            bool isMelee = !Campaign.Prisoner && slot == Slot.Melee;
+            bool isBow = slot == Slot.Bow && !Campaign.Prisoner && (spiritSlots || inventory?.Items?.missingBow!=true);
+            bool isTorch = slot == Slot.Torch && HasTorch;
 
             // Disable the scripts BEFORE showing any set, so there's never a frame where two
             // are listening to the mouse.
@@ -293,9 +356,9 @@ namespace DungeonGen
             if (dynamicMeleeViewmodel != null && dynamicMeleeViewmodel.activeSelf != isMelee)
                 dynamicMeleeViewmodel.SetActive(isMelee);
 
-            // The shield rides every ONE-HANDED slot. The bow is the exception: it takes both
-            // hands, so the off-hand set goes with it.
-            SetActive(offhandViewmodels, !isBow);
+            SetActive(offhandViewmodels, ShowsShield(slot));
+            if(TryGetComponent<PlayerGuard>(out var guard))
+                guard.enabled=ShowsShield(slot) || (!emptyHands && isMelee && twoHandedMelee);
 
             if (announce)
             {

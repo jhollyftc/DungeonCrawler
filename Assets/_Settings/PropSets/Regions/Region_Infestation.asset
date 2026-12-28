@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Infestation
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Infestation
+  props: {fileID: 11400000, guid: 02d173be72ee9ec4592f44aa79c9d9eb, type: 2}
+  floorGroups:
+  - {fileID: 45869890071314470, guid: e39bca2a01849c64491dcd151afe84e3, type: 3}
+  - {fileID: 3053097812049138818, guid: 5c18ec7235f01144bb725d2161580d70, type: 3}
+  fringe: {fileID: 3283587656903429572, guid: 8e84e1b2eb63cf542bc150445fd2ce9a, type: 3}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 6, y: 8}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 0.8039216, g: 0.8235294, b: 0.45490196, a: 1}
+  habitat: 1
+  lightTint: {r: 0.8039216, g: 0.8235294, b: 0.45490196, a: 1}
+  density: 1.13
+  ambience: {fileID: 8300000, guid: 87436dd79ae44f44fa1b96d60f0d809e, type: 3}
+  gain: 0.13

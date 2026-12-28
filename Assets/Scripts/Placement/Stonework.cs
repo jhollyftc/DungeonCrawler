@@ -20,6 +20,7 @@ namespace DungeonGen
             internal Vector3Int cell;
             internal Quaternion rotation;
             internal int salt;
+            internal RegionField regions;
 
             public Material Apply(Mesh mesh, Material original)
             {
@@ -53,6 +54,21 @@ namespace DungeonGen
                 else if (prison && roll < 7) finish = palette.countingDays;
                 else if (patch < 23 && roll < 72) finish = palette.seep;
                 else if (roll >= 94) finish = palette.fault;
+                // Continue wet/overgrown masonry into the approaches. Keep the
+                // room's centrepiece and any prison inscriptions intact.
+                if (!prison && regions is { Any:true } && room?.Type is not (RoomType.Start or RoomType.Exit)
+                    && (!finish || (finish!=palette.sunCourt && finish!=palette.astrolabe)))
+                {
+                    int i=regions.Strongest(cell,out float weight);
+                    if (i>=0 && patch+roll*.4f<weight*122)
+                    {
+                        var theme=regions.Sites[i].Definition.habitat;
+                        if(theme is RegionDefinition.Habitat.Overgrowth or RegionDefinition.Habitat.Dawn or RegionDefinition.Habitat.Water)
+                            finish=floor?palette.lichen:palette.seep;
+                        else if(theme is RegionDefinition.Habitat.Embers or RegionDefinition.Habitat.Desecration)
+                            finish=floor?palette.splitFlags:palette.fault;
+                    }
+                }
                 return finish ? finish : original;
             }
         }
@@ -68,8 +84,8 @@ namespace DungeonGen
             }
         }
 
-        public Pick At(Room room, bool prison, Vector3Int cell, Quaternion rotation, int seed, int depth)
+        public Pick At(Room room, bool prison, Vector3Int cell, Quaternion rotation, int seed, int depth, RegionField regions=null)
             => new Pick { palette = this, room = room, prison = prison, cell = cell, rotation = rotation,
-                          salt = unchecked(seed + depth * 486187739) };
+                          salt = unchecked(seed + depth * 486187739), regions=regions };
     }
 }

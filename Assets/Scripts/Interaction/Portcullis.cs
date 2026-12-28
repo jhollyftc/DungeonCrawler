@@ -105,6 +105,11 @@ namespace DungeonGen
             Apply(t01);
         }
 
+        internal void RestoreGate(bool raised)
+        {
+            t01=target=moveFrom=raised?1:0;
+            Apply(t01);
+        }
         public void Toggle()
         {
             target = target > 0.5f ? 0f : 1f;

@@ -12,7 +12,10 @@ GameObject:
   - component: {fileID: 6877478218628553510}
   - component: {fileID: 1153970277362064725}
   - component: {fileID: 4401467177089779196}
-  m_Layer: 0
+  - component: {fileID: 4241259763728938423}
+  - component: {fileID: 5009432308272843964}
+  - component: {fileID: 5301690938789470873}
+  m_Layer: 10
   m_Name: Urn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -112,3 +115,65 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.72840494, y: 0.78, z: 0.5614087}
   m_Center: {x: 0, y: 0.39, z: 0.00000008940697}
+--- !u!114 &4241259763728938423
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448768078566798364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ee39f98d4389f440958c30e7676ab0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Health
+  max: 14
+  debugDamage: 0
+--- !u!114 &5009432308272843964
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448768078566798364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ea6e79a15e84b4a84f7b400d7b5ed8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Surface
+  type: 0
+--- !u!114 &5301690938789470873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 448768078566798364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab7050a940fe4a1428777c780a1cf79c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.DestructibleProp
+  fracturedPrefab: {fileID: 4468181218756212156, guid: cc1f2b2c93319914784228370521a81b, type: 3}
+  matchSourceScale: 1
+  fractureSpeed: 5.8
+  burstForce: 1.26
+  burstUpBias: 0.35
+  burstTorque: 5
+  debrisRotationOffset: {x: 0, y: 0, z: 0}
+  inheritVelocity: 0.32
+  inheritAngularVelocity: 0.6
+  inheritBlowSpeed: 1.9
+  inheritBlowFadeSpeed: 3
+  debrisLifetime: 3
+  debrisShrinkTime: 1.2
+  damageOnImpact: 1
+  impactDamageAtFullForce: 25
+  impactDamageThreshold: 0.35
+  surfaceLibrary: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+  extraBreakBursts: 0
+  breakBurstSpread: 0.35
+  breakLoudness: 0.54
+  maxAudioTail: 3
+  debugDestructible: 0
+  timberVoice: 0

@@ -76,6 +76,9 @@ namespace DungeonGen
         /// <summary>Steps from Start's room, used to order gates so lever dependencies form a DAG.</summary>
         public int DepthFromStart;
 
+        // A fresh expedition can enter Depth 2 from the Depth 3 stair.
+        internal bool RequiresReturnLever;
+
         /// <summary>
         /// The cells still reachable from Start with this gate SHUT — the generator's own idea of
         /// "your side of it".

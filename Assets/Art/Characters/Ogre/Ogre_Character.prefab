@@ -5823,9 +5823,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.OgreFootfall
   source: {fileID: 4766491705679286774}
   steps:
-  - {fileID: 8300000, guid: e9d150a00842476f9671add5744a9498, type: 3}
-  - {fileID: 8300000, guid: a88e8caac2494560bb713f92ebf06e9a, type: 3}
-  - {fileID: 8300000, guid: 8cc8e3d32abf46208b43420f30efca00, type: 3}
+  - {fileID: 8300000, guid: 1eb69cdeb7184997af2c5c899c1cbd92, type: 3}
+  - {fileID: 8300000, guid: ebd180c888964adaaa838dc4b8890633, type: 3}
+  - {fileID: 8300000, guid: 793c053ad53a4eaa8544ffcd0ee4092b, type: 3}
+  - {fileID: 8300000, guid: 2bb66291f8d247829affab3949bc55aa, type: 3}
+  - {fileID: 8300000, guid: 690aa502d8494a249bb5fa8b8c6f8e01, type: 3}
   dust: {fileID: 2074235911860869431}
   volume: 0.47
   cameraImpulse: 0.105

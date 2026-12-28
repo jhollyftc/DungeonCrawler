@@ -13,56 +13,11 @@ MonoBehaviour:
   m_Name: Quartermaster
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
   entries:
-  - label: Cabinets
+  - label: Watch swords
     prefabs:
-    - {fileID: 5267459046946270012, guid: 9f5d96c99b1e2d94caa018f8e6cccd22, type: 3}
-    - {fileID: 8278294225480722850, guid: 387974711472cf94b9316e41213ef0c9, type: 3}
-    varyModels: 1
-    wallRun: 0
-    clearAboveFurniture: 0
-    anchor: 0
-    tier: 1
-    featurePositionMode: 0
-    featureWallSide: 0
-    featureSpot: 0
-    featureFacing: 0
-    featureYaw: 0
-    hostLabel: 
-    flankHost: 0
-    chancePerHost: 0.6
-    minSpacing: 0
-    tintToRoomPalette: 0
-    tintMaterial: {fileID: 0}
-    tintIntensity: 1
-    guaranteed: 1
-    count: 1
-    chancePerCell: 1
-    maxPerRoom: 1
-    preferredZones: 10
-    facing: 3
-    yawRange: {x: 0, y: 0}
-    subCellJitter: 0.055
-    snapToWall: 1
-    snapToInsideCorner: 0
-    sharesTile: 0
-    itemsPerCell: {x: 1, y: 1}
-    clearanceRadius: 0
-    packingAttempts: 6
-    wallGap: 0.86
-    mountHeight: 2.2
-    mountHeightJitter: 0
-    ceilingLayout: 0
-    gridStride: 2
-    snapToCeilingWall: 0
-    avoidEntranceCell: 1
-    minRoomHeightCells: 0
-    allowCenter: 0
-  - label: 
-    prefabs:
-    - {fileID: 2504187197548580404, guid: d2709ce29ae725c4ca3068caae96275a, type: 3}
-    - {fileID: 2037913935395480243, guid: 2e95dce04f226dc4d8c1623a5322162f, type: 3}
+    - {fileID: 7804942269859733941, guid: f1d8f6976193a814f83ffff17d9a5834, type: 3}
     varyModels: 0
-    wallRun: 0
+    wallRun: 1
     clearAboveFurniture: 0
     anchor: 0
     tier: 3
@@ -73,30 +28,79 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
-    chancePerHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
-    tintIntensity: 0
-    guaranteed: 0
-    count: 0
-    chancePerCell: 0.38
-    maxPerRoom: 2
-    preferredZones: -1
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.04
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.77
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Watch armor
+    prefabs:
+    - {fileID: 6254392229488964650, guid: 9712e0274d0fe1c4982d37d63beb0658, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 4
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Watch swords
+    flankHost: 0
+    companionLayout: 1
+    needsClearWall: 0
+    chancePerHost: 1
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 8
     facing: 0
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0
+    subCellJitter: 0.025
     snapToWall: 0
     snapToInsideCorner: 0
     sharesTile: 0
     itemsPerCell: {x: 1, y: 1}
     clearanceRadius: 0
     packingAttempts: 6
-    wallGap: 0
-    mountHeight: 0
+    wallGap: 0.93
+    mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
-    gridStride: 0
+    suspension: {fileID: 0}
+    gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
     minRoomHeightCells: 0
@@ -118,6 +122,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -141,6 +147,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -161,6 +168,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -184,6 +193,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -204,6 +214,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -227,6 +239,7 @@ MonoBehaviour:
     mountHeight: 0.98
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1

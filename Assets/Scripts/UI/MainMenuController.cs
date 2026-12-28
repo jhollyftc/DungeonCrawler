@@ -45,8 +45,10 @@ namespace DungeonGen
                 menuMusic.volume = 0;
                 if (!menuMusic.isPlaying && menuMusic.clip) menuMusic.Play();
             }
+            Campaign.Leave();
             options = new MenuOptions(this);
-            playButton.onClick.AddListener(OnPlayPressed);
+            options.SetupCampaign(this);
+            playButton.onClick.AddListener(options.ShowCampaign);
         }
 
         void Update()
@@ -71,10 +73,12 @@ namespace DungeonGen
             Debug.LogWarning("Throne hall still in use. " + message);
         }
 
-        internal void OnPlayPressed()
+        internal void OnPlayPressed()=>Launch(0,null);
+
+        internal void Launch(int previewDepth,int? seed)
         {
             if (leaving || FloorTransition.Active) return;
-            if (!Application.CanStreamedLevelBeLoaded(dungeonSceneName))
+            if (!Application.isEditor && !Application.CanStreamedLevelBeLoaded(dungeonSceneName))
             {
                 Debug.LogError("Enable DungeonProc in the active build profile.");
                 return;
@@ -83,7 +87,7 @@ namespace DungeonGen
             foreground.interactable = foreground.blocksRaycasts = false;
             Cursor.visible = false;
             EventSystem.current?.SetSelectedGameObject(null);
-            FloorTransition.Enter(dungeonSceneName, musicFadeDuration);
+            FloorTransition.Enter(dungeonSceneName, musicFadeDuration,previewDepth,seed);
             StartCoroutine(FadeMenu());
         }
 
@@ -109,7 +113,7 @@ namespace DungeonGen
                 hall.frameReady -= ShowHall;
                 hall.errorReceived -= HallFailed;
             }
-            if (playButton) playButton.onClick.RemoveListener(OnPlayPressed);
+            if (playButton) if (options != null) playButton.onClick.RemoveListener(options.ShowCampaign);
             options?.Dispose();
         }
     }

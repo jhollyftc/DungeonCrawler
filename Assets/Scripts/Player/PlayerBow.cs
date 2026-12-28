@@ -227,7 +227,7 @@ namespace DungeonGen
 
             if (held)
             {
-                draw = Mathf.Min(1f, draw + Time.deltaTime / Mathf.Max(0.01f, drawTime));
+                draw = Mathf.Min(1f, draw + Time.deltaTime / Mathf.Max(0.01f, FullDrawSeconds));
                 // Requested every frame the draw is held. No matching reset anywhere: the request
                 // expires on its own, which is what stops a weapon swap or a death mid-draw from
                 // stranding the player slow — and what stops the melee charge clobbering it.
@@ -262,6 +262,29 @@ namespace DungeonGen
             if (hasDrawAmount) animator.SetFloat(DrawAmountParam, 0f);
             OnDrawStarted?.Invoke();
             if (debugBow) Debug.Log("[PlayerBow] draw started.", this);
+        }
+
+        internal float FullDrawSeconds=>drawTime*Bowcraft.Timing(null,Bowcraft.Equipped(this,null).rank);
+
+        // Reuse physical arrow contacts, sticking, weak spots and impact sounds.
+        // Start at eye depth so a stock poking through a grate cannot bypass it.
+        internal bool FireBolt(WeaponDefinition weapon,Transform eye,bool braced)
+        {
+            if(!arrowPrefab || !eye)return false;
+            Vector3 spawn=eye.position-eye.up*.045f;
+            Vector3 direction=AimDirectionFrom(spawn,eye);
+            var go=Instantiate(arrowPrefab,spawn,Quaternion.LookRotation(direction));
+            go.transform.localScale=Vector3.Scale(go.transform.localScale,SiegeRig.BoltScale);
+            var bolt=go.GetComponent<Arrow>();
+            bolt.damage=(braced?weapon.HeavyDamage:weapon.LightDamage)*Bowcraft.Equipped(this,weapon).Multiplier;
+            bolt.knockback=weapon.knockback;
+            bolt.poiseDamage=weapon.poiseDamage;
+            bolt.embedDepth=.095f;
+            var velocity=direction*(braced?60f:49f);
+            bolt.Fire(gameObject,velocity);
+            OnShot?.Invoke(1);
+            NoiseBus.Emit(spawn,.89f,transform,Faction.Player,NoiseKind.Combat);
+            return true;
         }
 
         void Shoot()
@@ -302,7 +325,11 @@ namespace DungeonGen
             float speed = Mathf.Lerp(minDrawSpeed, fullDrawSpeed, d);
 
             CoopSession.Shoot(spawn,dir*speed);
-            if (arrow != null) arrow.Fire(gameObject, dir * speed, d);
+            if (arrow != null)
+            {
+                arrow.damage*=Bowcraft.Equipped(this,null).Multiplier;
+                arrow.Fire(gameObject, dir * speed, d);
+            }
             else if (go.TryGetComponent(out Rigidbody rb)) rb.linearVelocity = dir * speed;
 
             if (debugBow) Debug.Log($"[PlayerBow] shot at draw {d:0.00} ({speed:0.#} m/s).", this);

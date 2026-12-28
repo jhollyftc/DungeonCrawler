@@ -1,40 +1,79 @@
 Shader "Dungeon/FlaskHands"
 {
-    Properties {
+    Properties
+    {
         _Drink("Amount consumed",Range(0,1))=0
         _Mana("Mana potion",Float)=0
+        _Infusion("Brew colour",Color)=(0,0,0,0)
         _Splinter("Broken glass",Float)=0
+        _Bands("Light bands",Range(1,6))=2
+        _BandSoftness("Band softness",Range(0.01,1))=.9
+        _ShadowSoftness("Cast shadow softness",Range(0,1))=.7
+        _ShadowTint("Shadow / ambient tint",Color)=(.44,.43,.48,1)
+        _SpecPower("Glass highlight tightness",Range(8,128))=86
+        _SpecSoftness("Highlight softness",Range(.01,.5))=.36
+        _OutlineColor("Ink",Color)=(.023,.014,.032,1)
+        _OutlineWidth("Outline width (meters)",Range(0,.003))=.0016
     }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float4 _Infusion;
+            float _Drink, _Mana, _Splinter;
+            half _Bands, _BandSoftness, _ShadowSoftness;
+            half4 _ShadowTint;
+            half _SpecPower, _SpecSoftness;
+            half4 _OutlineColor;
+            float _OutlineWidth;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
             Cull Off
             HLSLPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial)
-            float _Drink;
-            float _Mana;
-            float _Splinter;
-            CBUFFER_END
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            float4 _DungeonFireReturn;
+            #include "DungeonLighting.hlsl"
+
             struct Input {float4 pos:POSITION; float3 normal:NORMAL; float4 color:COLOR;};
-            struct Out {float4 pos:SV_POSITION; float3 os:TEXCOORD0; float3 n:TEXCOORD1;
-                float3 eye:TEXCOORD2; float4 color:COLOR; float height:TEXCOORD3;};
-            Out vert(Input v)
+            struct Varyings
             {
-                Out o;
-                float3 w=TransformObjectToWorld(v.pos.xyz);
-                o.pos=TransformWorldToHClip(w);
-                o.n=TransformWorldToViewDir(TransformObjectToWorldNormal(v.normal));
-                o.eye=-TransformWorldToView(w);
+                float4 positionCS:SV_POSITION;
+                float3 positionWS:TEXCOORD0;
+                half3 normalWS:TEXCOORD1;
+                float3 os:TEXCOORD2;
+                half4 color:COLOR;
+                float height:TEXCOORD3;
+                float fog:TEXCOORD4;
+            };
+            Varyings Vert(Input v)
+            {
+                Varyings o;
+                o.positionWS=TransformObjectToWorld(v.pos.xyz);
+                o.positionCS=TransformWorldToHClip(o.positionWS);
+                o.normalWS=TransformObjectToWorldNormal(v.normal);
                 o.os=v.pos.xyz;
+                // Keep the meniscus horizontal as the bottle tips to the player's mouth.
                 o.height=mul((float3x3)unity_ObjectToWorld,v.pos.xyz).y;
                 o.color=v.color;
+                o.fog=ComputeFogFactor(o.positionCS.z);
                 return o;
             }
+
             float hash(float3 p){
                 p=frac(p*.1031); p+=dot(p,p.zyx+33.33);return frac((p.x+p.y)*p.z);
             }
@@ -45,44 +84,88 @@ Shader "Dungeon/FlaskHands"
                 return lerp(lerp(lerp(hash(cell),hash(cell+d),f.x),lerp(hash(cell+d.yxz),hash(cell+d.xxy),f.x),f.y),
                          lerp(lerp(hash(cell+d.zyx),hash(cell+d.xyx),f.x),lerp(hash(cell+d.yxx),hash(cell+1),f.x),f.y),f.z);
             }
-            half4 frag(Out i):SV_Target
+
+            half4 Frag(Varyings i):SV_Target
             {
-                float3 N=normalize(i.n),V=normalize(i.eye);
-                float3 L=normalize(float3(-.62,.86,.54));
-                if (_Splinter > .5)
+                half3 n=normalize(i.normalWS), v=GetWorldSpaceNormalizeViewDir(i.positionWS);
+                half facing=saturate(dot(n,v));
+                half edge=1-facing;
+                // The authored vertex alpha identifies cork, brass and glass.
+                bool shard=_Splinter>.5;
+                bool glass=shard || i.color.a>.9h;
+                half metal=step(.45h,i.color.a);
+                half smoothness=glass?.94h:lerp(.1h,.59h,metal);
+                half3 specTint=glass?half3(.75,.83,.92):lerp(half3(.13,.07,.04),half3(.72,.43,.17),metal);
+                half3 diffuse,specular;
+                DungeonLighting(i.positionWS,i.positionCS,n,v,smoothness,specTint,diffuse,specular);
+
+                // The work lamp sits a few centimetres from the flask. Roll off
+                // overlapping lights before they wash out the brass and pigment.
+                diffuse=diffuse/(1.0h+.82h*diffuse);
+                specular=specular/(1.0h+2.8h*specular);
+                half3 col;
+                if(shard)
                 {
-                    float glint=pow(abs(dot(N,normalize(L+V))),12);
-                    float facing=abs(dot(N,V));
-                    return half4(lerp(float3(.22,.09,.032),float3(.88,.63,.34),facing)
-                        +float3(2.4,2.15,1.8)*glint,1);
+                    col=lerp(half3(.22,.09,.032),half3(.88,.63,.34),abs(dot(n,v)))*diffuse+specular;
                 }
-                float light=saturate(dot(N,L)*.53+.47);
-                float edge=1-saturate(dot(N,V));
-                float spec=saturate(dot(N,normalize(L+V)));
-                float metal=step(.45,i.color.a);
-                float grain=noise(i.os*650)*.36+noise(i.os*205)*.34+.15;
-                float3 base=i.color.rgb*i.color.rgb;
-                float3 col=base*(.14+light*light*1.23)*(.5+.97*grain);
-                col+=lerp(float3(.16,.118,.09),float3(.82,.63,.26),metal)*pow(spec,lerp(19,36,metal))*grain;
-                col+=float3(.22,.12,.052)*pow(edge,3)*light;
-                if(i.color.a>.9)
+                else if(glass)
                 {
                     float h=i.height+.0018*sin(110*i.os.x+_Drink*11);
-                    float level=lerp(.042,-.06,_Drink);
-                    level-=.024*smoothstep(.94,1,_Drink);
-                    float liquid=1-smoothstep(level-.001,level+.001,h);
-                    float rim=saturate(1-abs(h-level)*520);
-                    float3 glass=float3(.029,.009,.005)+float3(.18,.054,.031)*(light*.47+edge*edge);
-                    float3 red=float3(.39,.004,.008)*(.45+light)+float3(.5,.026,.008)*pow(saturate(-N.y),3);
-                    float3 azure=float3(.006,.12,.78)*(.45+light)+float3(.012,.54,1.4)*pow(saturate(-N.y),3);
-                    glass=lerp(glass,glass.bgr,_Mana);
-                    col=lerp(glass,lerp(red,azure,_Mana),liquid)+lerp(float3(.51,.115,.032),float3(.06,.74,1.5),_Mana)*rim;
-                    col+=float3(1,.79,.46)*(pow(spec,93)*1.45+pow(spec,16)*.14+pow(edge,4)*.32);
+                    float level=lerp(.042,-.06,_Drink)-.024*smoothstep(.94,1,_Drink);
+                    float aa=max(.0008,.55*fwidth(h));
+                    half fill=1-smoothstep(level-aa,level+aa,h);
+                    half rim=1-smoothstep(.0003,.0019+aa,abs(h-level));
+                    half3 hue=lerp(half3(.73,.009,.014),half3(.009,.18,1),_Mana);
+                    hue=lerp(hue,_Infusion.rgb,_Infusion.a);
+                    half3 empty=lerp(half3(.075,.022,.012),half3(.012,.032,.08),_Mana);
+                    empty=lerp(empty,.018h+.065h*hue,_Infusion.a);
+                    // Low transmission in the centre, stronger at the curved lower edge.
+                    // Keep the infusion's colour legible under strongly coloured firelight.
+                    half lower=saturate(-n.y);
+                    half3 elixir=hue*(.23h+.36h*lower*lower+.55h*diffuse);
+                    half3 shell=empty*(diffuse+.11h);
+                    col=lerp(shell,elixir,fill)+hue*rim*1.13h;
+                    col+=specular+diffuse*(.012h+.14h*edge*edge*edge);
                 }
-                col*=1-.81*smoothstep(.76,.96,edge);
-                return half4(col,1);
+                else
+                {
+                    half grain=noise(i.os*650)*.36+noise(i.os*205)*.34+.15;
+                    col=i.color.rgb*i.color.rgb*(.5h+.97h*grain)*diffuse+specular*grain;
+                }
+                col=lerp(col,_OutlineColor.rgb,.89h*smoothstep(.63h,.88h,edge));
+                return half4(MixFog(col,i.fog),1);
             }
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "Outline"
+            Tags { "LightMode"="SRPDefaultUnlit" }
+            Cull Front
+            HLSLPROGRAM
+            #pragma vertex OutlineVert
+            #pragma fragment OutlineFrag
+            #pragma multi_compile_fog
+            struct Ink {float4 positionCS:SV_POSITION;float fog:TEXCOORD0;};
+            Ink OutlineVert(float3 pos:POSITION,float3 normal:NORMAL)
+            {
+                Ink o=(Ink)0;
+                if(_Splinter>.5 || _OutlineWidth<=0)return o;
+                float3 world=TransformObjectToWorld(pos);
+                // Limit expansion at sip distance, where a normal world outline
+                // would cover the cork or the inside of the neck.
+                float depth=max(0,-TransformWorldToView(world).z);
+                float width=min(_OutlineWidth,.0056*depth/abs(UNITY_MATRIX_P._m11));
+                o.positionCS=TransformWorldToHClip(world+TransformObjectToWorldNormal(normal)*width);
+                o.fog=ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+            half4 OutlineFrag(Ink i):SV_Target {return half4(MixFog(_OutlineColor.rgb,i.fog),1);}
+            ENDHLSL
+        }
+        UsePass "Dungeon/ToonLit/ShadowCaster"
+        UsePass "Dungeon/ToonLit/DepthOnly"
+        UsePass "Dungeon/ToonLit/DepthNormals"
     }
 }

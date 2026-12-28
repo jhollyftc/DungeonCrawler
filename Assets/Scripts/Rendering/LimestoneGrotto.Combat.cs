@@ -101,6 +101,7 @@ namespace DungeonGen
             if((center-nearest).sqrMagnitude>3.24f || Physics.Linecast(nearest,center,Solid,QueryTriggerInteraction.Ignore))return;
             burnt=true;
             if(hazardFX)hazardFX.SporeFlash(center);
+            AmbientDirector.Heavy(center);
             OneShotAudioPool.Play(Resources.Load<AudioClip>("CombatProps/Blast"),center,.52f,1.18f,null,AudioSpatial.Default);
             Pulse(center,3.35f,Power.Flame,source);
         }

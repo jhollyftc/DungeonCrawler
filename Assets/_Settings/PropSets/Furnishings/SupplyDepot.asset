@@ -30,6 +30,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -42,7 +44,7 @@ MonoBehaviour:
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0.08
+    subCellJitter: 0.047
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
@@ -53,6 +55,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -75,6 +78,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -83,7 +88,7 @@ MonoBehaviour:
     guaranteed: 0
     count: 1
     chancePerCell: 0.38
-    maxPerRoom: 2
+    maxPerRoom: 1
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
@@ -98,6 +103,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -105,43 +111,45 @@ MonoBehaviour:
     allowCenter: 0
   - label: Provisions
     prefabs:
-    - {fileID: 919132149155446097, guid: 643fc8502e061e7449d83fc0f34f1abb, type: 3}
-    - {fileID: 919132149155446097, guid: de16555ab81dd73458d8cd2218d849a8, type: 3}
+    - {fileID: 3280953658703518867, guid: 5c6eca9fbca29e1489cbc3303a1a75a6, type: 3}
     varyModels: 1
     wallRun: 0
     clearAboveFurniture: 0
-    anchor: 0
+    anchor: 4
     tier: 0
     featurePositionMode: 0
     featureWallSide: 0
     featureSpot: 0
     featureFacing: 0
     featureYaw: 0
-    hostLabel: 
+    hostLabel: Stores
     flankHost: 0
-    chancePerHost: 0.6
+    companionLayout: 1
+    needsClearWall: 0
+    chancePerHost: 0.87
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
     tintIntensity: 1
-    guaranteed: 0
+    guaranteed: 1
     count: 1
     chancePerCell: 0.34
-    maxPerRoom: 2
+    maxPerRoom: 1
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0.08
+    subCellJitter: 0.09
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
     itemsPerCell: {x: 1, y: 1}
     clearanceRadius: 0
     packingAttempts: 6
-    wallGap: 1.05
+    wallGap: 0.86
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -163,6 +171,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -186,6 +196,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -206,6 +217,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -229,6 +242,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0

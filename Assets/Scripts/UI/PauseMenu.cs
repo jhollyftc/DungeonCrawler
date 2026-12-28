@@ -14,23 +14,54 @@ namespace DungeonGen
         bool open, resuming, leaving, viewingMap;
         bool audioWasPaused;
         DungeonMapper atlas;
+        CampaignInventory bag;
+
+        internal bool OpenBag(CampaignInventory owner)
+        {
+            if(open || resuming || leaving || viewingMap || bag || Hitstop.Paused || FloorTransition.Active)return false;
+            if(!EventSystem.current)
+                new GameObject("Dungeon UI input",typeof(EventSystem),typeof(InputSystemUIInputModule));
+            bag=owner;
+            audioWasPaused=AudioListener.pause;
+            Hitstop.Pause(true);
+            AudioListener.pause=true;
+            Cursor.lockState=CursorLockMode.None;
+            Cursor.visible=true;
+            return true;
+        }
+
+        internal void CloseBag()
+        {
+            if(!bag)return;
+            bag.Dismiss();
+            bag=null;
+            resuming=true;
+        }
 
         void Update()
         {
+            if(bag)
+            {
+                if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.I) || FloorTransition.Active)CloseBag();
+                return;
+            }
             if (viewingMap)
             {
                 if (!atlas || !atlas.isActiveAndEnabled || FloorTransition.Active || !atlas.AtlasInput()) CloseMap();
                 return;
             }
-            if (leaving || FloorTransition.Active) return;
+            if (leaving) return;
             if (resuming)
             {
                 // Keep UI clicks and submit presses out of the gameplay input frame.
                 Resume();
                 return;
             }
+            if (FloorTransition.Active) return;
             if (Input.GetKeyDown(KeyCode.Escape)) HandleEscape();
             else if (!open && Input.GetKeyDown(KeyCode.Tab)) OpenMap();
+            else if (!open && Campaign.Active && Input.GetKeyDown(KeyCode.I) && TryGetComponent<CampaignInventory>(out var inventory))
+                inventory.Show();
         }
 
         internal void OpenMap()
@@ -39,6 +70,7 @@ namespace DungeonGen
                 (TryGetComponent<PlayerLockpicking>(out var lockpick) && lockpick.isActiveAndEnabled)) return;
             var map=FindAnyObjectByType<DungeonMapper>();
             if (!map || !map.isActiveAndEnabled || !map.OpenAtlas()) return;
+            GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Atlas);
             atlas=map;
             viewingMap=true;
             audioWasPaused=AudioListener.pause;
@@ -58,6 +90,7 @@ namespace DungeonGen
 
         internal void HandleEscape()
         {
+            if (bag) { CloseBag(); return; }
             if (viewingMap) { CloseMap(); return; }
             if (open)
             {
@@ -106,15 +139,24 @@ namespace DungeonGen
         void ReturnToTitle()
         {
             if (leaving) return;
-            if (!Application.CanStreamedLevelBeLoaded("MainMenu"))
+            if (!Application.isEditor && !Application.CanStreamedLevelBeLoaded("MainMenu"))
             {
                 Debug.LogError("Enable MainMenu in the active build profile.");
                 return;
             }
+            if(TryGetComponent<SoulTravel>(out var travel) && !travel.Checkpoint())return;
             leaving = true;
             overlay.AddComponent<CanvasGroup>().interactable = false;
             OneShotAudioPool.StopAll();
             PlayerMessage.Clear();
+#if UNITY_EDITOR
+            if (!Application.CanStreamedLevelBeLoaded("MainMenu"))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/Scenes/MainMenu.unity",
+                    new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
+#endif
             SceneManager.LoadSceneAsync("MainMenu");
         }
 
@@ -134,6 +176,7 @@ namespace DungeonGen
 
         void OnDisable()
         {
+            if (bag) CloseBag();
             if (viewingMap) CloseMap();
             if (open || resuming) Resume();
         }

@@ -190,6 +190,7 @@ namespace DungeonGen
             Place(target.rectTransform,offset.x,offset.y,span.x*Scale,span.y*Scale);
             Vector2 Pos(Vector3Int c)=>(new Vector2(c.x+.5f,c.z+.5f)-center)*Scale;
             ProjectSurvey();
+            ProjectRefuge();
             var arrow=below && CavePage ? (undergroundPosition-center)*Scale : Pos(lastPlayerCell);
             float size=Expanded?Mathf.Clamp(Scale*1.18f,32,74):Mathf.Max(66,Scale*1.24f);
             Place(heading,arrow.x,arrow.y,size,size);
@@ -363,7 +364,7 @@ namespace DungeonGen
             }
             if(!pins.TryGetValue(cell,out var pin))
             {
-                if(editing || (!onSurvey && (!floorCells.Contains(cell) || !IsCellExplored(cachedGen,cell))))
+                if(editing || (!onSurvey && !knownRefuge.Contains(cell) && (!floorCells.Contains(cell) || !IsCellExplored(cachedGen,cell))))
                 {
                     ProjectChart();
                     return false;

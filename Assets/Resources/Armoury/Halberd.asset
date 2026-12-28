@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: Halberd
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 12
+  power: 0
+  heavyDamage: 28
+  bonus: 0
+  tempo: 1.19
+  technique: Heavy pulls foes in. RMB parries melee.
+  displayName: "Gaoler\u2019s Hook"
+  viewmodelPrefab: {fileID: 4491684338189570349, guid: 33c8bfb03aae05b42a74a2130e687bf5, type: 3}
+  worldPrefab: {fileID: 3125056977295087741, guid: 5a95f765cde5f754ba72c1ad8d41ae38, type: 3}
+  damage: 13
+  range: 2.55
+  sweepRadius: 0.082
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 4
+  poiseDamage: 23
+  moveSpeedMultiplier: 0.87
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

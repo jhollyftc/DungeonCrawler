@@ -1033,6 +1033,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fe5123c3be6569418668e13e27f9ae5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PushableProp
+  foley: 1
   pushMultiplier: 0.2
   maxPushSpeed: 1
   pushAtContactPoint: 1
@@ -1091,6 +1092,7 @@ MonoBehaviour:
   impactDamageAtFullForce: 15
   impactDamageThreshold: 0.35
   surfaceLibrary: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+  timberVoice: 2
   extraBreakBursts: 2
   breakBurstSpread: 0.35
   breakLoudness: 0.9

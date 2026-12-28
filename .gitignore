@@ -9,6 +9,11 @@
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
 
+# Local playtest captures, review exports and tool scratch files
+/AssetReview/
+__pycache__/
+/0
+
 # Asset store tools can leave these around
 /[Aa]ssets/AssetStoreTools*
 

@@ -75,6 +75,13 @@ namespace DungeonGen
         public event Action OnSwingEnd;
         /// <summary>A hit landed on a victim.</summary>
         public event Action<IDamageable, DamageInfo> OnHitLanded;
+        internal static event Action<PlayerMelee,Transform,Vector3,Vector3> ShieldContact;
+
+        void ReportShield(Transform target,Vector3 point,Vector3 direction)
+        {
+            if (ShieldContact!=null && TryGetComponent<PlayerMelee>(out var player) && player.IsBashing)
+                ShieldContact(player,target,point,direction);
+        }
         /// <summary>
         /// The swing found no living target but connected with the WORLD — a wall, door,
         /// prop — the "whiff sparks off the surface" moment. point/dir/collider let a
@@ -328,7 +335,7 @@ namespace DungeonGen
             CancelInvoke(nameof(AnimationSweepTimedOut));
             IsSwinging = false;
             PoseDriven = false;
-            readyAt = Time.time + recovery;
+            readyAt = Time.time + recovery*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
             OnSwingCancelled?.Invoke();
             if (debugAttack) Debug.Log($"[Melee] {name}: swing CANCELLED.", this);
         }
@@ -386,7 +393,7 @@ namespace DungeonGen
 
             IsSwinging = false;
             PoseDriven = false;
-            readyAt = Time.time + recovery;
+            readyAt = Time.time + recovery*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
             OnSwingEnd?.Invoke();
         }
 
@@ -396,7 +403,9 @@ namespace DungeonGen
         /// exact impact frame. Returns true if at least one victim took damage —
         /// the feel layer (hitstop, camera kick) keys off that.
         /// </summary>
-        public bool DoSweep()
+        public bool DoSweep() => DoSweep(0);
+
+        internal bool DoSweep(float cleaveDegrees)
         {
             hitThisSwing.Clear();
             landedThisSwing = 0;
@@ -471,6 +480,26 @@ namespace DungeonGen
                 }
             }
 
+            if(cleaveDegrees>0)
+            {
+                // Fill out the cut to each side of the crosshair. Neighbouring
+                // capsules overlap at full extension and share the centre hit set.
+                // Use the existing LOS/guard checks and only spark on aimed stone.
+                int steps=Mathf.Clamp(Mathf.CeilToInt(cleaveDegrees*Mathf.Deg2Rad*range/Mathf.Max(.01f,sweepRadius*1.9f)),1,8);
+                for(int j=1;j<=steps;j++)
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var ray=Quaternion.AngleAxis(side*j*cleaveDegrees/steps,Vector3.up)*dir;
+                    int count=Physics.CapsuleCastNonAlloc(top,bottom,sweepRadius,ray,castScratch,range,hitMask,QueryTriggerInteraction.Ignore);
+                    for(int i=0;i<count;i++)
+                    {
+                        var h=castScratch[i];
+                        var victim=h.collider.GetComponentInParent<IDamageable>();
+                        if(victim!=null && !hitThisSwing.Contains(victim.Transform))
+                            TryHit(h.collider,origin,ray,blowDir,h.distance>0?h.point:null,h.distance);
+                    }
+                }
+            }
             blowDirectionOverride = Vector3.zero;
 
             // A FULL buffer means the gather was truncated and a target may have been dropped
@@ -497,9 +526,13 @@ namespace DungeonGen
             }
             if (landedThisSwing == 0 && envHitFound)
             {
+                // Sample sound outside the physics shell, before matching the
+                // spark to the recessed visual stonework.
+                var soundPoint = Vector3.MoveTowards(envHitPoint,aimSource ? aimSource.position : origin,.12f);
                 SceneryContact = FindContact(envHitCollider, origin, dir, envHitPoint);
                 if (SceneryContact.collider) envHitPoint = SceneryContact.point;
                 DebrisCleanup.Scatter(envHitPoint,blowDir,knockback);
+                NoiseBus.Emit(soundPoint,.94f,transform,ownFaction,NoiseKind.Combat);
                 OnEnvironmentHit?.Invoke(envHitPoint, blowDir, envHitCollider);
             }
 
@@ -713,7 +746,10 @@ namespace DungeonGen
                     (root.TryGetComponent<StoneToad>(out var toad) && toad.Push(blow)) ||
                     (root.TryGetComponent<ChestMimic>(out var mimic) && mimic.Push(blow)) ||
                     (root.TryGetComponent<ShadowSpirit>(out var shade) && shade.Push(blow)))
+                {
                     landedThisSwing++;
+                    ReportShield(root,c.ClosestPoint(origin),blow);
+                }
                 return;
             }
 
@@ -756,10 +792,12 @@ namespace DungeonGen
             // instead; see its inheritBlowSpeed.)
             // alreadyDeduped: this root is in hitThisSwing from the check above.
             ShoveProp(c, origin, flatDir, sideBias, alreadyDeduped: true);
+            ReportShield(root,info.point,blow);
 
             SceneryContact = default;
             damageable.TakeDamage(info);
             landedThisSwing++;
+            if (landedThisSwing==1) NoiseBus.Emit(info.point,.91f,transform,Faction.Neutral,NoiseKind.Combat);
             OnHitLanded?.Invoke(damageable, info);
             if (captured) OnConeInnerHit?.Invoke(damageable, blow);
 
@@ -979,9 +1017,31 @@ namespace DungeonGen
                 ? FindContact(c,origin,dir,surfacePoint ?? info.point) : default;
             if (SceneryContact.collider) info.point = SceneryContact.point;
             if (damageable is Health targetHealth && TryGetComponent<PlayerMelee>(out var wielder))
+            {
+                if(!wielder.IsBashing && wielder.IsSwinging && wielder.Equipped &&
+                    wielder.Equipped.Element!=WeaponDefinition.Edge.Thorn)info.element=wielder.Equipped.power;
+                if(TryGetComponent<PlayerLoadout>(out var slots) && slots.Current==PlayerLoadout.Slot.Torch)
+                    info.element=WeaponDefinition.Power.Flame;
+                // Map the player's aim onto the struck capsule, retaining sweep validation.
+                if(aimSource && !wielder.IsBashing && !SceneryContact.collider && targetHealth.WearTarget())
+                {
+                    var along=Vector3.Dot(c.bounds.center-aimSource.position,aimSource.forward);
+                    var aimed=aimSource.position+aimSource.forward*along;
+                    var surface=c.ClosestPoint(aimed);
+                    if(along>0 && (surface-aimed).sqrMagnitude<.055f)
+                        info.point=c.ClosestPoint(aimed-aimSource.forward*.54f);
+                }
                 info.amount += wielder.Bonus(targetHealth);
+                wielder.CatchWithBill(targetHealth,ref info);
+                if(landedThisSwing==0 && !wielder.IsBashing && TryGetComponent<PlayerExposure>(out var player) && player.Low)
+                {
+                    info.openingStrike=true;
+                    if(!CoopSession.Guest)player.TryAmbush(root,ref info);
+                }
+            }
             damageable.TakeDamage(info);
             landedThisSwing++;
+            if (landedThisSwing==1) NoiseBus.Emit(info.point,.91f,transform,Faction.Neutral,NoiseKind.Combat);
             OnHitLanded?.Invoke(damageable, info);
 
             if (debugAttack) Debug.Log($"[Melee] {name}: hit '{root.name}' for {damage:0.#}.", this);

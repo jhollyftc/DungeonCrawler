@@ -13,6 +13,7 @@ namespace DungeonGen
         PlayerRoomTracker tracker;
         Transform peer, eye;
         Veilwalker rig;
+        PlayerExposure peerExposure;
         Vector3 destination;
         Quaternion facing;
         float speed, block, slash, rise, rescue, wipe, remoteHP, poseTime;
@@ -64,6 +65,7 @@ namespace DungeonGen
             var capsule=go.AddComponent<CapsuleCollider>();
             capsule.height=1.77f;capsule.radius=.29f;capsule.center=Vector3.up*.885f;
             capsule.isTrigger=true;
+            peerExposure=go.AddComponent<PlayerExposure>();
             eye=new GameObject("Gaze").transform;eye.SetParent(peer,false);
             rig=new GameObject("Mantle").AddComponent<Veilwalker>();
             rig.transform.SetParent(peer,false);
@@ -96,6 +98,8 @@ namespace DungeonGen
                 w.Write(belt && belt.BlueDrink);
                 w.Write(hands && hands.PickingLock);
                 w.Write(slots && slots.CurrentMelee?slots.CurrentMelee.name:"");
+                w.Write((byte)Mathf.RoundToInt(255*(kit && kit.torch ? kit.torch.Signature : 0)));
+                w.Write(local.IsCrouching);
             },true);
             SendGrip();
         }
@@ -123,6 +127,10 @@ namespace DungeonGen
             rig.Blue=b.ReadBoolean();
             rig.Picking=b.ReadBoolean();
             Equip(b.ReadString());
+            // Older peers only sent the slot and eye height.
+            bool detail=b.BaseStream.Length-b.BaseStream.Position>=2;
+            float signature=detail?b.ReadByte()/255f:rig.Slot==PlayerLoadout.Slot.Torch?1:.18f;
+            peerExposure.Peer(eye,detail?b.ReadBoolean():height<1.27f,signature);
             poseTime=Time.unscaledTime;
             if(!peer.gameObject.activeSelf || (p-peer.position).sqrMagnitude>16)
             {

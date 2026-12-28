@@ -5,7 +5,7 @@ namespace DungeonGen
     // A single living vein. Keep the rock in place once its charge is spent.
     public sealed class GrottoBloom : MonoBehaviour,IInteractable
     {
-        public string Prompt => "Draw mana from violet azurite";
+        public string Prompt => FieldMaterials.Outside ? "Gather frost crystal and draw mana" : "Draw mana from violet azurite";
         MeshRenderer surface;
         Light glow;
         SphereCollider focus;
@@ -28,6 +28,7 @@ namespace DungeonGen
             glow.transform.localPosition=b.center+Vector3.up*b.extents.y;
             glow.color=new Color(.82f,.21f,1);
             glow.range=3.6f;
+            PlayerExposure.Register(glow);
         }
 
         void Update()
@@ -41,17 +42,22 @@ namespace DungeonGen
             if(spent || !interactor)return;
             var mana=interactor.GetComponentInParent<PlayerMana>();
             if(!mana)return;
-            if(mana.Current>=PlayerMana.Capacity){PlayerMessage.Show("Mana is full");return;}
+            var bag=interactor.GetComponentInParent<CampaignInventory>();
+            bool harvest=bag && FieldMaterials.Outside;
+            if(!harvest && mana.Current>=PlayerMana.Capacity){PlayerMessage.Show("Mana is full");return;}
             CoopSession.Taken(this);
             float amount=mana.Refill();
-            PlayerMessage.Show($"Violet azurite   +{amount:0.#} MP");
+            string gain=amount>0?$"Violet azurite   +{amount:0.#} MP":"Violet azurite";
+            if(!harvest || !bag.Gather(new[]{new Portion(Ingredient.Frost)},gain+"   ·   "))
+                PlayerMessage.Show(gain);
             Deplete();
         }
 
-        internal void Deplete()
+        internal bool Spent=>spent;
+        internal void Deplete(bool silent=false)
         {
             spent=true;
-            OneShotAudioPool.Play(Resources.Load<AudioClip>("Feedback/Frost"),glow.transform.position,
+            if(!silent)OneShotAudioPool.Play(Resources.Load<AudioClip>("Feedback/Frost"),glow.transform.position,
                 .32f,1.35f,null,AudioSpatial.Default);
             surface.SetPropertyBlock(null);
             focus.enabled=false;

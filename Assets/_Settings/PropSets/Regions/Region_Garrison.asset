@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Garrison
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Abandoned garrison
+  props: {fileID: 11400000, guid: 00e9f6753411d1b4bba4402c6fe3866c, type: 2}
+  floorGroups:
+  - {fileID: 3585333696418986793, guid: 08f2eeb8a95fe7845a28cad831fae3b4, type: 3}
+  - {fileID: 8919532601245290229, guid: 8285bd8623b74a24fb08cce0d2c30a8a, type: 3}
+  - {fileID: 1796164152957312808, guid: f3f1a3caf69265548933e01ed6554c5b, type: 3}
+  fringe: {fileID: 0}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 7, y: 9}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 0.63529414, g: 0.7254902, b: 0.83137256, a: 1}
+  habitat: 5
+  lightTint: {r: 0.63529414, g: 0.7254902, b: 0.83137256, a: 1}
+  density: 0.96
+  ambience: {fileID: 8300000, guid: 87436dd79ae44f44fa1b96d60f0d809e, type: 3}
+  gain: 0.18

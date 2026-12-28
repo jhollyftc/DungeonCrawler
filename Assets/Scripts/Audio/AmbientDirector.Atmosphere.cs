@@ -8,11 +8,10 @@ namespace DungeonGen
         [Range(0,1)] public float distantVolume = .68f;
         [Range(0,1)] public float spectralVolume = .4f;
         Room currentRoom;
-        AudioClip previous, stone, footsteps;
+        AudioClip previous;
+        float nextCave;
         float airGain=1, roomGain=1, scatterGain=1, quietUntil, nextDistant, listenAt, combatUntil;
-        bool preferStone;
-        float lastDistant;
-        internal bool DistantPlaying => choices!=null && Time.time-lastDistant<5;
+        internal bool DistantPlaying => choices!=null && Time.time<distantUntil;
         System.Random choices;
         DungeonGenerator level;
         readonly Collider[] nearby = new Collider[48];
@@ -60,11 +59,9 @@ namespace DungeonGen
                 level=vis.Generator;
                 choices=new System.Random(level.DecorSalt(64219));
                 nextDistant=now+12+(float)choices.NextDouble()*9;
-                preferStone=choices.Next(2)==0;
-                lastDistant=now-60;
+                ResetDisturbances(now);
+                nextCave=now+9;
                 enemyMask=LayerMask.GetMask("NPC");
-                stone=Resources.Load<AudioClip>("DungeonAtmosphere/BehindStone");
-                footsteps=Resources.Load<AudioClip>("DungeonAtmosphere/Unseen");
             }
             var ear=tracker.player.position+Vector3.up*.7f;
             if (now>=listenAt)
@@ -81,28 +78,49 @@ namespace DungeonGen
                     score.Observe(brain,tracker.player);
                 }
             }
+            // Direct hits and attack cues can arrive without an alerted brain
+            // (network replicas, ranged attacks, environmental blasts).
+            float hold=Mathf.Max(warningEnd,impactEnd);
+            if (now<hold)
+            {
+                combatUntil=Mathf.Max(combatUntil,hold+1.15f);
+                quietUntil=Mathf.Max(quietUntil,combatUntil);
+            }
+            UpdateDisturbance(now,dt);
             float target=now<combatUntil ? .52f : now<quietUntil ? .71f : .91f;
             airGain=Mathf.MoveTowards(airGain,target,dt*(target<airGain ? 1.6f : .32f));
             scatterGain=space.Kind==SpaceKind.Alcove ? .46f : space.Kind==SpaceKind.Prison ? .62f :
                 currentRoom?.Type is RoomType.Shrine or RoomType.Reliquary ? .54f : .82f;
-            if (now<nextDistant || now<quietUntil || distantVolume<=0 || !space.Valid) return;
+            if (level.Cavern!=null && level.Cavern.Contains(ear-vis.transform.position))
+            {
+                if (now>=quietUntil && now>=nextCave && !ShadeLight.Active && !score.UnderThreat &&
+                    distantVolume>0 && oneShotVolume>0 && Time.timeScale>0)
+                {
+                    nextCave=now+3;
+                    if (LimestoneGrotto.Echo(this,ear,choices,out float seconds))
+                    {
+                        quietUntil=distantUntil=now+seconds;
+                        nextCave=now+seconds+choices.Next(11,24);
+                        nextDistant=Mathf.Max(nextDistant,quietUntil+6);
+                    }
+                }
+                return;
+            }
+            if (now<nextDistant || now<quietUntil || distantVolume<=0 || !space.Valid || Time.timeScale<=0 || oneShotVolume<=0) return;
             nextDistant=now+3;
             if (currentRoom?.Type is RoomType.Merchant or RoomType.Start || space.Kind==SpaceKind.Crawlway) return;
-            if (TryDistant(ear,preferStone) || (now-lastDistant>60 && TryDistant(ear,!preferStone)))
+            if (TryDisturbance(ear,space))
             {
-                lastDistant=now;
-                quietUntil=now+5;
-                nextDistant=now+24+(float)choices.NextDouble()*19;
-                nextOneShot=Mathf.Max(nextOneShot,2);
+                quietUntil=distantUntil;
+                nextDistant=now+28+(float)choices.NextDouble()*24;
+                nextOneShot=Mathf.Max(nextOneShot,3);
             }
         }
 
         // Grinding comes from behind a nearby wall. Steps need a connected
         // stretch of visible paving, outside the player's immediate reach.
-        bool TryDistant(Vector3 ear,bool behindWall)
+        bool TryPassage(Vector3 ear,bool behindWall)
         {
-            var clip=behindWall ? stone : footsteps;
-            if (!clip) return false;
             var grid=level.Grid;
             int start=choices.Next(4);
             for(int i=0;i<(behindWall ? 12 : 4);i++)
@@ -128,17 +146,11 @@ namespace DungeonGen
                     if (level.PitAt(cell)!=null || level.PitAt(cell-dir)!=null) continue;
                     point=CellCentre(cell)+Vector3.up*.16f;
                     if ((point-ear).sqrMagnitude<16 || !Audible(point)) continue;
+                    if (AudioCull.Listener && Vector3.Dot(AudioCull.Listener.transform.forward,(point-ear).normalized)>.6f) continue;
                 }
-                var spatial=AudioSpatial.Default;
-                spatial.rolloff=AudioRolloffMode.Linear;
-                spatial.minDistance=2;
-                spatial.maxDistance=14;
-                spatial.spread=65;
-                OneShotAudioPool.Play(clip,point,oneShotVolume*distantVolume*(behindWall ? .82f : .32f),
-                    .87f+(float)choices.NextDouble()*.15f,oneShotGroup,spatial);
-                preferStone=!behindWall;
-                if (debugOneShots) Debug.Log($"[Ambient] {clip.name} at {point}",this);
-                return true;
+                if (behindWall) return BeginSound(Disturbance.Stone,point,point);
+                var near=Vector3.Lerp(point,CellCentre(cell-dir)+Vector3.up*.16f,.57f);
+                return BeginSound(Disturbance.Steps,point,near);
             }
             return false;
         }

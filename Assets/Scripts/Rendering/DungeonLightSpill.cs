@@ -30,8 +30,9 @@ namespace DungeonGen
             public float range, power, seed, score;
             public Light flame;
             public TorchFlicker flicker;
+            public GameObject coals;
             public float weight;
-            public bool corner, barred;
+            public bool corner, barred, accent;
             public DungeonDoorMarker marker;
             public PhysicsDoor leaf;
             public Quaternion closed;
@@ -42,14 +43,18 @@ namespace DungeonGen
 
         static Color Palette(RoomType type) => type switch
         {
-            RoomType.Barracks or RoomType.Armory => new Color(1,.32f,.13f),
+            RoomType.Barracks => new Color(1,.53f,.24f),
+            RoomType.Armory => new Color(.69f,.8f,1),
             RoomType.Shrine => new Color(.76f,.4f,1),
             RoomType.Reliquary => new Color(1,.16f,.36f),
             RoomType.ThroneRoom or RoomType.Start => new Color(.23f,.86f,.95f),
             RoomType.Exit => new Color(1,.28f,.48f),
             RoomType.Study or RoomType.Library => new Color(.51f,.6f,1),
-            RoomType.Merchant or RoomType.Kitchen or RoomType.Pantry => new Color(1,.68f,.34f),
-            RoomType.Treasury or RoomType.ChestVault => new Color(1,.8f,.36f),
+            RoomType.Merchant => new Color(.49f,.76f,1),
+            RoomType.Kitchen => new Color(1,.44f,.16f),
+            RoomType.Pantry => new Color(.75f,.81f,.46f),
+            RoomType.Treasury => new Color(1,.75f,.26f),
+            RoomType.ChestVault => new Color(.86f,.72f,.54f),
             _ => new Color(.47f,.72f,.86f)
         };
 
@@ -133,6 +138,30 @@ namespace DungeonGen
                 }
             }
 
+            // These share the existing six slots with door and corner bounce.
+            foreach (var a in dungeon.roomAccents)
+            {
+                if(a.power<=0)continue; // particle-only sites share the air mesh
+                var s = new Site { point=a.light, range=a.range, power=a.power,
+                    color=a.color, seed=Phase(), accent=true };
+                if (a.motion==RoomAccent.Drift.Cinders)
+                {
+                    // Reuse the hearth volume. Only wake it with its nearby
+                    // light, once the gameplay camera exists on the live depth.
+                    var go = s.coals = new GameObject("Cookhouse coals");
+                    go.SetActive(false);
+                    go.transform.SetParent(transform,false);
+                    go.transform.position = a.source;
+                    var fire = go.AddComponent<HeldTorchFire>();
+                    fire.worldFire = true;
+                    fire.fire = Resources.Load<Material>("CombatProps/WorldFire");
+                    fire.height = .235f;
+                    fire.radius = .112f;
+                    fire.sparksPerSecond = 0;
+                }
+                sites.Add(s);
+            }
+
             var shader = Resources.Load<Shader>("ThresholdLight");
             if (shader && shader.isSupported)
             {
@@ -167,9 +196,14 @@ namespace DungeonGen
         {
             foreach (var s in sites)
             {
-                float d = (s.point-eye).sqrMagnitude;
-                s.score = d<144 && (!s.corner || (s.flame && s.flame.isActiveAndEnabled))
-                    ? (1f-d/144)*(active.Contains(s) ? 1.12f : 1) : 0;
+                Vector3 delta = s.point-eye;
+                // A distant fireplace two storeys up should not displace
+                // a lamp just down the aisle on the player's floor.
+                if (s.accent) delta.y *= 2.5f;
+                float d = delta.sqrMagnitude;
+                float radius = s.accent ? 21 : 12;
+                s.score = d<radius*radius && (!s.corner || (s.flame && s.flame.isActiveAndEnabled))
+                    ? (1f-d/(radius*radius))*(active.Contains(s) ? 1.12f : 1) : 0;
             }
             desired.Clear();
             foreach (var s in sites)
@@ -188,6 +222,7 @@ namespace DungeonGen
                 var s=active[i];
                 if (desired.Contains(s) || (s.score>0 && s.weight>0)) continue;
                 if (s.projector) s.projector.enabled=false;
+                if (s.coals) s.coals.SetActive(false);
                 s.weight=0;
                 active.RemoveAt(i);
             }
@@ -227,7 +262,7 @@ namespace DungeonGen
             foreach (var s in active)
             {
                 float d = Vector3.Distance(eye,s.point);
-                float fade = 1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(6,12,d));
+                float fade = 1-Mathf.SmoothStep(0,1,s.accent ? Mathf.InverseLerp(12,21,d) : Mathf.InverseLerp(6,12,d));
                 float ripple = Mathf.PerlinNoise(s.seed,Time.time*3.15f)-.5f;
                 float slow = Mathf.Sin(s.seed+Time.time*1.52f);
                 s.weight = Mathf.MoveTowards(s.weight,desired.Contains(s)?1:0,Time.deltaTime*5);
@@ -244,6 +279,7 @@ namespace DungeonGen
                 lamp.range = s.range;
                 lamp.intensity = s.power*gain;
                 lamp.enabled = lamp.intensity>.002f;
+                if (s.coals && s.coals.activeSelf!=lamp.enabled) s.coals.SetActive(lamp.enabled);
 
                 if (!s.projector) continue;
                 s.projector.enabled = project && s.marker && gain>0;
@@ -258,7 +294,11 @@ namespace DungeonGen
 
         void DisableLights()
         {
-            foreach(var site in active) if(site.projector) site.projector.enabled=false;
+            foreach(var site in active)
+            {
+                if(site.projector) site.projector.enabled=false;
+                if(site.coals) site.coals.SetActive(false);
+            }
             foreach (var lamp in lights) if (lamp) lamp.enabled=false;
         }
         void OnDisable() => DisableLights();

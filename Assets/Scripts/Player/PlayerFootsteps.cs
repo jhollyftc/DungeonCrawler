@@ -33,7 +33,86 @@ namespace DungeonGen
         [Header("Fallback clips (used when the surface has none authored)")]
         public AudioClip[] clips;
         public AudioClip[] stoneSteps;
-        int stoneIndex=-1;
+        [SerializeField] AudioClip[] harness, turns, breaths;
+        AudioSource gear, breath, flame;
+        PlayerTorch torch;
+        AudioClip flare, fall;
+        float nextFlare;
+        void TorchFoley(float speed)
+        {
+            if (!torch || !torch.IsHeld || speed<.6f || !flare || Time.time<nextFlare || flame.isPlaying) return;
+            float rush=Mathf.Clamp01(speed/4);
+            flame.pitch=.86f+.26f*rush+.06f*Mathf.Sin(Time.time);
+            CoopSession.PlayLocal(flame,flare,.044f+.084f*rush);
+            nextFlare=Time.time+Mathf.Lerp(4.2f,1.6f,rush)+Mathf.Abs(Mathf.Sin(Time.time*3));
+        }
+
+        void Fallen(DamageInfo hit)
+        {
+            flame.Stop();
+            gear.Stop();
+            gear.pitch=1;
+            if (fall) CoopSession.PlayLocal(gear,fall,.49f);
+        }
+        Health health;
+        MeleeStamina stamina;
+        float nextGear, nextBreath, lastYaw, strain, turnTravel;
+        int lastGear=-1, lastTurn=-1, lastBreath=-1, left=-1, right=-1;
+        readonly System.Random variations = new();
+
+        internal AudioSource Voice()
+        {
+            var voice=gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake=false;
+            voice.spatialBlend=0;
+            AudioBus.Route(voice,mixerGroup);
+            return voice;
+        }
+
+        static bool Has(AudioClip[] bank)=>bank!=null && bank.Length>0;
+        int Pick(int count,int last)
+        {
+            if(count<2)return 0;
+            int n=variations.Next(last<0?count:count-1);
+            return last>=0 && n>=last?n+1:n;
+        }
+
+        void Rustle(AudioClip[] bank, ref int last, float volume)
+        {
+            if(!Has(bank) || Time.time<nextGear || gear.isPlaying)return;
+            last=Pick(bank.Length,last);
+            if(!bank[last])return;
+            gear.pitch=.93f+.14f*(float)variations.NextDouble();
+            gear.PlayOneShot(bank[last],volume);
+            nextGear=Time.time+1.05f+.85f*(float)variations.NextDouble();
+        }
+
+        void Presence(float speed)
+        {
+            float dt=Time.deltaTime;
+            float yaw=transform.eulerAngles.y;
+            float angle=Mathf.Abs(Mathf.DeltaAngle(lastYaw,yaw));
+            lastYaw=yaw;
+            // Ignore instant orientation changes from warping.
+            turnTravel=angle>85 ? 0 : Mathf.Max(0,turnTravel + angle - 65*dt);
+            if(turnTravel>48)
+            {
+                turnTravel=0;
+                if(cc.isGrounded && !controller.IsCrouching)Rustle(turns,ref lastTurn,.032f);
+            }
+
+            if(!stamina || !Has(breaths))return;
+            // Let a short dash or one isolated sword strike pass silently.
+            float effort=Mathf.InverseLerp(57,12,stamina.Current);
+            bool running=speed>controller.walkSpeed*1.13f;
+            strain=Mathf.MoveTowards(strain,effort,dt*(effort>strain?1.6f:.28f));
+            if(strain<.26f || Time.time<nextBreath || breath.isPlaying)return;
+            lastBreath=Pick(breaths.Length,lastBreath);
+            if(!breaths[lastBreath])return;
+            breath.pitch=.91f+.11f*(float)variations.NextDouble();
+            breath.PlayOneShot(breaths[lastBreath],Mathf.Lerp(.017f,.059f,strain));
+            nextBreath=Time.time+Mathf.Lerp(2.65f,1.58f,strain)+(running?0:.22f);
+        }
         public AudioClip landClip;
         [Tooltip("Meters of ground travel per step at WALK speed. Crouch and sprint scale off this via the strides below.")]
         public float stepDistance = 2.4f;
@@ -79,6 +158,15 @@ namespace DungeonGen
         public System.Action OnStep;
         /// <summary>Fired on hard touchdown, with the downward impact speed in m/s.</summary>
         public System.Action<float> OnLand;
+        AudioClip pitSplash;
+        float splashUntil;
+
+        internal void PitImpact(float drop)
+        {
+            if (!pitSplash) return;
+            splashUntil = Time.time + .15f;
+            PlayClip(pitSplash, volume * Mathf.Lerp(.72f, 1.08f, Mathf.InverseLerp(1.4f, 6f, drop)));
+        }
 
         /// <summary>Completed steps this session. Its parity (even/odd) is which foot is landing — head bob sways left/right off it.</summary>
         public int StepCount { get; private set; }
@@ -102,16 +190,61 @@ namespace DungeonGen
             cc = GetComponent<CharacterController>();
             controller = GetComponent<FirstPersonController>();
             currentStride = stepDistance;
-            src = gameObject.AddComponent<AudioSource>();
-            src.playOnAwake = false;
-            src.spatialBlend = 0f; // the player's own steps: no spatialization needed
-            AudioBus.Route(src, mixerGroup);
+            pitSplash = Resources.Load<AudioClip>("DungeonAtmosphere/PitPlunge");
+            src=Voice();
+            gear=Voice();
+            flame=Voice();
+            torch=GetComponent<PlayerTorch>();
+            flare=Resources.Load<AudioClip>("DungeonAtmosphere/Flare");
+            fall=Resources.Load<AudioClip>("DungeonAtmosphere/FinalFall");
+            breath=Voice();
+            health=GetComponent<Health>();
+            lastYaw=transform.eulerAngles.y;
         }
+
+        void OnEnable()
+        {
+            if(health)health.OnDied+=Fallen;
+            if(health)health.OnDamaged+=WindKnockedOut;
+        }
+
+        void OnDisable()
+        {
+            if(health)health.OnDied-=Fallen;
+            if(flame)flame.Stop();
+            if(health)health.OnDamaged-=WindKnockedOut;
+            if(breath)breath.Stop();
+            if(gear)gear.Stop();
+        }
+
+        void WindKnockedOut(DamageInfo hit)
+        {
+            if(health.IsDead || hit.amount<health.max*.14f || !Has(breaths) ||
+                health.LastOutcome==DamageOutcome.Blocked || health.LastOutcome==DamageOutcome.Parried ||
+                breath.isPlaying || Time.time<nextBreath)return;
+            // The last take is a single exhale, with no trailing intake.
+            if(!breaths[^1])return;
+            breath.pitch=.84f;
+            breath.PlayOneShot(breaths[^1],.085f);
+            nextBreath=Time.time+2.4f;
+        }
+
+        void Start()=>stamina=GetComponent<MeleeStamina>();
 
         void Update()
         {
             if(CoopSession.Live && (FloorTransition.Active || CoopSession.Waiting || CoopSession.Down || !cc.enabled))return;
+            if(Time.deltaTime<=0 || !cc.enabled || FloorTransition.Active)return;
+            if(health && health.IsDead)
+            {
+                if(breath.isPlaying)breath.Stop();
+                strain=0;
+                return;
+            }
             Vector3 v = cc.velocity;
+            float speed=controller ? controller.StrideSpeed : new Vector2(v.x,v.z).magnitude;
+            if(controller)Presence(speed);
+            TorchFoley(speed);
             if(CoopSession.Live && v.sqrMagnitude>400)return;
 
             // Coyote-time grounding. cc.isGrounded is unreliable on descents:
@@ -127,15 +260,21 @@ namespace DungeonGen
             if (grounded && !wasGrounded && lastYVelocity < -landVelocityThreshold)
             {
                 OnLand?.Invoke(-lastYVelocity);
-                if (landClip != null)
-                    PlayClip(landClip, volume);
+                if (Time.time >= splashUntil)
+                {
+                    if(surface.TryPick(transform,out _,out _,out _) && surface.LastSurface==SurfaceType.Wood)
+                        PlayClip(WoodStep(),volume*1.05f);
+                    else if (landClip != null)
+                        PlayClip(landClip, volume);
+                    else if(Has(stoneSteps) && surface.LastSurface==SurfaceType.Stone)
+                        PlayClip(stoneSteps[variations.Next(stoneSteps.Length)],volume*1.12f);
+                    Rustle(turns,ref lastTurn,.062f);
+                }
                 traveled = 0f;
             }
 
             if (grounded)
             {
-                Vector3 horizontal = new Vector3(v.x, 0f, v.z);
-                float speed = horizontal.magnitude;
                 if (speed > 0.5f)
                 {
                     // Starting from rest: adopt the current gait now rather than serving out
@@ -213,17 +352,44 @@ namespace DungeonGen
             return vol;
         }
 
+        int lastWood=-1;
+        readonly AudioClip[] woodSteps=new AudioClip[8];
+        AudioClip WoodStep()
+        {
+            lastWood=Pick(woodSteps.Length,lastWood);
+            if(!woodSteps[lastWood])woodSteps[lastWood]=Resources.Load<AudioClip>("Playtest/Wood/Boot"+lastWood);
+            return woodSteps[lastWood];
+        }
+
         void PlayStep(float speed)
         {
             float stepVolume = VolumeFor(speed);
+            if(controller && !controller.IsCrouching && variations.NextDouble() < (speed>controller.walkSpeed*1.1f ? .75 : .32))
+                Rustle(harness,ref lastGear,.21f*stepVolume);
+            stepVolume *= .73f; // Boot contact only. Gear, landings and AI hearing are independent.
             // Surface first; it owns its own volume and pitch, because a boot on gravel and a
             // boot on stone are neither the same loudness nor the same tone.
             if (surface.TryPick(transform, out AudioClip surfaceClip, out float surfaceVol, out float surfacePitch))
             {
                 if (surface.LastSurface==SurfaceType.Stone && stoneSteps!=null && stoneSteps.Length>0)
                 {
-                    stoneIndex=(stoneIndex+1)%stoneSteps.Length;
+                    int stoneIndex;
+                    if(stoneSteps.Length>=4 && stoneSteps.Length%2==0)
+                    {
+                        bool first=StepCount%2==1;
+                        if(first)left=Pick(stoneSteps.Length/2,left);
+                        else right=Pick(stoneSteps.Length/2,right);
+                        stoneIndex=first?left*2:right*2+1;
+                    }
+                    else stoneIndex=variations.Next(stoneSteps.Length);
+                    surfacePitch=Mathf.Clamp(surfacePitch,.93f,1.06f);
+                    if(controller && controller.IsCrouching)surfacePitch*=.94f;
                     if (stoneSteps[stoneIndex]) surfaceClip=stoneSteps[stoneIndex];
+                }
+                if(surface.LastSurface==SurfaceType.Wood)
+                {
+                    var plank=WoodStep();
+                    if(plank)surfaceClip=plank;
                 }
                 src.pitch = surfacePitch;
                 CoopSession.PlayLocal(src,surfaceClip, surfaceVol * stepVolume);

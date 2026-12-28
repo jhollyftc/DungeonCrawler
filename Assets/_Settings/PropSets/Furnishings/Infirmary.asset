@@ -13,6 +13,50 @@ MonoBehaviour:
   m_Name: Infirmary
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
   entries:
+  - label: Bedrolls
+    prefabs:
+    - {fileID: 4307743667375218275, guid: 0d648e24c41274e48b93ec1c448aefdc, type: 3}
+    varyModels: 0
+    wallRun: 1
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 8
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 1.04
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
   - label: IronCot
     prefabs:
     - {fileID: 197704899111101818, guid: 54f5d51931283ec469d4086bcc785690, type: 3}
@@ -34,9 +78,9 @@ MonoBehaviour:
     tintMaterial: {fileID: 0}
     tintIntensity: 1
     guaranteed: 1
-    count: 3
+    count: 2
     chancePerCell: 1
-    maxPerRoom: 3
+    maxPerRoom: 2
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
@@ -51,6 +95,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -94,6 +139,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -140,6 +186,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -183,6 +230,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -226,6 +274,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0

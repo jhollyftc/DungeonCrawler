@@ -351,12 +351,30 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7a7875eb68ee0e14db986d6bee9ce532, type: 3}
   landClip: {fileID: 0}
   stoneSteps:
-  - {fileID: 8300000, guid: 7cb29f2d3acf498a95a65e880ca9f580, type: 3}
-  - {fileID: 8300000, guid: c302874e930e4e6881f973350940b950, type: 3}
-  - {fileID: 8300000, guid: 402941aefd0b42caa4cc96ec4f441594, type: 3}
-  - {fileID: 8300000, guid: ed42babd4d5340d390c15135f80085b1, type: 3}
-  - {fileID: 8300000, guid: 864f7e0b26a747969498a47e25e9a54a, type: 3}
-  - {fileID: 8300000, guid: 7b17a578c20b45e99f406fe2566aa090, type: 3}
+  - {fileID: 8300000, guid: 121e524e0a2d468ab4806a41e62433b9, type: 3}
+  - {fileID: 8300000, guid: 2dc10d3635bc4eb09640fe4e93494f7b, type: 3}
+  - {fileID: 8300000, guid: ac33e4b4a9de4ebeb683be0ba2600741, type: 3}
+  - {fileID: 8300000, guid: 7a4ab0a2ae8e40dd942c3cdcdbd6b275, type: 3}
+  - {fileID: 8300000, guid: 9c47403243274abdb725bfaa764a54bf, type: 3}
+  - {fileID: 8300000, guid: 74a83aaa11cf49089f91057ed6db18c2, type: 3}
+  - {fileID: 8300000, guid: 76b4a9e113934bcdb3d290fed4dda75f, type: 3}
+  - {fileID: 8300000, guid: 49ae380239974494b4d0fab6ec7d4832, type: 3}
+  harness:
+  - {fileID: 8300000, guid: 339581d904584fffaedfaee9d1065dfd, type: 3}
+  - {fileID: 8300000, guid: e60e0acccccd4677ab06cc66ccd7ef5b, type: 3}
+  - {fileID: 8300000, guid: e8d8cdc9b37c49afabb0c86ca62bdadc, type: 3}
+  - {fileID: 8300000, guid: baa7d7237d5547979b0655f3ca674d7e, type: 3}
+  - {fileID: 8300000, guid: 87bc728f12d641dcb21fc3da9d50fc24, type: 3}
+  turns:
+  - {fileID: 8300000, guid: 240f0fbcc9eb4426b54ca8e4cc1e39d3, type: 3}
+  - {fileID: 8300000, guid: 27db01f7021644ef8ff4dae0051728d0, type: 3}
+  - {fileID: 8300000, guid: 04afc105536940068c22b5837f647a0f, type: 3}
+  breaths:
+  - {fileID: 8300000, guid: 935046a2047f4c3794132e397d1f79f0, type: 3}
+  - {fileID: 8300000, guid: deec37662db342419d666190763e3022, type: 3}
+  - {fileID: 8300000, guid: 537bddb10b0c4d9f9c5588a34d4e4b60, type: 3}
+  - {fileID: 8300000, guid: 8d819d58b1314327af0de854413dce9a, type: 3}
+  - {fileID: 8300000, guid: 9722e9ac8e43456382bf552b7f84f99c, type: 3}
   stepDistance: 1.12
   scaleStrideBySpeed: 1
   crouchStride: 0.8
@@ -824,12 +842,33 @@ MonoBehaviour:
   source: {fileID: 0}
   mixerGroup: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   lightWhoosh:
+  - {fileID: 8300000, guid: 83d64a4fc43e48b8a7a04c6a5303e919, type: 3}
+  - {fileID: 8300000, guid: ad8d1634ba394c83919cef69246b1bbe, type: 3}
+  - {fileID: 8300000, guid: 815f01a9c4b24441b8cf68b9a4b38cbd, type: 3}
+  - {fileID: 8300000, guid: d6a7f5f28c404e41aec97d1203d80ac5, type: 3}
+  - {fileID: 8300000, guid: c7030b3f24ae4b88b52c8625a49942c3, type: 3}
+  - {fileID: 8300000, guid: 53eb3e6200c14e08bac099ff73660e78, type: 3}
+  heavyWhoosh:
+  - {fileID: 8300000, guid: 7aa85efd466f4d50a71ea20999246b1f, type: 3}
+  - {fileID: 8300000, guid: a7235b5b7d2241a686178bfccc0cdafd, type: 3}
+  - {fileID: 8300000, guid: b76e5149b3d54f9f8845a7f6d27f1e9d, type: 3}
+  bashWhoosh: []
+  steelWhistle:
+  - {fileID: 8300000, guid: dc9f93f2e14f55449a70d278b9d406d3, type: 3}
+  - {fileID: 8300000, guid: a56c587f60f7c8341a7de6d82b19fd70, type: 3}
+  - {fileID: 8300000, guid: b4626949624c3c84dba9e6c65e4051a0, type: 3}
+  airCut:
   - {fileID: 8300000, guid: 3c61da52cc7fb294a99170275e873920, type: 3}
   - {fileID: 8300000, guid: 501273cd3d8232f418564914d71be9d3, type: 3}
   - {fileID: 8300000, guid: 4880c7e2b5598724c9fa3057fdf22bcc, type: 3}
-  heavyWhoosh:
-  - {fileID: 8300000, guid: eaaded8443574389ac4491999b1652fe, type: 3}
-  bashWhoosh: []
+  massSweep:
+  - {fileID: 8300000, guid: 4b135c4338d8452fbad5f53dd3164355, type: 3}
+  - {fileID: 8300000, guid: 1d05cae1fc12409d8808d1d104ba1143, type: 3}
+  - {fileID: 8300000, guid: a575516e8dc94d1b855570213242692e, type: 3}
+  chainTug:
+  - {fileID: 8300000, guid: 9157d06568aa43947b77230ee082a4f4, type: 3}
+  - {fileID: 8300000, guid: 0e782b5743fb4e44a8e03ab54443014e, type: 3}
+  - {fileID: 8300000, guid: ac71ba2aeaa648d4f8d9885e9f6dc57a, type: 3}
   volume: 0.9
   pitchRange: {x: 0.94, y: 1.06}
 --- !u!114 &-8235691216864812523

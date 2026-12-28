@@ -62,6 +62,7 @@ namespace DungeonGen
                     go.transform.SetParent(root.transform, false);
                     var s = go.AddComponent<AudioSource>();
                     s.playOnAwake = false;
+                    s.dopplerLevel = 0; // A change of acoustic path is not physical motion.
 
                     // Registered so occlusion keeps TRACKING while a voice plays, rather than
                     // being resolved once and frozen. It matters here and not for a footstep
@@ -89,21 +90,30 @@ namespace DungeonGen
         /// alike and everything seemed to be on top of you.
         /// </summary>
         public static void Play(AudioClip clip, Vector3 point, float volume, float pitch,
-                                AudioMixerGroup group, AudioSpatial spatial)
+                                AudioMixerGroup group, AudioSpatial spatial, int priority = 128)
         {
             if (clip == null) return;
             var pool = Instance;
 
-            // Oldest-wins: step the ring rather than hunting for a free voice. A source still
-            // playing gets cut, which is the right trade in a burst — the alternatives are an
-            // unbounded spawn or dropping the NEW sound, and the new one is the one the player
-            // just caused.
-            AudioSource s = pool.sources[pool.next];
-            pool.next = (pool.next + 1) % Voices;
+            // Prefer a free voice. If the pool is saturated, retire the
+            // lowest-priority sound first (Unity uses smaller values for
+            // higher priorities). Break ties in ring order as before.
+            int slot=pool.next;
+            for (int i=0;i<Voices;i++)
+            {
+                int index=(pool.next+i)%Voices;
+                var candidate=pool.sources[index];
+                if (!candidate.isPlaying) { slot=index; break; }
+                if (candidate.priority>pool.sources[slot].priority) slot=index;
+            }
+            AudioSource s = pool.sources[slot];
+            if (s.isPlaying && s.priority<priority) return;
+            pool.next = (slot + 1) % Voices;
 
             s.transform.position = point;
             s.clip = clip;
             s.pitch = pitch;
+            s.priority = priority; // Also restore the default for an ordinary sound reusing this slot.
             spatial.ApplyTo(s);          // sets spatialBlend, which the occlusion gate reads
 
             // OCCLUSION SEEDED HERE, then TRACKED by the manager for as long as this plays.
@@ -111,9 +121,7 @@ namespace DungeonGen
             // whatever it played last — same reasoning as AudioBus.Assign being unconditional
             // on this path — and `Begin` snaps rather than eases, because a NEW sound should
             // start correct instead of sliding into correctness over the smoothing window.
-            float occ = AudioOcclusion.Manager.occlude && s.spatialBlend >= AudioOcclusion.PositionalBlend
-                ? AudioOcclusion.Sample(point) : 0f;
-            AudioOcclusion.Manager.Begin(s, volume, occ);
+            AudioOcclusion.Manager.BeginDetached(s,volume,point);
 
             AudioBus.Assign(s, group);   // pooled voice: assign unconditionally, see AudioBus
             s.Play();

@@ -10,7 +10,7 @@ namespace DungeonGen
         MeshRenderer tongueView;
         Vector3[] points;
         Vector3 aim, tip;
-        AudioClip snap;
+        static readonly CritterCue snap=new("ToadWhip"), reel=new("ToadReel"), gulp=new("ToadGulp");
         float gape, cooldown;
         bool contacted;
         FirstPersonController caught;
@@ -85,10 +85,13 @@ namespace DungeonGen
                 heading=-toward.normalized;
                 transform.rotation=Quaternion.LookRotation(heading);
                 Enter(Phase.Bite);
-                Play(threat,.29f,1.16f);
+                Play(gulp,.39f,1);
                 return;
             }
             if(remaining<=.04f){caught=null;return;}
+            // Wait for actual tension after contact. Short or obstructed catches stay quiet.
+            if(pullAge>=.16f && pullAge-Time.deltaTime<.16f)
+                reel.Play(Vector3.Lerp(start,tip,.68f),.28f);
             clock=Min(clock,.98f);
             float speed=SmoothStep(0,5.6f,pullAge/.2f)*ElementSpeed;
             caught.SetSustainedVelocity(toward.normalized*Min(speed,remaining/Max(.09f,2*Time.deltaTime)));
@@ -100,7 +103,6 @@ namespace DungeonGen
             tongueView=filter.GetComponent<MeshRenderer>();
             tongueView.enabled=false;
             PrepareSaliva();
-            snap=Resources.Load<AudioClip>("StoneToad/Whip");
             points=new Vector3[(Rings+1)*(Sides+1)];
             var uv=new Vector2[points.Length];
             var indices=new int[Rings*Sides*6];
@@ -164,7 +166,7 @@ namespace DungeonGen
                     if(phase!=Phase.Lash)return;
                     if(target.LastOutcome==DamageOutcome.None && target.LastDamage>0 && !target.IsDead){
                         caught=target.GetComponent<FirstPersonController>();
-                        if(caught && latch)OneShotAudioPool.Play(latch,tip,.32f,Random.Range(.96f,1.05f),null,AudioSpatial.Default);
+                        if(caught)latch.Play(tip,.36f);
                         pullAge=0;
                     }
                 }

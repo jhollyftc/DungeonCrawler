@@ -52,7 +52,7 @@ namespace DungeonGen
         [Tooltip("How fast retraction eases back out when clearing a wall.")]
         public float retractOutSpeed = 2f;
 
-        float fullLength;
+        internal Vector3? ExtendedTip { get; set; }
         float currentRetract;
 
         void Awake()
@@ -63,7 +63,6 @@ namespace DungeonGen
             // which authoring method was used.
             if (shoulderAnchor != null) shoulderOffset = transform.InverseTransformPoint(shoulderAnchor.position);
             if (tipAnchor != null) tipOffset = transform.InverseTransformPoint(tipAnchor.position);
-            fullLength = Vector3.Distance(shoulderOffset, tipOffset);
         }
 
         void OnDrawGizmos()
@@ -93,7 +92,7 @@ namespace DungeonGen
             Quaternion worldRot = (parent != null ? parent.rotation : Quaternion.identity) * candidateLocalRot;
 
             Vector3 shoulderWorld = originWorld + worldRot * shoulderOffset;
-            Vector3 tipWorld = originWorld + worldRot * tipOffset;
+            Vector3 tipWorld = originWorld + worldRot * (ExtendedTip ?? tipOffset);
             Vector3 weaponForward = tipWorld - shoulderWorld;
             float len = weaponForward.magnitude;
             if (len < 0.0001f)
@@ -115,9 +114,9 @@ namespace DungeonGen
                 targetRetract = maxRetraction;
             }
             else if (Physics.SphereCast(shoulderWorld, castRadius, weaponForward, out RaycastHit hit,
-                                    fullLength, worldMask, QueryTriggerInteraction.Ignore))
+                                    len, worldMask, QueryTriggerInteraction.Ignore))
             {
-                float penetration = fullLength - hit.distance;
+                float penetration = len - hit.distance;
                 targetRetract = Mathf.Clamp(penetration + skin, 0f, maxRetraction);
             }
             else

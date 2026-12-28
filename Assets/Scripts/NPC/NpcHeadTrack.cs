@@ -63,7 +63,7 @@ namespace DungeonGen
         NpcBrain brain;
         Health health;
         Transform playerEye;
-        bool goblin;
+        GoblinBodyLanguage goblin;
         bool skeleton;
         NpcFace face;
         float flinch;
@@ -76,7 +76,7 @@ namespace DungeonGen
             senses = GetComponent<NpcPerception>();
             brain = GetComponent<NpcBrain>();
             health = GetComponent<Health>();
-            goblin = TryGetComponent<GoblinBodyLanguage>(out _);
+            TryGetComponent(out goblin);
             skeleton = TryGetComponent<SkeletonEyes>(out _);
             if (goblin || skeleton) face = GetComponent<NpcFace>();
 
@@ -116,7 +116,20 @@ namespace DungeonGen
             float target = 0f;
             Vector3 lookDir = Vector3.zero;
 
-            if (TryPickLookPoint(out Vector3 lookPoint))
+            var mate = goblin && brain && !watching ? brain.TalkingTo : null;
+            if (mate)
+            {
+                // The pair has already passed its own range and occlusion checks.
+                // Hold the gaze across the pause, even near the patrol range limit.
+                var direction = mate.position - headBone.position;
+                if (direction.sqrMagnitude > .01f)
+                {
+                    lookDir = Vector3.RotateTowards(transform.forward, direction.normalized,
+                        Mathf.Min(92f,maxYaw)*Mathf.Deg2Rad,0);
+                    target = 1;
+                }
+            }
+            else if (TryPickLookPoint(out Vector3 lookPoint))
             {
                 Vector3 to = lookPoint - headBone.position;
                 if (skeleton) to -= headBone.up * .122f;
@@ -171,7 +184,8 @@ namespace DungeonGen
                 else lastLookDir = lookDir;
             }
 
-            weight = Mathf.MoveTowards(weight, target, (watching ? Mathf.Max(6, blendSpeed) : blendSpeed) * Time.deltaTime);
+            float speed = watching ? Mathf.Max(6, blendSpeed) : mate ? Mathf.Max(4, blendSpeed) : blendSpeed;
+            weight = Mathf.MoveTowards(weight, target, speed * Time.deltaTime);
             if (weight < 0.001f || lastLookDir == Vector3.zero) return;
 
             // Goblin and skeleton head +Z follows the face. Correct from the animated pose
@@ -182,6 +196,8 @@ namespace DungeonGen
             if (skeleton) delta = Quaternion.RotateTowards(Quaternion.identity, delta, 50f);
             headBone.rotation = Quaternion.Slerp(Quaternion.identity, delta,
                 weight * (1-GestureBlend) * (1-flinch)) * headBone.rotation;
+            if (goblin && goblin.Dialogue.focus > 0 && !watching)
+                headBone.rotation *= Quaternion.Euler(goblin.Dialogue.head * (weight*(1-flinch)));
         }
 
         /// <summary>
@@ -215,8 +231,7 @@ namespace DungeonGen
                 return true;
             }
 
-            // Let the head follow the body's sweep instead of staring back at a stale clue.
-            if (brain != null && brain.IsSearching) return false;
+            if (brain && brain.SearchLook(out point)) return true;
             if (senses.HasLastKnown && senses.Awareness01 >= senses.investigateThreshold)
             {
                 point = senses.LastKnownPosition + Vector3.up * suspicionLookHeight;

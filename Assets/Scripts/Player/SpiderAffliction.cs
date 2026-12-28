@@ -28,6 +28,7 @@ namespace DungeonGen
         }
         internal void Poison(GameObject attacker,bool spores=false)
         {
+            if(Alchemy.ResistPoison(this))return;
             if(doses==0)tick=Time.time+1;
             doses=4;
             source=attacker;

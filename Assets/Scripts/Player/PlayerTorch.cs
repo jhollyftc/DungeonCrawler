@@ -100,7 +100,19 @@ namespace DungeonGen
             Apply(1f);
         }
 
-        bool dimmed;
+        bool dimmed, snuffOnStow;
+        internal bool Snuffed { get; private set; }
+        internal float Signature => torchLight && torchLight.isActiveAndEnabled
+            ? Mathf.Lerp(.18f,1,t01)*FlameGain : 0;
+
+        internal void ToggleEmber()
+        {
+            if (!torchLight) return;
+            if (IsHeld) { snuffOnStow=true; return; }
+            Snuffed=!Snuffed;
+            torchLight.enabled=!Snuffed;
+            if(!Snuffed) Apply(t01);
+        }
         float FlameGain => 1f - .72f*ShadeLight.Loss(torchLight.transform.position);
 
         void Update()
@@ -129,6 +141,13 @@ namespace DungeonGen
         {
             if (IsHeld == held) return;
             IsHeld = held;
+            if (held && Snuffed)
+            {
+                Snuffed=false;
+                if (torchLight) torchLight.enabled=true;
+            }
+            if (!held && snuffOnStow) ToggleEmber();
+            snuffOnStow=false;
             target = held ? 1f : 0f;
             if (debugTorch) Debug.Log($"[PlayerTorch] {(held ? "raised" : "stowed to ember")}.", this);
         }

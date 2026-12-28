@@ -89,6 +89,7 @@ namespace DungeonGen
         PlayerFootsteps footsteps;
         ViewmodelCollision collision;
         HeldTorchFire heldFire;
+        PlayerMelee melee;
 
         void Awake()
         {
@@ -98,6 +99,7 @@ namespace DungeonGen
             footsteps = GetComponentInParent<PlayerFootsteps>();
             collision = GetComponent<ViewmodelCollision>();
             heldFire = GetComponentInChildren<HeldTorchFire>(true);
+            melee = GetComponentInParent<PlayerMelee>();
             if (footsteps != null)
             {
                 footsteps.OnStep += HandleStep;
@@ -142,8 +144,11 @@ namespace DungeonGen
             posTarget.y = Mathf.Clamp(-mouseY * swayPerDegree, -maxSway, maxSway);
 
             // Movement sway: strafe left -> weapon leans right; forward -> weapon drags back.
-            posTarget.x += Mathf.Clamp(-localVel.x * moveSwayPerMps, -maxMoveSway, maxMoveSway);
-            posTarget.z  = Mathf.Clamp(-localVel.z * moveSwayPerMps, -maxMoveSway, maxMoveSway);
+            // A flail's hanging mass already trails the player independently.
+            // Keep a firmer hold on its grip without damping footfalls or breathing.
+            float carry = melee && melee.swordSway == this && melee.Chain ? .32f : 1f;
+            posTarget.x += carry * Mathf.Clamp(-localVel.x * moveSwayPerMps, -maxMoveSway, maxMoveSway);
+            posTarget.z  = carry * Mathf.Clamp(-localVel.z * moveSwayPerMps, -maxMoveSway, maxMoveSway);
             // The tall wick amplifies hand rotation. Keep room for the moving
             // plume without damping the footsteps, breathing or landing impulse.
             float grip = heldFire && heldFire.isActiveAndEnabled ? heldFire.gripSway : 1f;
@@ -167,7 +172,7 @@ namespace DungeonGen
             Vector3 rotTarget = new Vector3(
                 Mathf.Clamp(mouseY * rotSwayPerDegree, -maxRotSway, maxRotSway),   // pitch lag
                 Mathf.Clamp(-mouseX * rotSwayPerDegree, -maxRotSway, maxRotSway),  // yaw lag
-                Mathf.Clamp(localVel.x * strafeRollPerMps, -maxRotSway, maxRotSway)); // strafe roll
+                carry * Mathf.Clamp(localVel.x * strafeRollPerMps, -maxRotSway, maxRotSway)); // strafe roll
 
             // ---- Semi-implicit springs ----
             posVelocity += (posTarget - posOffset) * (stiffness * dt);

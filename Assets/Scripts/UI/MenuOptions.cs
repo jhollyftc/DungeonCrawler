@@ -51,6 +51,7 @@ namespace DungeonGen
                 returnToTitle = Action(home,"M A I N   M E N U",0,-84,440,()=>ShowQuit(true));
                 quit = Action(home,"Q U I T",0,-162,440,()=>ShowQuit(false));
                 Rule(home,-224);
+                if (Campaign.Active) campaignInfo = Label(home,"",0,-253,578,19,jade);
                 home.gameObject.SetActive(true);
             }
 
@@ -68,13 +69,24 @@ namespace DungeonGen
 
             confirm = Panel(canvas,"Confirm quit",title ? 290 : 340);
             question = Label(confirm,"Quit Forgotten?",0,title ? 60 : 100,580,40,ivory);
-            if (!title) Label(confirm,"Your current run will be lost.",0,45,560,25,gold);
+            if (!title) Label(confirm,Campaign.Active ? (Campaign.Run.Bound ? "Your expedition will be saved." : "Continue from the last checkpoint.") : "Your current run will be lost.",0,45,560,25,gold);
             Rule(confirm,0);
             cancel = Action(confirm,"B A C K",-122,-68,180,Back);
             confirmCaption = Action(confirm,"Q U I T",122,-68,216,Confirm).GetComponent<Text>();
         }
 
-        public void FocusResume() => resume.Select();
+        Text campaignInfo;
+        public void FocusResume()
+        {
+            if (campaignInfo && Campaign.Active)
+            {
+                var run = Campaign.Run;
+                campaignInfo.text = run.linked ? "Sanctuary   ·   Return passage to Depth " + run.depth :
+                    "Checkpoint   ·   " + run.Place +
+                    (run.Bound ? "     /     Recall gem   " + run.charge + "%" : "");
+            }
+            resume.Select();
+        }
 
         void ShowOptions()
         {
@@ -97,6 +109,20 @@ namespace DungeonGen
 
         public void Back()
         {
+            if(preview && preview.gameObject.activeSelf)
+            {
+                preview.gameObject.SetActive(false);
+                ShowCampaign();
+                practice.Select();
+                return;
+            }
+            if (campaign && campaign.gameObject.activeSelf)
+            {
+                if (replacing) { ShowCampaign(); return; }
+                campaign.gameObject.SetActive(false);
+                home.gameObject.SetActive(true);
+                return;
+            }
             if (lobby && lobby.gameObject.activeSelf)
             {
                 CoopSession.Cancel();

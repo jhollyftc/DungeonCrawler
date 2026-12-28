@@ -9,7 +9,7 @@ namespace DungeonGen
         // Validate both the player's approach and the troll's route to the
         // mouth before committing either half of the encounter.
         bool StockDen(Transform actors,Vector3 entry,NavMeshQueryFilter filter,int mask,
-            GameObject chest,System.Random finds,out Vector3 hoard)
+            GameObject chest,System.Random finds,ExpeditionLoot loot,out Vector3 hoard)
         {
             hoard=default;
             var troll=Resources.Load<GameObject>("CavernTroll");
@@ -55,7 +55,7 @@ namespace DungeonGen
                 senses.maxHearRadius=Min(senses.maxHearRadius,5.5f);
                 var prize=Instantiate(chest,hoard-Vector3.up*.03f,Quaternion.LookRotation(forward)*chest.transform.rotation,transform);
                 prize.name="Troll's hoard";
-                TreasureChest.StockExpedition(prize.GetComponent<ChestHinge>(),finds,Layout);
+                TreasureChest.StockExpedition(prize.GetComponent<ChestHinge>(),finds,Layout,loot,true);
                 Lamp(-11.4f,1.79f,29.8f,5.6f,3.35f,new Color(1,.56f,.22f));
                 Lamp(-7.15f,2.12f,27.8f,6.25f,5.45f,new Color(.33f,.72f,1));
                 return true;

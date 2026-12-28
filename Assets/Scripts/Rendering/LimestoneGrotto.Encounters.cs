@@ -212,7 +212,7 @@ namespace DungeonGen
                 go.name=secret?"Beyond the falls":"Expedition cache";
                 var hinge=go.GetComponent<ChestHinge>();
                 hinge.BehindWaterfall=secret;
-                TreasureChest.StockExpedition(hinge,finds,Layout);
+                TreasureChest.StockExpedition(hinge,finds,Layout,gen.Loot);
                 if(secret){
                     var side=transform.right*(finds.Next(2)==0?-1:1);
                     Relic("Lantern",prize+side*.83f+transform.forward*.09f,.27f,"Mara's lamp");
@@ -275,7 +275,7 @@ namespace DungeonGen
             var lair=Local(path[sideRoom?5:path.Length-4]);
             // Reserve the blind spur for the apparition before secondary
             // decorations and foragers can consume its only clear sightline.
-            if(Layout==CavernType.Gallery && budget>=2){
+            if(stock.hollowShades.Available && Layout==CavernType.Gallery && budget>=2){
                 if(Place(lair,.5f,4.4f,.42f,true,out var haunt,height:1.8f,open:true) ||
                    Place(Local(path[4]),.4f,3.5f,.42f,true,out haunt,height:1.8f,open:true))
                     hauntedSeam=haunt;
@@ -290,7 +290,7 @@ namespace DungeonGen
                         reserved.Add(approach.position);
                     }
                 }
-                if(hauntedSeam.HasValue)budget-=2;
+                if(hauntedSeam.HasValue){budget-=2;stock.hollowShades.placed++;}
             }
             if(Layout!=CavernType.Gallery && art.egg && Place(lair,1.68f,3.25f,.44f,true,out var nest)){
                 for(int i=0;i<4;i++){
@@ -307,14 +307,18 @@ namespace DungeonGen
                 }
                 int guards=Layout==CavernType.Chambers && depth>=3?2:
                     Layout==CavernType.Ravine || Layout==CavernType.Flooded || (Layout==CavernType.Cathedral && depth>=5)?1:0;
+                if(stock.stoneSpiders.overrideDefaults || !stock.stoneSpiders.Available)guards=Min(stock.stoneSpiders.Size,stock.stoneSpiders.Left);
                 for(int i=0;i<guards && budget>=2;i++)
                     if(Place(transform.InverseTransformPoint(nest),1.62f,3.3f,.36f,false,out var landing,height:.76f) &&
-                       DungeonRat.NestGuard(actors,player,random,landing,filter,i==0))budget-=2;
+                       DungeonRat.NestGuard(actors,player,random,landing,filter,i==0)){budget-=2;stock.stoneSpiders.placed++;}
             }
 
             bool Resident(GameObject prefab,string title,Vector3 site,int cost,bool wet=false,bool patrol=false)
             {
                 if(!prefab || budget<cost)return false;
+                var rule=prefab==stock.slime?stock.slimes:prefab==stock.skeleton?stock.unarmedSkeletons:
+                    prefab==baker.npcPrefab?stock.goblins:stock.kobolds;
+                if(!rule.Available)return false;
                 var nav=prefab.GetComponent<NavMeshAgent>();
                 filter.agentTypeID=nav.agentTypeID;
                 var capsule=prefab.GetComponent<CharacterController>();
@@ -322,8 +326,10 @@ namespace DungeonGen
                 if(!Place(site,wet?.1f:1,wet?3:4.8f,radius,!wet,out var pos,height:Max(nav.height,capsule?capsule.height:0),open:cost>=5))return false;
                 Vector3 facing=Vector3.ProjectOnPlane(entry.position-pos,Vector3.up).normalized;
                 if(cost>=5)OpenApproach(pos,entry.position,filter,mask,out facing);
+                rule.placed++;
                 var mob=Instantiate(prefab,pos,Quaternion.LookRotation(facing),actors);
                 mob.name=title;
+                DungeonPopulation.Veteran(mob.transform,depth);
                 var end=pos;
                 var duty=wet?DungeonPopulation.Duty.Forage:DungeonPopulation.Duty.Guard;
                 if(patrol && NavMesh.SamplePosition(pos+facing*4,out var other,1.2f,filter)
@@ -350,8 +356,9 @@ namespace DungeonGen
 
             var camp=camps.Count>0?camps[0]:Local(path[path.Length-5]);
             var farBank=Local(path[path.Length-5]);
-            if(trollDen && art.chest && StockDen(actors,entry.position,filter,mask,art.chest,finds,out var hoard)){
+            if(trollDen && art.chest && StockDen(actors,entry.position,filter,mask,art.chest,finds,gen.Loot,out var hoard)){
                 budget=Max(0,budget-5);
+                stock.cavernTrolls.placed++;
                 reserved.Add(hoard);
                 Vector3 apron=hoard+transform.right*Hand;
                 Relic("debris_bones_02",apron+transform.forward*.89f,.87f,"Stripped bones");
@@ -370,14 +377,20 @@ namespace DungeonGen
             // Spend a slime slot when possible and keep the bank encounter in richer caves.
             filter.agentTypeID=0;
             var poolSite=Stream(PoolZ-1.42f);
-            bool ambush=inhabited && river && (Layout==CavernType.Flooded || gen.DecorSalt(80445)%4!=0) &&
+            bool ambush=stock.stoneToads.Available && inhabited && river && (stock.stoneToads.Need>0 || Layout==CavernType.Flooded || gen.DecorSalt(80445)%4!=0) &&
                 Place(poolSite,.65f,3.6f,.5f,false,out var hidden,height:.98f,pool:true) &&
                 StoneToad.Spawn(actors,player,hidden,entry.position,this);
-            if(ambush)budget=Max(0,budget-1);
-            if(inhabited && (!ambush || budget>0) && (Place(Stream(16),1.25f,4.8f,.52f,true,out var bank,height:.95f) ||
-                Place(Stream(PoolZ),1.25f,4.8f,.52f,true,out bank,height:.95f)) &&
-                StoneToad.Spawn(actors,player,bank,transform.TransformPoint(Stream(16))))
+            if(ambush){budget=Max(0,budget-1);stock.stoneToads.placed++;}
+            int banks=stock.stoneToads.Groups(DungeonPopulation.CampaignEncounters && depth==2 && ambush?0:1);
+            for(int i=0;i<banks && inhabited && ((!ambush && i==0) || budget>0);i++)
+            {
+                var reach=Stream(16+4*(i/stock.stoneToads.Size%3));
+                if(!(Place(reach,1.25f,4.8f,.52f,true,out var bank,height:.95f) ||
+                    Place(Stream(PoolZ),1.25f,4.8f,.52f,true,out bank,height:.95f)) ||
+                    !StoneToad.Spawn(actors,player,bank,transform.TransformPoint(reach)))break;
+                stock.stoneToads.placed++;
                 budget=Max(0,budget-1);
+            }
             int pools=Layout==CavernType.Flooded?3:Layout==CavernType.WeepingGrotto?1:2;
             for(int i=0;i<pools && budget>0;i++)
                 Resident(slime,"Spring Slime",Stream(i==0?PoolZ:i==1?18:SpringZ),1,true);
@@ -405,7 +418,7 @@ namespace DungeonGen
                 return q;
             }
             CavernToadlet.Scatter(actors,player,this,new[]{Shore(12,1),Shore(17,-1),Shore(22,1),
-                Shore(27,-1),Shore(29,1),Shore(15,1)},gen.DecorSalt(80448));
+                Shore(27,-1),Shore(29,1),Shore(15,1)},gen.DecorSalt(80448),stock.toadlets);
             lights=GetComponentsInChildren<Light>().Where(l=>l.enabled).ToArray();
             if(Layout==CavernType.Gallery || (gen.DecorSalt(80440)&int.MaxValue)%5==2){
                 filter.agentTypeID=0;

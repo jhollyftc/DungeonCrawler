@@ -104,6 +104,12 @@ namespace DungeonGen
         public bool debugCulling = false;
 
         readonly List<Renderer> tracked = new List<Renderer>();
+        // A portal needs authored renderers even when the player's grid has culled them.
+        internal void CollectHidden(HashSet<Renderer> hidden)
+        {
+            for(int i=0;i<tracked.Count;i++)
+                if(!lastVisible[i] && tracked[i])hidden.Add(tracked[i]);
+        }
         // What WE last decided for each tracked renderer, parallel to `tracked`. Writing only on
         // a CHANGE keeps this off the native side almost entirely, and means a renderer some
         // other system switched off is not fought over every frame.
@@ -120,6 +126,36 @@ namespace DungeonGen
         // for ALL of them at once whenever the visibility set is rebuilt. `enabled` is the AND of
         // the two, so each needs its own remembered answer or the pass that runs second would
         // undo the pass that ran first.
+        // Visibility only indexes nonnegative cells. Keep campaign masonry
+        // distinct from loose items (-1) so the length of the nave fits in view.
+        const int CampaignWingCell = -2;
+        const int SanctuaryCell = -3;
+        CampaignWing sanctuary;
+        bool showingHall;
+
+        // The first sightline is longer on seeds with a long exit corridor.
+        // Open the entire view together before reaching the arch, independent
+        // of the sliced distance pass. Keep normal culling in the rest of the level.
+        void UpdateApproach(Vector3 eye)
+        {
+            if (!sanctuary) return;
+            Vector3 p = sanctuary.transform.InverseTransformPoint(eye);
+            float margin = showingHall ? 5f : 0f;
+            bool visible = p.z >= sanctuary.approachStart - 18f - margin && p.z < 86f + margin
+                && Mathf.Abs(p.x - 3f) < 19f + margin && Mathf.Abs(p.y) < 13f + margin;
+            if (visible == showingHall) return;
+            showingHall = visible;
+            if (!visible) return;
+
+            for (int i = 0; i < cells.Count; i++)
+            {
+                if (cells[i] != SanctuaryCell || !tracked[i]) continue;
+                lastInRange[i] = true;
+                if (lastVisible[i] || !lastUnoccluded[i]) continue;
+                tracked[i].enabled = lastVisible[i] = true;
+                culledCount--;
+            }
+        }
         readonly List<int> cells = new List<int>();
         readonly List<bool> lastUnoccluded = new List<bool>();
         readonly List<bool> lastInRange = new List<bool>();
@@ -133,6 +169,8 @@ namespace DungeonGen
         /// occlusion needs a static scene, and the dungeon does not exist until Generate() runs.
         /// </summary>
         [System.NonSerialized] public DungeonVisibility visibility;
+        DungeonVisibility appliedVisibility;
+        int appliedRevision;
 
         int cursor;
         int culledCount;
@@ -166,6 +204,7 @@ namespace DungeonGen
         /// <summary>Called by DungeonVisualizer at the end of BuildMesh, after every placer has run.</summary>
         public void Rebuild()
         {
+            appliedVisibility = null;
             UpdateNpcVisibility(default, true);
             actors.Clear();
             visualizer = GetComponent<DungeonVisualizer>();
@@ -177,6 +216,8 @@ namespace DungeonGen
                 foreach (var d in style.propDetails)
                     if (d.source && d.distant && d.distance >= 6f && d.source.subMeshCount == d.distant.subMeshCount)
                         props[d.source] = d;
+            sanctuary = null;
+            showingHall = false;
             tracked.Clear();
             lastVisible.Clear();
             authoredShadows.Clear();
@@ -198,6 +239,11 @@ namespace DungeonGen
                 }
                 if (child.name=="DungeonGrotto" || IsExcluded(child.name)) continue;
 
+                // The hand-built approaches occupy EMPTY cells outside the flood fill.
+                // They still use the normal distance and shadow budgets.
+                bool wing = child.TryGetComponent<CampaignWing>(out var campaign);
+                bool arrival = wing && campaign.arrivalWing;
+                if (arrival) sanctuary = campaign;
                 buffer.Clear();
                 child.GetComponentsInChildren(true, buffer);
                 foreach (var r in buffer)
@@ -219,7 +265,7 @@ namespace DungeonGen
                     // prop that did would simply be culled by the cell it was born in. Cheaper
                     // than a transform read per renderer per sweep, which is the cost this whole
                     // component exists to avoid.
-                    cells.Add(visibility != null ? visibility.IndexOf(r.transform.position) : -1);
+                    cells.Add(arrival ? SanctuaryCell : wing ? CampaignWingCell : visibility != null ? visibility.IndexOf(r.transform.position) : -1);
                     lastUnoccluded.Add(true);
                     lastInRange.Add(true);
                 }
@@ -229,6 +275,21 @@ namespace DungeonGen
                 Debug.Log($"[Cull] tracking {tracked.Count} generated renderer(s) beyond {cullDistance}m " +
                           $"(+{hysteresis}m hysteresis), {checksPerFrame}/frame — " +
                           $"a full sweep every {Mathf.CeilToInt(tracked.Count / Mathf.Max(1f, checksPerFrame))} frame(s).", this);
+        }
+
+        // A swallowed pickup is no longer in its authored cell. Keep distance
+        // culling active for this renderer as the slime travels and releases it.
+        internal void UnpinLoot(Renderer item)
+        {
+            int i=tracked.IndexOf(item);
+            if(i<0)return;
+            cells[i]=-1;
+            lastUnoccluded[i]=true;
+            if(!lastVisible[i] && lastInRange[i])
+            {
+                item.enabled=lastVisible[i]=true;
+                culledCount--;
+            }
         }
 
         bool IsExcluded(string rootName)
@@ -273,8 +334,15 @@ namespace DungeonGen
             // several frames after the wall stopped hiding it. Distance tolerates that latency
             // because it changes gradually and has a hysteresis band; occlusion changes all at
             // once, at exactly the moment you are looking.
-            if (visibility != null && visibility.RefreshFor(cam.position))
+            // The instancer may have refreshed the shared grid in Update. A false
+            // return from RefreshFor only means that the grid is already current.
+            Vector3 eye = cam.position;
+            UpdateApproach(eye);
+            visibility?.RefreshFor(eye);
+            if (visibility != null && (visibility != appliedVisibility || visibility.Revision != appliedRevision))
             {
+                appliedVisibility = visibility;
+                appliedRevision = visibility.Revision;
                 for (int i = 0; i < tracked.Count; i++)
                 {
                     var rr = tracked[i];
@@ -293,13 +361,16 @@ namespace DungeonGen
                 }
             }
 
-            Vector3 eye = cam.position;
             UpdateNpcVisibility(eye);
             UpdatePropMeshes(eye);
             float off = cullDistance * cullDistance;
             float on = (cullDistance - Mathf.Max(0f, hysteresis));
             on *= on;
 
+            // The Rose sits 23 m beyond the threshold. Wake the nave before
+            // the player reaches the last arch, even on tighter dungeon settings.
+            float wingOn = Mathf.Max(on, 36f * 36f);
+            float wingOff = Mathf.Max(off, 40f * 40f);
             bool splitShadows = shadowDistance > 0f;
             float shadowOff = shadowDistance * shadowDistance;
             float shadowOn = Mathf.Max(0f, shadowDistance - Mathf.Max(0f, hysteresis));
@@ -328,7 +399,9 @@ namespace DungeonGen
 
                 // Squared distance, and the transform read is the reason this is sliced.
                 float sq = (r.transform.position - eye).sqrMagnitude;
-                bool inRange = lastInRange[cursor] ? sq <= off : sq <= on;
+                bool inRange = cells[cursor] == CampaignWingCell || cells[cursor] == SanctuaryCell
+                    ? (showingHall && cells[cursor] == SanctuaryCell) || sq <= (lastInRange[cursor] ? wingOff : wingOn)
+                    : sq <= (lastInRange[cursor] ? off : on);
                 lastInRange[cursor] = inRange;
 
                 bool visible = inRange && lastUnoccluded[cursor];
@@ -360,6 +433,7 @@ namespace DungeonGen
 
         void RestoreAll()
         {
+            appliedVisibility = null;
             UpdateNpcVisibility(default, true);
             UpdatePropMeshes(default, true);
             for (int i = 0; i < tracked.Count; i++)

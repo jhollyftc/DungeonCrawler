@@ -97,7 +97,10 @@ namespace DungeonGen
                 case PropAnchor.NearPropAsset:
                     yield return "§Host";
                     yield return "hostLabel";
-                    yield return "flankHost";
+                    yield return "companionLayout";
+                    var layout = (CompanionLayout)prop.FindPropertyRelative("companionLayout").enumValueIndex;
+                    if (layout == CompanionLayout.Adjacent) yield return "flankHost";
+                    if (layout == CompanionLayout.WallStation) yield return "wallGap";
                     yield return "chancePerHost";
                     yield return "§Placement";
                     yield return "yawRange";
@@ -150,6 +153,7 @@ namespace DungeonGen
                 }
 
                 case PropAnchor.WallMounted:
+                    yield return "varyModels";
                     yield return "§Count";
                     yield return "guaranteed";
                     if (guaranteed) yield return "count";
@@ -181,6 +185,7 @@ namespace DungeonGen
                     yield return "snapToInsideCorner";
                     if (!insideCorner) yield return "snapToWall";
                     if (!insideCorner && prop.FindPropertyRelative("snapToWall").boolValue) yield return "wallRun";
+                    if (!insideCorner && prop.FindPropertyRelative("snapToWall").boolValue) yield return "needsClearWall";
                     if (insideCorner || prop.FindPropertyRelative("snapToWall").boolValue) yield return "wallGap";
                     if (!insideCorner) yield return "subCellJitter"; // corner ignores jitter
                     yield return "minSpacing";

@@ -2969,9 +2969,9 @@ MonoBehaviour:
   investigationTimeout: 9
   reactionTime: {x: 0.16, y: 0.38}
   searchAngle: 72
-  engageDistance: 1.36
-  tooCloseDistance: 1.12
-  persistentBackstep: 1
+  engageDistance: 1.53
+  tooCloseDistance: 0.88
+  persistentBackstep: 0
   retreatStepDistance: 0.85
   approachHysteresis: 1.065
   repathThreshold: 0.5
@@ -3008,13 +3008,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcPerception
   faction: 1
-  maxHearRadius: 8
-  viewRadius: 10
-  viewAngle: 65
+  maxHearRadius: 10
+  viewRadius: 13
+  viewAngle: 110
   eyeHeight: 1.25
   sightBlockMask:
     serializedVersion: 2
-    m_Bits: 63
+    m_Bits: 3263
   sightGainPerSecond: 2.5
   hearGain: 0.6
   decayPerSecond: 0.35
@@ -3359,23 +3359,22 @@ MonoBehaviour:
   combatBus: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   stepBus: {fileID: -2029272390745678996, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   idle:
-  - {fileID: 8300000, guid: a9f77714bd6c6c74283ced47b8dee3f1, type: 3}
-  - {fileID: 8300000, guid: 883632c7908823844b04ff9368f6cd7a, type: 3}
-  - {fileID: 8300000, guid: 5eb56c8325219454fb0d156925c084f4, type: 3}
+  - {fileID: 8300000, guid: c9000bd2bf2e417db52a0f501b48eb5e, type: 3}
+  - {fileID: 8300000, guid: f7674524c11e4890b57688e49a254ac1, type: 3}
+  - {fileID: 8300000, guid: cf7623af70bd4aa7bc43b7a91827622c, type: 3}
   alert:
-  - {fileID: 8300000, guid: 68439e01df9c51f4aadceaaec621a512, type: 3}
-  - {fileID: 8300000, guid: 0e87b9fee993c354aa8c010bd14b2c93, type: 3}
-  - {fileID: 8300000, guid: 1ded80a1644db02438a693069bc13d21, type: 3}
+  - {fileID: 8300000, guid: e6d110aa65b94d418952c952518efc52, type: 3}
+  - {fileID: 8300000, guid: de79edb59c0c4db6b2f1874b4879d5c4, type: 3}
+  - {fileID: 8300000, guid: 9bc67268657449d59e100d7a459ed81b, type: 3}
   taunt:
   - {fileID: 8300000, guid: 2d11e11c5cb15544abf5feb78ce4ede6, type: 3}
   - {fileID: 8300000, guid: d51d29c8c6f82b24180ddfd39aac171b, type: 3}
   - {fileID: 8300000, guid: 704ffa645c2aec14080a88225ebe310a, type: 3}
   attack:
-  - {fileID: 8300000, guid: 303035e7365c8d845b4b5d2fae186ce5, type: 3}
-  - {fileID: 8300000, guid: 526348833901a9843a7c7881ba518ed2, type: 3}
-  - {fileID: 8300000, guid: a9a67848cbb68d64382cb86997bf8876, type: 3}
-  - {fileID: 8300000, guid: dfedf8db17866504bb3b67d2679d60a0, type: 3}
-  - {fileID: 8300000, guid: c7a10923e3bde204cb1f2f0d0ee325b3, type: 3}
+  - {fileID: 8300000, guid: c19435815a1d402b89a9f644b4bd5747, type: 3}
+  - {fileID: 8300000, guid: ee98fa39e654421f978897d932b8fb60, type: 3}
+  - {fileID: 8300000, guid: b5dd379b2d774ab7b45124ef01b21566, type: 3}
+  - {fileID: 8300000, guid: d4315c1fdb824ae8acba5289e7661da2, type: 3}
   hurt:
   - {fileID: 8300000, guid: 6fc72214a72d18748a3a2c31397f81df, type: 3}
   - {fileID: 8300000, guid: 34f332397a6a31748a296d7ca09dae50, type: 3}
@@ -3387,28 +3386,34 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 2dbc4f0e7753ff346862a6838bde8708, type: 3}
   - {fileID: 8300000, guid: f54423ff17a06124480ff09ca39e5fbb, type: 3}
   death:
-  - {fileID: 8300000, guid: 7a900a852dfcbaf4287e58078e83a705, type: 3}
-  - {fileID: 8300000, guid: 31129f4c50a5fa94e9acb33c19854286, type: 3}
-  - {fileID: 8300000, guid: ac0bd0e8bbe42a54cb3a0b9060fb80c0, type: 3}
+  - {fileID: 8300000, guid: 0555c2cda93c434a8b9374cd2ced1ee7, type: 3}
+  - {fileID: 8300000, guid: af39f276e9e947b0a61af89b2cf18d5a, type: 3}
+  - {fileID: 8300000, guid: 3cbf824c3c034e5fbfe03c63ec620e7e, type: 3}
   steps:
-  - {fileID: 8300000, guid: 693ae67a09b549559492041a6298a595, type: 3}
-  - {fileID: 8300000, guid: 436ec8aed6c540e6869bec85cf41beba, type: 3}
-  - {fileID: 8300000, guid: 8de740cd74294d6a95f30c519f20b967, type: 3}
-  - {fileID: 8300000, guid: 56fd6a8e182245daa72d96cfbe75127e, type: 3}
-  - {fileID: 8300000, guid: ee485aed1d114d7eaa9bb00b8fef6488, type: 3}
+  - {fileID: 8300000, guid: 84a6a0feca99462eb2b9c3865351a5d4, type: 3}
+  - {fileID: 8300000, guid: af27b5f11ac24df4bcf962f1464d831a, type: 3}
+  - {fileID: 8300000, guid: b6dd6d22dc7d48a9a3aa4bc535e2717e, type: 3}
+  - {fileID: 8300000, guid: 5c2fd8078af94af9b3fa869e6d3c131a, type: 3}
+  - {fileID: 8300000, guid: a7b5eabd2aa742348de70b33ccc59262, type: 3}
   hook: []
   slam: []
   stomp: []
   fall: []
+  armedSteps:
+  - {fileID: 8300000, guid: 1f9ee4d02b2d41748faf223e1e4728e2, type: 3}
+  - {fileID: 8300000, guid: 1c1180be8686421ea0fd4832ab787956, type: 3}
+  - {fileID: 8300000, guid: 692c10d546e44267b7079787eb2fd433, type: 3}
+  - {fileID: 8300000, guid: 527b85f866304b9398fa5162ba6ca860, type: 3}
+  - {fileID: 8300000, guid: 70d48e6526d347b9885c24211f44b837, type: 3}
   voiceLevel: 0.58
-  stepLevel: 0.31
-  contactLevel: 0.8
+  stepLevel: 0.37
+  contactLevel: 0.64
   lunge: []
   lash: []
   swing:
-  - {fileID: 8300000, guid: 03dfd59e012d31e4cb728425f16c5848, type: 3}
-  - {fileID: 8300000, guid: 9df0ca354d549ba4fb25c01b7fb0f721, type: 3}
-  - {fileID: 8300000, guid: e847368209be5e44d8b4b04ec576420b, type: 3}
+  - {fileID: 8300000, guid: 38e5a2457d774e45b5ee11299021a4d4, type: 3}
+  - {fileID: 8300000, guid: 3cac80d473d54adc9a0528ebc119d2a4, type: 3}
+  - {fileID: 8300000, guid: 0a93566ca7c8499999cacfb87b754bec, type: 3}
   surfaces: {fileID: 0}
 --- !u!114 &1381824461159446178
 MonoBehaviour:

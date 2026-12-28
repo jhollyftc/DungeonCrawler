@@ -1,0 +1,559 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c7f0445e23fa94187a125f07a05122, type: 3}
+  m_Name: DepthAtlas
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.DepthAtlas
+  chapters:
+  - title: The Forgotten Prison
+    haze: {r: 0.5294118, g: 0.62352943, b: 0.6627451, a: 1}
+    mix: 0.08
+    density: 1
+    generation: {fileID: 0}
+  - title: The Buried Catacombs
+    haze: {r: 0.6117647, g: 0.6156863, b: 0.5019608, a: 1}
+    mix: 0.3
+    density: 1.05
+    generation: {fileID: 0}
+  - title: The Sunken Depths
+    haze: {r: 0.2627451, g: 0.5568628, b: 0.6666667, a: 1}
+    mix: 0.43
+    density: 1.09
+    generation: {fileID: 0}
+  - title: The Hollow Sanctum
+    haze: {r: 0.6, g: 0.48235294, b: 0.7254902, a: 1}
+    mix: 0.36
+    density: 1.06
+    generation: {fileID: 0}
+  - title: The Buried Kingdom
+    haze: {r: 0.7764706, g: 0.5647059, b: 0.34509805, a: 1}
+    mix: 0.33
+    density: 0.97
+    generation: {fileID: 0}
+  - title: The Abyss
+    haze: {r: 0.6117647, g: 0.31764707, b: 0.28235295, a: 1}
+    mix: 0.4
+    density: 1.11
+    generation: {fileID: 0}
+  - title: The Forgotten Throne
+    haze: {r: 0.92156863, g: 0.7647059, b: 0.50980395, a: 1}
+    mix: 0.42
+    density: 1.02
+    generation: {fileID: 0}
+  depths:
+  - title: The Lower Cells
+    id: 1
+    chapter: 0
+    campaignReady: 1
+    objective: Reach the Sanctuary arch
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 0
+    regions: []
+  - title: "The Gaolers\u2019 Walk"
+    id: 2
+    chapter: 0
+    campaignReady: 1
+    objective: Descend to Depth 3
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 1
+    regions:
+    - definition: {fileID: 11400000, guid: eb48f8ffab2e1b8429c9d4b271767259, type: 2}
+      minDepth: 2
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 2
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: c36a44becfdca154a9b6821361156d29, type: 2}
+      minDepth: 2
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 5d40f47708aca0443b4fff5e815b339e, type: 2}
+      minDepth: 2
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 2
+      weight: 1
+      maxPerRun: 1
+  - title: The High Gallery
+    id: 3
+    chapter: 0
+    campaignReady: 1
+    objective: Defeat the Warden
+    guardian: Prison Warden
+    reward: 8
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 3
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 3
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 3
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 3
+      weight: 1
+      maxPerRun: 1
+  - title: The Burial Halls
+    id: 4
+    chapter: 1
+    campaignReady: 0
+    objective: Cross the burial vaults
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 4
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 4
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 4
+      weight: 1
+      maxPerRun: 1
+  - title: The Ossuary
+    id: 5
+    chapter: 1
+    campaignReady: 0
+    objective: Pass the bone galleries
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 5
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 5
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 5
+      weight: 1
+      maxPerRun: 1
+  - title: The Silent Crypts
+    id: 6
+    chapter: 1
+    campaignReady: 0
+    objective: Reach the running water
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 6
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 6
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: c36a44becfdca154a9b6821361156d29, type: 2}
+      minDepth: 6
+      weight: 1
+      maxPerRun: 1
+  - title: The Weeping Stone
+    id: 7
+    chapter: 2
+    campaignReady: 0
+    objective: Follow the underground streams
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: c36a44becfdca154a9b6821361156d29, type: 2}
+      minDepth: 7
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 7
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 7
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: eb48f8ffab2e1b8429c9d4b271767259, type: 2}
+      minDepth: 7
+      weight: 1
+      maxPerRun: 1
+  - title: The Drowned Halls
+    id: 8
+    chapter: 2
+    campaignReady: 0
+    objective: Cross the drowned halls
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: c36a44becfdca154a9b6821361156d29, type: 2}
+      minDepth: 8
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 8
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 8
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 8
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: eb48f8ffab2e1b8429c9d4b271767259, type: 2}
+      minDepth: 8
+      weight: 1
+      maxPerRun: 1
+  - title: The Crystal Deep
+    id: 9
+    chapter: 2
+    campaignReady: 0
+    objective: Defeat the guardian of the roots
+    guardian: Guardian of the flooded roots
+    reward: 1
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: eb48f8ffab2e1b8429c9d4b271767259, type: 2}
+      minDepth: 9
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: c36a44becfdca154a9b6821361156d29, type: 2}
+      minDepth: 9
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 9
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 9
+      weight: 1
+      maxPerRun: 1
+  - title: The Forsaken Abbey
+    id: 10
+    chapter: 3
+    campaignReady: 0
+    objective: Cross the empty cloister
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 2
+    regions:
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 10
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 10
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 10
+      weight: 1
+      maxPerRun: 1
+  - title: The Hollow Chapel
+    id: 11
+    chapter: 3
+    campaignReady: 0
+    objective: Reach the sanctum
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 11
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 11
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 11
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 11
+      weight: 1
+      maxPerRun: 1
+  - title: The Black Sanctum
+    id: 12
+    chapter: 3
+    campaignReady: 0
+    objective: Defeat the sanctum guardian
+    guardian: Sanctum guardian
+    reward: 2
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 12
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 12
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 12
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 12
+      weight: 1
+      maxPerRun: 1
+  - title: The Forgotten Court
+    id: 13
+    chapter: 4
+    campaignReady: 0
+    objective: Enter the royal vaults
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 13
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 13
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 5d40f47708aca0443b4fff5e815b339e, type: 2}
+      minDepth: 13
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 13
+      weight: 1
+      maxPerRun: 1
+  - title: The Gilded Vaults
+    id: 14
+    chapter: 4
+    campaignReady: 0
+    objective: Cross the royal vaults
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 14
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 14
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 5d40f47708aca0443b4fff5e815b339e, type: 2}
+      minDepth: 14
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 14
+      weight: 1
+      maxPerRun: 1
+  - title: The Fallen Citadel
+    id: 15
+    chapter: 4
+    campaignReady: 0
+    objective: Reach the abyss
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 15
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 15
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 15
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 15
+      weight: 1
+      maxPerRun: 1
+  - title: The Ashen Descent
+    id: 16
+    chapter: 5
+    campaignReady: 0
+    objective: Follow the ash
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 16
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 16
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 16
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 16
+      weight: 1
+      maxPerRun: 1
+  - title: The Lightless Reach
+    id: 17
+    chapter: 5
+    campaignReady: 0
+    objective: Find the bastion
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 3
+    regions:
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 17
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: a47fd2c7ff8e0a64c83098f93520a247, type: 2}
+      minDepth: 17
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 17
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 17
+      weight: 1
+      maxPerRun: 1
+  - title: The Inverted Bastion
+    id: 18
+    chapter: 5
+    campaignReady: 0
+    objective: Defeat the last sentinel
+    guardian: Last sentinel
+    reward: 4
+    generation: {fileID: 0}
+    count: 4
+    regions:
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 18
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 18
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 18
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 18
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 18
+      weight: 1
+      maxPerRun: 1
+  - title: The Last Dominion
+    id: 19
+    chapter: 6
+    campaignReady: 0
+    objective: Reach the throne
+    guardian: 
+    reward: 0
+    generation: {fileID: 0}
+    count: 4
+    regions:
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 19
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: eb48f8ffab2e1b8429c9d4b271767259, type: 2}
+      minDepth: 19
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 19
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 19
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: f42390df8cd8da6408b9a66ef35f640a, type: 2}
+      minDepth: 19
+      weight: 1
+      maxPerRun: 1
+  - title: The Forgotten Throne
+    id: 20
+    chapter: 6
+    campaignReady: 0
+    objective: Defeat the final guardian
+    guardian: Final guardian
+    reward: 16
+    generation: {fileID: 0}
+    count: 4
+    regions:
+    - definition: {fileID: 11400000, guid: 2fd0d26dd3d82404fa4a61212ce37fd8, type: 2}
+      minDepth: 20
+      weight: 3
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: cf066d559b5ec9945a096ae26175b580, type: 2}
+      minDepth: 20
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 0b7a619997d036749a008b23fdd17338, type: 2}
+      minDepth: 20
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: d57b475b47270ca48aac69a5e8db5840, type: 2}
+      minDepth: 20
+      weight: 1
+      maxPerRun: 1
+    - definition: {fileID: 11400000, guid: 613f30d260b878f4eb0a781389584cb6, type: 2}
+      minDepth: 20
+      weight: 1
+      maxPerRun: 1

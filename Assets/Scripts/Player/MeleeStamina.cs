@@ -37,9 +37,9 @@ namespace DungeonGen
             resume=lastSpend+(Exhausted ? .94f : .64f);
         }
 
-        internal void RewardParry()
+        internal void RewardParry(float extra=0)
         {
-            Current=Mathf.Min(100,Current+Light);
+            Current=Mathf.Min(100,Current+Light+extra+(CampaignInventory.Has(this,GearBook.Thorn)?8:0));
             Exhausted=false;
             resume=Time.time;
             warning=0;
@@ -47,7 +47,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Time.time>=resume) Current=Mathf.MoveTowards(Current,100,30*Time.deltaTime);
+            if (Time.time>=resume) Current=Mathf.MoveTowards(Current,100,(Alchemy.Active(this,Tonic.Endurance)?45:30)*Time.deltaTime);
             if (Current>=40) Exhausted=false;
             if (Time.time-lastSpend>.18f) trail=Mathf.MoveTowards(trail,Current,92*Time.deltaTime);
             trail=Mathf.Max(Current,trail);
@@ -55,6 +55,8 @@ namespace DungeonGen
         }
 
         internal bool InVitals { get; set; }
+        internal float Trail => trail;
+        internal bool Warning => Time.time < warning;
         void OnGUI()
         {
             if (Hitstop.Paused) return;

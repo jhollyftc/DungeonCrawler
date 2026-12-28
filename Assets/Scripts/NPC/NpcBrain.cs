@@ -127,6 +127,7 @@ namespace DungeonGen
 
         void Awake()
         {
+            if (searchMask==0) searchMask=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             body = GetComponent<NpcLocomotion>();
             senses = GetComponent<NpcPerception>();
             TryGetComponent(out slime);
@@ -137,14 +138,27 @@ namespace DungeonGen
             melee = GetComponent<MeleeAttack>();
             health = GetComponent<Health>();
             TryGetComponent(out goblin);
+            if (goblin)
+            {
+                TryGetComponent(out talkAudio);
+                TryGetComponent(out talkHead);
+                TryGetComponent(out talkEyes);
+            }
             vis = FindObjectOfType<DungeonVisualizer>();
             BeginIdle();
         }
 
         void Update()
         {
+            if (conversation != null && conversation.first == this) conversation.Tick();
+            if (discovery && !Relaxed)
+            {
+                LeaveBody();
+                body.Stop();
+            }
             if (Time.time < pushedUntil) return;
             if (goblin && CheckFlight()) return;
+            if (goblin || kobold) TickPatrolSignals();
             if (contactAt > Time.time && !CommittedStrike) strikeTarget = null;
             if (ogre && ogre.Busy) return;
             if (kobold && kobold.Busy) return;
@@ -175,6 +189,9 @@ namespace DungeonGen
                 }
             }
 
+            if (discovery && InvestigateBody()) return;
+            if ((state==State.WanderIdle || state==State.WanderWalk) && ListenOnPatrol()) return;
+            if (conversation != null && (state == State.WanderIdle || state == State.WanderWalk) && FaceCompanion()) return;
             switch (state)
             {
                 case State.WanderIdle: TickWanderIdle(); break;
@@ -257,10 +274,11 @@ namespace DungeonGen
 
         void TickWanderIdle()
         {
+            float speed = Time.time < resumeWatch ? 118f : body.turnSpeed;
             if (post != null && Time.time < glanceStart)
-                body.FaceTowards(transform.position + post.Facing);
+                body.FaceTowards(transform.position + post.Facing, speed);
             if (Time.time >= glanceStart)
-                body.FaceTowards(transform.position + (Time.time < glanceUntil ? glanceDirection : idleForward));
+                body.FaceTowards(transform.position + (Time.time < glanceUntil ? glanceDirection : idleForward), speed);
             timer -= Time.deltaTime;
             if (timer <= 0f) PickWanderDestination();
         }
@@ -344,77 +362,6 @@ namespace DungeonGen
 
         // ---------------- Investigate ----------------
 
-        void TickInvestigate()
-        {
-            if (handledClue != senses.ClueVersion)
-            {
-                handledClue = senses.ClueVersion;
-                // Nearby repeated footsteps extend attention without resetting the path.
-                if ((senses.LastKnownPosition - investigatePoint).sqrMagnitude > 0.64f)
-                    BeginInvestigation(false);
-                else if (atInvestigatePoint && timer < lookAroundTime * 0.4f)
-                    timer = lookAroundTime * 0.4f;
-            }
-
-            if (Time.time < reactUntil)
-            {
-                body.FaceTowards(investigatePoint);
-                return;
-            }
-
-            Vector3 offset = investigatePoint - transform.position;
-            if (!atInvestigatePoint)
-            {
-                if (offset.sqrMagnitude > investigateRadius * investigateRadius && Time.time < travelUntil)
-                {
-                    if (stoppedAgent)
-                    {
-                        if (NavMesh.SamplePosition(investigatePoint, out NavMeshHit hit,
-                            vis != null ? vis.cellSize : 3f, body.NavFilter) && body.SetDestination(hit.position))
-                        {
-                            stoppedAgent = false;
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        // A single blocked frame is common while turning or passing another NPC.
-                        blockedTime = body.IsBlocked ? blockedTime + Time.deltaTime : 0f;
-                        // Leave time for a searching Kobold to dislodge a wall grate.
-                        if (blockedTime < (kobold ? 1.45f : .6f) && !body.HasArrived) return;
-                    }
-                }
-
-                // An unreachable clue still deserves a look from the nearest reachable spot.
-                body.Stop();
-                stoppedAgent = true;
-                atInvestigatePoint = true;
-                timer = lookAroundTime;
-                offset.y = 0f;
-                scanForward = offset.sqrMagnitude > 0.09f ? offset.normalized : transform.forward;
-                scanSide = Random.value < 0.5f ? -1f : 1f;
-            }
-
-            timer -= Time.deltaTime;
-            if (timer <= 0f) { Enter(State.WanderIdle); return; }
-            // Study the source, check one side, then the other, pausing at each.
-            float phase = 1f - timer / lookAroundTime;
-            float yaw = phase < 0.22f ? 0f : phase < 0.58f ? searchAngle : -searchAngle;
-            body.FaceTowards(transform.position + Quaternion.AngleAxis(yaw * scanSide, Vector3.up) * scanForward);
-        }
-
-        void BeginInvestigation(bool orient)
-        {
-            handledClue = senses.ClueVersion;
-            investigatePoint = senses.LastKnownPosition;
-            atInvestigatePoint = false;
-            if (orient) body.Stop();
-            stoppedAgent = true;
-            blockedTime = 0f;
-            reactUntil = orient ? Time.time + Random.Range(reactionTime.x, reactionTime.y) : Time.time;
-            travelUntil = reactUntil + investigationTimeout * (Persistent ? 1.6f : 1f);
-        }
-
         void TickAlerted()
         {
             Transform t = senses.CurrentTarget;
@@ -430,13 +377,36 @@ namespace DungeonGen
             }
             body.FaceTowards(t.position);
             if (combat != null && combat.Active && combat.Current != GoblinCombat.Move.Dodge) return;
+            if(goblin && goblin.Defense && goblin.Defense.Defending)
+            {
+                body.Stop();stoppedAgent=true;
+                return;
+            }
             if (Time.time < reactUntil && (t.position - transform.position).sqrMagnitude > engageDistance * engageDistance)
                 return;
             reactUntil = 0f;
 
             float dist = kobold ? kobold.EngagementDistance(t) :
                 ogre ? ogre.EngagementDistance(t) : Vector3.Distance(transform.position, t.position);
-            if ((ogre && ogre.TryHurl(t,dist)) || (necromancer && necromancer.TryCast(t,dist)))
+            if (necromancer && necromancer.isActiveAndEnabled)
+            {
+                // Mages hold a firing position even between spells. Only switch
+                // to the ordinary skeleton swing if the target crowds them.
+                var feet=LimestoneGrotto.Feet(t);
+                dist=Vector3.Distance(transform.position,feet);
+                holdingGround=retreating=false;
+                if (!necromancer.CanEngage(feet,dist))
+                {
+                    Approach(t.position);
+                    return;
+                }
+                body.Stop();
+                stoppedAgent=true;
+                if (dist<=ShrineNecromancer.Touch) TryStrike(t,dist);
+                else necromancer.TryCast(t,feet);
+                return;
+            }
+            if (ogre && ogre.TryHurl(t,dist))
             {
                 body.Stop();
                 holdingGround=retreating=false;
@@ -445,13 +415,34 @@ namespace DungeonGen
             }
             // Keep the original flat-ground reach when the player is uphill.
             // The player pivot lies halfway up the capsule, unlike a mob's feet.
-            if(cavern && !ogre && !kobold){
+            if (slime || (skeleton && !necromancer))
+            {
+                // These contact ranges are measured between feet. A standing
+                // player has a centre pivot, a co-op partner a floor pivot.
+                dist=Vector3.Distance(transform.position,LimestoneGrotto.Feet(t));
+            }
+            else if(cavern && !ogre && !kobold){
                 var feet=LimestoneGrotto.Feet(t);
                 dist=Mathf.Sqrt((feet-transform.position).sqrMagnitude+(feet-t.position).sqrMagnitude);
             }
             if(cavern && !CommittedStrike && Mathf.Abs(LimestoneGrotto.Feet(t).y-transform.position.y)>(ogre?1.45f:.92f)){
                 holdingGround=retreating=false;
                 Approach(t.position);
+                return;
+            }
+            if (slime && slime.CanSpit(dist) && !WaitForAlly(t,dist) && slime.TrySpit(t))
+            {
+                holdingGround=retreating=false;
+                stoppedAgent=true;
+                AnnounceContact(t,slime.ImpactTime+slime.FlightTime);
+                return;
+            }
+            if (!necromancer && skeleton && skeleton.CanPounce(dist) && !WaitForAlly(t,dist) &&
+                skeleton.TryPounce(t,dist))
+            {
+                holdingGround=retreating=false;
+                stoppedAgent=true;
+                AnnounceContact(t,skeleton.Impact);
                 return;
             }
             // Stop at reach instead of indefinitely walking into low cover.
@@ -551,26 +542,38 @@ namespace DungeonGen
                 && body.SetDestination(hit.position);
         }
 
-        void WarnAllies(Vector3 threat)
+        void WarnAllies(Vector3 threat, bool bodyFound = false)
         {
-            if (Time.time < nextCall || !NpcPerception.HearingEnabled || allyAlertRadius <= 0f) return;
-            nextCall = Time.time + 6f;
+            if ((!bodyFound && Time.time < nextCall) || !NpcPerception.HearingEnabled || allyAlertRadius <= 0f) return;
+            if (!bodyFound) nextCall = Time.time + 6f;
             bool warned = false;
             foreach (var ally in NpcPerception.All)
             {
                 if (ally == null || ally == senses || ally.faction != senses.faction || ally.SeesTarget) continue;
-                if (kobold && !ally.TryGetComponent<KoboldEncounter>(out _)) continue;
-                float radius = Mathf.Min(allyAlertRadius, ally.maxHearRadius);
+                NpcBrain receiver=null;
+                if ((goblin || kobold) && !SamePatrol(ally,out receiver)) continue;
+                if (bodyFound && (receiver.IsInvestigating || receiver.IsAlerted)) continue;
+                float radius = Mathf.Min(allyAlertRadius, ally.maxHearRadius * (bodyFound ? 1.6f : 1));
                 Vector3 delta = ally.transform.position - transform.position;
                 if (delta.sqrMagnitude > radius * radius || Mathf.Abs(delta.y) > 2f) continue;
-                // A warning conveys a location, never a live target or another broadcast.
-                if (Physics.Linecast(transform.position + Vector3.up * senses.eyeHeight,
-                    ally.transform.position + Vector3.up * ally.eyeHeight, out var hit,
-                    senses.sightBlockMask, QueryTriggerInteraction.Ignore) &&
-                    !hit.transform.IsChildOf(ally.transform)) continue;
-                ally.ForceAlert(threat, Mathf.Max(0.55f, ally.investigateThreshold));
+                // Direct allies can follow the signal. Around a corner they only
+                // know where the call came from. Investigators never relay it.
+                float loss=AudioOcclusion.Manager.TraceFrom(
+                    ally.transform.position+Vector3.up*ally.eyeHeight,
+                    transform.position+Vector3.up*senses.eyeHeight,out _,out var door,.12f);
+                if (loss>=1 || delta.magnitude>radius*NoiseBus.Transmission(loss)) continue;
+                var clue=loss==0 ? threat : door ?? transform.position;
+                if (door.HasValue) clue.y=ally.transform.position.y;
+                float strength=Mathf.Max(.55f*(1-.55f*loss), ally.investigateThreshold);
+                if(receiver)
+                {
+                    if(!receiver.HearWarning(clue,strength,delta.magnitude))continue;
+                }
+                else ally.ForceAlert(clue,strength);
                 warned = true;
             }
+            if (bodyFound) return;
+            if (warned && goblin && TryGetComponent<CreatureAudio>(out var caller)) caller.WarnPack();
             if (warned && melee != null && !melee.Suppressed && !body.IsPlowed &&
                 (threat - transform.position).sqrMagnitude > 5f)
                 Personality?.Display(Gesture.Signal);
@@ -607,6 +610,7 @@ namespace DungeonGen
             nextTactic = Time.time + 6f;
             if (!afraid && Random.value > (mind.Reckless ? 0.65f : 0.38f)) return false;
             if (!mind.Display(afraid ? Gesture.Fear : Gesture.Taunt)) return false;
+            if (TryGetComponent<CreatureAudio>(out var voice)) voice.GestureCall();
             body.Stop();
             stoppedAgent = true;
             return true;
@@ -657,6 +661,12 @@ namespace DungeonGen
             // a committed strike, a retreat or a dodge already in progress.
             if (threat && !escaping && distance < 2.35f)
             {
+                if(readLight && goblin && goblin.Defense && goblin.Defense.Prepare(repeated))
+                {
+                    if(stepUntil>0)EndFootwork();
+                    body.Stop();stoppedAgent=true;
+                    return true;
+                }
                 if (kobold && Random.value < (repeated ? .88f : .45f))
                 {
                     kobold.Dodge(Random.value < .5f ? -1 : 1);
@@ -867,8 +877,19 @@ namespace DungeonGen
 
         void Enter(State next)
         {
+            bool pursue = goblin && state == State.Alerted && next == State.Investigate && senses.HasLastKnown;
+            trailUntil = pursue ? Time.time + 6f : 0;
+            trailDirection = pursue ? senses.LastMotion : Vector3.zero;
             if (debugBrain && next != state) Debug.Log($"[NPC] {name}: {state} → {next}.", this);
             bool wandering = state == State.WanderIdle || state == State.WanderWalk;
+            if(!wandering && next==State.WanderIdle)
+            {
+                // A coordinated sweep deliberately separates partners. Allow
+                // time to resume patrol before learning a new pairing.
+                companion=null;
+                meetings=0;
+                nextRollCall=Mathf.Max(nextRollCall,Time.time+16);
+            }
             state = next;
 
             switch (next)
@@ -882,10 +903,11 @@ namespace DungeonGen
                     BeginInvestigation(wandering);
                     break;
                 case State.Alerted:
+                    listenUntil=0;
                     opponent = null;
                     if (kobold) kobold.Sentry = false;
                     stepUntil = 0f;
-                    if (Cautious) WarnAllies(senses.LastKnownPosition);
+                    if (Cautious || goblin || kobold) WarnAllies(senses.LastKnownPosition);
                     reactUntil = Time.time + (wandering ? Random.Range(reactionTime.x, reactionTime.y) : 0f);
                     if (wandering) body.Stop();
                     // Fresh latches: a re-alert must not inherit a stale hold or a

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Desecration
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Desecrated ground
+  props: {fileID: 11400000, guid: 9ca5ae28240f2c24eaf1b1520a8e0c56, type: 2}
+  floorGroups:
+  - {fileID: 8125319710525231080, guid: ed1677f2c5bdb7f4f9913b522dcd7a17, type: 3}
+  - {fileID: 4810670503754291921, guid: c21874731f1e20444a34e6f9bbfaef59, type: 3}
+  fringe: {fileID: 0}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 6, y: 8}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 0.9490196, g: 0.27450982, b: 0.24705882, a: 1}
+  habitat: 6
+  lightTint: {r: 0.9490196, g: 0.27450982, b: 0.24705882, a: 1}
+  density: 1.08
+  ambience: {fileID: 8300000, guid: 87436dd79ae44f44fa1b96d60f0d809e, type: 3}
+  gain: 0.21

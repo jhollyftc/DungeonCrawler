@@ -12,6 +12,32 @@ namespace DungeonGen
         readonly List<Mesh> meshes=new();
         readonly List<Material> paints=new();
         Mesh tongue;
+        internal float wear;
+        // Only remove side fangs. The front row carries the saliva anchors.
+        readonly Mesh[] arches=new Mesh[2];
+        // All mimics use the same dental topology. Never read back triangles during combat.
+        static readonly int[][] ivory=new int[2][];
+        static readonly List<int> keptTeeth=new();
+        internal void Crack(int stage)
+        {
+            for(int jaw=0;jaw<arches.Length;jaw++)
+            {
+                var mesh=arches[jaw];
+                if(!mesh)continue;
+                var src=ivory[jaw];
+                const int tooth=10*10*6;
+                int front=src.Length-10*tooth;
+                keptTeeth.Clear();
+                for(int i=0;i<src.Length;i++)
+                {
+                    int fang=(i-front)/tooth;
+                    if(i>=front && stage>=2 && (fang==jaw*5 || (stage>=3 && fang==6-jaw*5) ||
+                        (stage>=4 && fang==jaw*5+2)))continue;
+                    keptTeeth.Add(src[i]);
+                }
+                mesh.SetTriangles(keptTeeth,0,false);
+            }
+        }
         MimicSaliva saliva;
         Transform upper;
         readonly List<Renderer> mouthSurfaces=new();
@@ -102,6 +128,13 @@ namespace DungeonGen
             void Finish(Transform jaw,string label,Material paint)
             {
                 var mesh=Surface(jaw,label,paint);
+                if(paint==bone)
+                {
+                    int row=jaw==upper?1:0;
+                    arches[row]=mesh;
+                    ivory[row]??=faces.ToArray();
+                    if(keptTeeth.Capacity<faces.Count)keptTeeth.Capacity=faces.Count;
+                }
                 mesh.SetVertices(verts);mesh.SetUVs(0,uv);mesh.SetTriangles(faces,0);mesh.RecalculateNormals();
                 verts.Clear();faces.Clear();uv.Clear();
             }
@@ -189,7 +222,7 @@ namespace DungeonGen
                 float u=i/(Rings-1f), wave=time*7-u*5;
                 float drop=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.52f,1,u));
                 spine[i]=new Vector3(.085f*u*Mathf.Sin(wave)*(1-lash),
-                    .45f+reach*(.155f*Mathf.Sin(u*3.14f)+drop*(-.31f+.09f*Mathf.Cos(wave)+bounce*.1f)+lash*u*u*.56f),
+                    .45f+reach*(.155f*Mathf.Sin(u*3.14f)+drop*(-.31f-.12f*wear*(1-lash)+.09f*Mathf.Cos(wave)+bounce*.1f)+lash*u*u*.56f),
                     -.16f+u*(.27f+reach*(.59f+lash*Mathf.Clamp(distance-1.04f,-.44f,1.18f)))-.12f*drop*(1-lash));
             }
             for(int i=0;i<Rings;i++)

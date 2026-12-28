@@ -9,7 +9,7 @@ namespace DungeonGen
     {
         class Actor
         {
-            public int id, tick;
+            public int id, tick, damageTick;
             public Health life;
             public Vector3 position;
             public Quaternion rotation;
@@ -45,7 +45,8 @@ namespace DungeonGen
                     foreach(char ch in c.transform.parent.name)h=h*31+ch;
                     return h*31+c.transform.GetSiblingIndex();
                 }
-                var p=c.transform.position;
+                // A captive pickup sways independently on each peer.
+                var p=c.TryGetComponent<VinePrize>(out var prize)?prize.Anchor:c.transform.position;
                 h=h*31+Mathf.RoundToInt(p.x*10);
                 h=h*31+Mathf.RoundToInt(p.y*10);
                 return h*31+Mathf.RoundToInt(p.z*10);
@@ -132,7 +133,7 @@ namespace DungeonGen
                 if(a.tick>=tick || a.life.IsDead || !(p.sqrMagnitude<1e8f))continue;
                 if(a.tick==0)matched++;
                 a.tick=tick;a.position=p;a.rotation=Quaternion.Euler(0,angle,0);
-                a.life.max=max;a.life.SyncLife(hp);
+                if(tick>a.damageTick){a.life.max=max;a.life.SyncLife(hp);}
             }
         }
         void FollowActors(float k)
@@ -145,6 +146,17 @@ namespace DungeonGen
                 if(a.agent && a.agent.isActiveAndEnabled && a.agent.isOnNavMesh)a.agent.nextPosition=p;
                 tr.SetPositionAndRotation(p,Quaternion.Slerp(tr.rotation,a.rotation,k));
             }
+        }
+        float nextPeerStone;
+        internal static void CastStone(Vector3 start,Vector3 aim)
+        {
+            if(Sharing)current.Send(Msg.Stone,w=>{Write(w,start);Write(w,aim);});
+        }
+        internal static void SetEmber(WallEmber lamp,bool extinguish,bool received=false)
+        {
+            if(!Guest || received)lamp.SetOut(extinguish);
+            if(Sharing && (!received || current.host))
+                current.Send(Msg.Ember,w=>{Write(w,lamp.Wick);w.Write(extinguish);});
         }
         static void Blow(BinaryWriter w,DamageInfo d)
         {
@@ -173,21 +185,48 @@ namespace DungeonGen
             if(d.type==DamageType.Thrown && d.instigator && d.instigator.GetComponentInParent<FirstPersonController>())return true;
             if(!periodic && s.replay==0 && !Down && d.instigator &&
                 (d.instigator.GetComponentInParent<FirstPersonController>() || FactionMember.Of(d.instigator.transform)==Faction.Player))
-                s.Send(Msg.Hit,w=>{w.Write(s.Register(victim));Blow(w,d);});
+                s.Send(Msg.Hit,w=>{w.Write(s.Register(victim));Blow(w,d);w.Write(d.openingStrike);});
             return true;
         }
-        internal static bool Outcome(Health victim,DamageInfo blow)
+        internal static bool Outcome(Health victim,DamageInfo blow,bool periodic,Vector3 site)
         {
             if(!Live || !current.ready || current.changing)return false;
             if(victim==current.self)return true;
             if(current.host && victim!=current.partner)
-                current.Send(Msg.Result,w=>{w.Write(current.Register(victim));w.Write(victim.Current);Blow(w,blow);});
+                current.Send(Msg.Result,w=>{w.Write(current.Register(victim));w.Write(victim.Current);Blow(w,blow);
+                    w.Write((byte)victim.LastOutcome);w.Write(periodic);Write(w,site);w.Write(current.frame);w.Write(victim.max);});
             return false;
         }
         void ReadWorld(Msg op,BinaryReader b)
         {
+            // Resolve reliable events against objects spawned since the previous registry scan.
+            if(pending.Count!=0 && op!=Msg.Pose && op!=Msg.Actors)RefreshObjects();
             switch(op)
             {
+                case Msg.GoblinTalk:
+                    if (!host) HearTalk(b);
+                    return;
+                case Msg.GoblinLine:
+                    if (!host && actors.TryGetValue(b.ReadInt32(), out var actor) && actor.life &&
+                        actor.life.TryGetComponent<NpcCombatAudio>(out var voice))
+                        voice.Goblin?.HearPeer((GoblinLine)b.ReadByte());
+                    return;
+                case Msg.Ember:
+                    var lamp=WallEmber.Find(Read(b));
+                    bool extinguish=b.ReadBoolean();
+                    if(lamp && (!host || (OtherEye && lamp.Reachable(OtherEye.position) &&
+                        (extinguish || peerExposure.Raised>.5f))))SetEmber(lamp,extinguish,true);
+                    return;
+                case Msg.Stone:
+                    var start=Read(b);
+                    var aim=Read(b);
+                    if(OtherEye && Time.time>=nextPeerStone && (OtherEye.position-start).sqrMagnitude<2.25f &&
+                       Mathf.Abs(aim.sqrMagnitude-1)<.01f)
+                    {
+                        nextPeerStone=Time.time+3;
+                        LureStone.Throw(host?OtherEye.position:start,aim);
+                    }
+                    return;
                 case Msg.Pose: Pose(b);return;
                 case Msg.Actors: if(!host)Snapshot(b);return;
                 case Msg.Revive:
@@ -210,12 +249,21 @@ namespace DungeonGen
                             (destination-d.point).sqrMagnitude<reach*reach &&
                             (a.life.transform.position-d.point).sqrMagnitude<64))return;
                         d.instigator=peer.gameObject;
+                        if(b.ReadBoolean() && peerExposure)peerExposure.TryAmbush(a.life.transform,ref d);
                         a.life.TakeDamage(d);
                     }
                     else
                     {
                         d.instigator=peer.gameObject;
-                        replay++;try{a.life.Replicate(remaining,d);}finally{replay--;}
+                        var outcome=(DamageOutcome)b.ReadByte();
+                        bool pulse=b.ReadBoolean();
+                        Vector3 site=Read(b);
+                        // A delayed movement snapshot from before a wound must not heal it.
+                        a.damageTick=b.ReadInt32();
+                        a.life.max=b.ReadSingle();
+                        replay++;
+                        try{a.life.Replicate(remaining,d,outcome,pulse,site);}
+                        finally{replay--;}
                     }
                     return;
                 default:if(op>=Msg.Cut)ReadAction(op,b);else ReadEvent(op,b);return;

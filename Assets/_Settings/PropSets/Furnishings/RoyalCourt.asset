@@ -15,7 +15,7 @@ MonoBehaviour:
   entries:
   - label: Throne
     prefabs:
-    - {fileID: 2261073350949710241, guid: dfbe1588070c90541b97661e7e90d98d, type: 3}
+    - {fileID: 6911440724045629805, guid: c7b3d499bb9d99544bb6045cbb3d0b2b, type: 3}
     varyModels: 0
     wallRun: 0
     clearAboveFurniture: 0
@@ -28,6 +28,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -51,6 +53,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -58,7 +61,7 @@ MonoBehaviour:
     allowCenter: 0
   - label: Guardians
     prefabs:
-    - {fileID: 5802508829567625113, guid: 608a14d252019d94ebd4c4b65172823b, type: 3}
+    - {fileID: 6664927322602708217, guid: 48ef4a4fcdddc5f429ceb255af94ff42, type: 3}
     varyModels: 1
     wallRun: 0
     clearAboveFurniture: 0
@@ -71,12 +74,14 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: Throne
     flankHost: 1
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 1
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
     tintIntensity: 1
-    guaranteed: 0
+    guaranteed: 1
     count: 1
     chancePerCell: 1
     maxPerRoom: 2
@@ -94,10 +99,103 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
     minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Lion carpet
+    prefabs:
+    - {fileID: 175711931284248150, guid: 0ebc009fb4631f1499088bb5e35dbfcf, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 4
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Throne
+    flankHost: 0
+    companionLayout: 5
+    needsClearWall: 0
+    chancePerHost: 1
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 0
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: 0, y: 360}
+    subCellJitter: 0.9
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.1
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Royal lion
+    prefabs:
+    - {fileID: 8629289639986902943, guid: 6effdac58f1e6174d87fc4f694b6819f, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 2
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: Throne
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 0
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.35
+    mountHeight: 3.14
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
+    minRoomHeightCells: 2
     allowCenter: 0
   - label: 
     prefabs:
@@ -114,6 +212,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 1
@@ -137,6 +237,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 1
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -160,6 +261,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -183,6 +286,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -203,6 +307,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -226,6 +332,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -246,6 +353,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -269,8 +378,55 @@ MonoBehaviour:
     mountHeight: 0.98
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Lost colors
+    prefabs:
+    - {fileID: 7568823106872287880, guid: 40984140cdbcbd14cac4a1cd13e0ceef, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: -31, y: 31}
+    subCellJitter: 0.17
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.1
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 0
     minRoomHeightCells: 0
     allowCenter: 0

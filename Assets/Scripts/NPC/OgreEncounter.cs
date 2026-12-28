@@ -158,6 +158,7 @@ namespace DungeonGen
             };
             if (victim.LastOutcome==DamageOutcome.Blocked) distance*=.2f;
             else if(rig.cavernTroll)distance*=1.22f;
+            if(Alchemy.Active(player,Tonic.Stoneblood))distance*=.35f;
             player.AddImpulse(away.normalized * (distance * Mathf.Clamp(player.externalDamping,0,12)));
         }
 

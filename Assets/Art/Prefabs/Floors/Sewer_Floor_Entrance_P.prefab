@@ -305,7 +305,7 @@ MonoBehaviour:
   minPitch: 0.95
   maxPitch: 1.05
   fade: 6
-  breakVolume: 1
+  breakVolume: 0.66
   mixerGroup: {fileID: 5146522473124394012, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
 --- !u!114 &7512660734183516523
 MonoBehaviour:
@@ -323,14 +323,13 @@ MonoBehaviour:
   mixerGroup: {fileID: 0}
   cullDistance: 20
   impactClips:
-  - {fileID: 8300000, guid: 6805713808cda3442a973cca2963508b, type: 3}
-  - {fileID: 8300000, guid: 3d0248269613b5e4da7393fa4574b7e1, type: 3}
-  - {fileID: 8300000, guid: f61b8a078a9328a43be8078fae4e7adb, type: 3}
-  - {fileID: 8300000, guid: c5ffbf2bbd253b840b08058b1660d20c, type: 3}
+  - {fileID: 8300000, guid: d16abc5091ac47668e0c91462ccdd7c6, type: 3}
+  - {fileID: 8300000, guid: 8658292f14a4401eb4b9837b390d9db6, type: 3}
+  - {fileID: 8300000, guid: 20218ab8419f46f6bd0e3c0f3d6b0eab, type: 3}
   fullForceSpeed: 8
   silentBelowSpeed: 1.2
   minimumVolume: 0.25
-  maximumVolume: 1
+  maximumVolume: 0.72
   minimumInterval: 0.08
   alwaysAudibleForce: 0.7
   pitchRange: {x: 0.7, y: 0.8}

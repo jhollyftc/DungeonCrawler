@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Overgrowth
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Overgrowth
+  props: {fileID: 11400000, guid: e246536c72c95e841b2d6230b0809500, type: 2}
+  floorGroups:
+  - {fileID: 2099783398381164348, guid: 20095670a7a682c41a27c9a3fdb18a14, type: 3}
+  - {fileID: 516865492828319930, guid: 16401e01e4a3d1a48b291e36b220bcd4, type: 3}
+  fringe: {fileID: 5411826246693746886, guid: 12c379ee3c647f0429040ea5f58fa8fc, type: 3}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 7, y: 9}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 0.33333334, g: 0.8627451, b: 0.4509804, a: 1}
+  habitat: 0
+  lightTint: {r: 0.33333334, g: 0.8627451, b: 0.4509804, a: 1}
+  density: 1.07
+  ambience: {fileID: 8300000, guid: 016de7fb427ac2e4faf113b3e01c558d, type: 3}
+  gain: 0.14

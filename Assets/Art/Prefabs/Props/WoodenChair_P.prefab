@@ -360,6 +360,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fe5123c3be6569418668e13e27f9ae5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PushableProp
+  foley: 1
   pushMultiplier: 1
   maxPushSpeed: 2
   pushAtContactPoint: 1
@@ -396,13 +397,13 @@ MonoBehaviour:
   mixerGroup: {fileID: 5146522473124394012, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   cullDistance: 20
   impactClips:
-  - {fileID: 8300000, guid: c1aa990b718da2c4487a14eb564b0643, type: 3}
-  - {fileID: 8300000, guid: 3e463fc1682b74c40a028f391296685c, type: 3}
-  - {fileID: 8300000, guid: 680960290e2e15c49bf943a747c04f34, type: 3}
+  - {fileID: 8300000, guid: 8e005fbde8d6449abb83f6a9af640358, type: 3}
+  - {fileID: 8300000, guid: 3cf300815a6d4169b5fff704a3a15463, type: 3}
+  - {fileID: 8300000, guid: 9e7967d8e33948e5932819f124df6364, type: 3}
   fullForceSpeed: 11
   silentBelowSpeed: 0.25
   minimumVolume: 0.05
-  maximumVolume: 1
+  maximumVolume: 0.69
   minimumInterval: 0.12
   alwaysAudibleForce: 0.7
   pitchRange: {x: 2, y: 3.5}
@@ -514,6 +515,7 @@ MonoBehaviour:
   impactDamageAtFullForce: 3
   impactDamageThreshold: 0.35
   surfaceLibrary: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+  timberVoice: 1
   extraBreakBursts: 2
   breakBurstSpread: 0.35
   breakLoudness: 0.9

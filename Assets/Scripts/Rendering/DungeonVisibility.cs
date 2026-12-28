@@ -48,6 +48,10 @@ namespace DungeonGen
         readonly int[] stamp;
         int currentStamp;
 
+        // The instancer and GameObject culler share this solve. Each consumer
+        // can observe the result even when the other one refreshed it first.
+        internal int Revision => currentStamp;
+
         readonly Queue<Vector3Int> frontier = new Queue<Vector3Int>();
         readonly Queue<int> frontierDepth = new Queue<int>();
 
@@ -108,6 +112,7 @@ namespace DungeonGen
         // and a generous apron for the arch and nearby shadow casters.
         internal bool CavernHidesKit(Vector3 eye, Plane[] planes)
         {
+            if(gen.Refuge!=null && gen.Refuge.InWing(eye-origin,out bool behind) && behind)return true;
             var branch = gen.Cavern;
             if (branch == null || !branch.Contains(eye - origin)) return false;
             Vector3 mouth = origin + branch.Entrance;
@@ -120,7 +125,10 @@ namespace DungeonGen
         public bool RefreshFor(Vector3 viewerWorldPos)
         {
             Vector3Int c = CellOf(viewerWorldPos);
-            if(gen.Cavern!=null && gen.Cavern.Contains(viewerWorldPos-origin))c=gen.Cavern.Cell;
+            if(gen.Passage!=null && gen.Passage.Contains(viewerWorldPos-origin))c=gen.Passage.cell;
+            else if(gen.Road!=null && gen.Road.Contains(viewerWorldPos-origin,out _))c=gen.Road.cell;
+            else if(gen.Refuge!=null && gen.Refuge.InWing(viewerWorldPos-origin,out _))c=gen.Refuge.cell;
+            else if(gen.Cavern!=null && gen.Cavern.Contains(viewerWorldPos-origin))c=gen.Cavern.Cell;
             if (everBuilt && c == lastCell) return false;
             lastCell = c;
             Build(c);

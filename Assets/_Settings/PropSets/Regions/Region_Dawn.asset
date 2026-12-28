@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Dawn
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Pale garden
+  props: {fileID: 11400000, guid: b5d6155756e6bbd499e24ad919cfdef6, type: 2}
+  floorGroups:
+  - {fileID: 516865492828319930, guid: 16401e01e4a3d1a48b291e36b220bcd4, type: 3}
+  - {fileID: 2099783398381164348, guid: 20095670a7a682c41a27c9a3fdb18a14, type: 3}
+  fringe: {fileID: 5411826246693746886, guid: 12c379ee3c647f0429040ea5f58fa8fc, type: 3}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 9, y: 11}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 1, g: 0.9137255, b: 0.5764706, a: 1}
+  habitat: 9
+  lightTint: {r: 1, g: 0.9137255, b: 0.5764706, a: 1}
+  density: 0.92
+  ambience: {fileID: 8300000, guid: 4783e211394c29941b0a704c2e28dd7a, type: 3}
+  gain: 0.18

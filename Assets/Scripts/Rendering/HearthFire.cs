@@ -8,6 +8,29 @@ namespace DungeonGen
         readonly HeldTorchFire[] tongues=new HeldTorchFire[5];
         Light glow;
         float seed;
+        AudioSource crackle;
+        void OnDisable()
+        {
+            if(!crackle)return;
+            AudioOcclusion.Unregister(crackle);
+            crackle.Stop();
+        }
+
+        void HearFire(float squaredDistance)
+        {
+            if(!crackle || !crackle.clip)return;
+            if(squaredDistance<81 && !crackle.isPlaying && Time.timeScale>0)
+            {
+                crackle.time=Mathf.Repeat(seed*1.79f,crackle.clip.length);
+                crackle.Play();
+                AudioOcclusion.Register(crackle,.47f);
+            }
+            else if(squaredDistance>100 && crackle.isPlaying)
+            {
+                AudioOcclusion.Unregister(crackle);
+                crackle.Stop();
+            }
+        }
         public Vector3 Facing {get;private set;}
         public Vector3 Bed {get;private set;}
         void Start()
@@ -27,7 +50,24 @@ namespace DungeonGen
             glow.range=7.2f;
             if(logs.TryGetComponent<TorchFlicker>(out var flicker))flicker.SetBaseIntensity(8.5f);
             else glow.intensity=8.5f;
+            PlayerExposure.Register(glow,true);
             seed=Bed.x+Bed.z;
+            var source=new GameObject("Hearth crackle");
+            source.transform.SetParent(transform,false);
+            source.transform.position=Bed+Facing*.3f;
+            crackle=source.AddComponent<AudioSource>();
+            crackle.playOnAwake=false;
+            crackle.clip=Resources.Load<AudioClip>("Playtest/Hearth");
+            crackle.loop=true;
+            crackle.spatialBlend=1;
+            crackle.dopplerLevel=0;
+            crackle.pitch=.91f+.06f*Mathf.Sin(seed);
+            crackle.rolloffMode=AudioRolloffMode.Linear;
+            crackle.minDistance=1.2f;
+            crackle.maxDistance=8.5f;
+            crackle.volume=.47f;
+            var pool=FindAnyObjectByType<TorchAudioPool>();
+            if(pool)AudioBus.Route(crackle,pool.settings.mixerGroup);
             float wide=Mathf.Clamp(Mathf.Max(b.size.x,b.size.z),.7f,1.55f);
             for(int i=0;i<5;i++)
             {
@@ -48,6 +88,7 @@ namespace DungeonGen
             var cam=Camera.main;
             if(!cam)return;
             float distance=(cam.transform.position-Bed).sqrMagnitude;
+            HearFire(distance);
             for(int i=0;i<tongues.Length;i++)
             {
                 var fire=tongues[i];

@@ -11,12 +11,20 @@ namespace DungeonGen
     public static class SurfaceImpact
     {
         internal static event System.Action<SurfaceType, Vector3, Vector3, DamageOutcome, Health> Contact;
+        internal static void GuardFlash(Vector3 p,Vector3 d,DamageOutcome outcome,Health victim)
+            =>Contact?.Invoke(SurfaceType.Metal,p,d,outcome,victim);
         internal static event System.Action<Health, DamageInfo> CreatureDamage;
+        static AudioClip lastImpact;
         internal static event System.Action<RaycastHit,SurfaceType,Vector3,float,Health> Scenery;
+
+        // Spiders use DungeonRat movement, but their hits, like NPC hits, are
+        // drawn by DungeonEffects. Use the same test when skipping the red prefab.
+        static bool UsesCreatureVfx(Health target) =>
+            target.TryGetComponent<NpcBrain>(out _) || target.TryGetComponent<SpiderHunt>(out _);
 
         internal static void ReportDamage(Health target, DamageInfo blow)
         {
-            if (CreatureDamage != null && blow.amount > 0 && target.TryGetComponent<NpcBrain>(out _))
+            if (CreatureDamage != null && blow.amount > 0 && UsesCreatureVfx(target))
                 CreatureDamage(target, blow);
         }
         /// <param name="lib">The shared surface table.</param>
@@ -30,17 +38,20 @@ namespace DungeonGen
             Health victim = null, float damage = 0, bool projectile = false, RaycastHit strike = default)
         {
             // The sac emits its own fluid, membrane and wet impact sound.
-            if (lib == null || (victim && (victim.TryGetComponent<SpiderEgg>(out _) || victim.TryGetComponent<ShadowSpirit>(out _)))) return;
+            if (lib == null || (victim && (victim.TryGetComponent<SpiderEgg>(out _) || victim.TryGetComponent<ShadowSpirit>(out _) || victim.TryGetComponent<AshElemental>(out _)))) return;
             var e = lib.For(surface);
             if (e == null) return;
             bool scenery = Scenery != null && strike.collider && outcome == DamageOutcome.None &&
                 (surface == SurfaceType.Stone || surface == SurfaceType.Wood || surface == SurfaceType.Metal);
             if (scenery) Scenery(strike,surface,dir,damage,victim);
-            if (!scenery || surface == SurfaceType.Metal) Contact?.Invoke(surface, point, dir, outcome, victim);
+            if(victim && (outcome==DamageOutcome.Blocked || outcome==DamageOutcome.Parried) &&
+                victim.TryGetComponent<PatrolGuard>(out var guardPose))
+                guardPose.Contact(outcome,dir);
+            else if (!scenery || surface == SurfaceType.Metal) Contact?.Invoke(surface, point, dir, outcome, victim);
 
             // A creature's resolved damage supplies its own visuals, including
             // lethal hits. Keep the surface sound and the prefab fallback.
-            bool detailed = CreatureDamage != null && victim && victim.TryGetComponent<NpcBrain>(out _) &&
+            bool detailed = CreatureDamage != null && victim && UsesCreatureVfx(victim) &&
                             (surface == SurfaceType.Flesh || surface == SurfaceType.Bone);
             bool shieldClash = Contact != null && outcome != DamageOutcome.None;
             if (e.vfx != null && !detailed && !shieldClash && !scenery)
@@ -51,6 +62,9 @@ namespace DungeonGen
             }
 
             if (!playSfx) return;
+            // Preserve contact VFX without doubling the player's guard event.
+            if ((outcome==DamageOutcome.Blocked || outcome==DamageOutcome.Parried) &&
+                victim && victim.TryGetComponent<PlayerMeleeAudio>(out var player) && player.PlayedGuard)return;
             var clips = e.sfx;
             float volume = e.volume;
             var group = lib.impactMixerGroup;
@@ -84,9 +98,14 @@ namespace DungeonGen
             }
             if (clips != null && clips.Length > 0)
             {
-                AudioClip clip = clips[clips.Length == 1 ? 0 : Random.Range(0, clips.Length)];
+                int index=clips.Length==1 ? 0 : Random.Range(0,clips.Length);
+                if(clips.Length>1 && clips[index]==lastImpact)index=(index+1)%clips.Length;
+                AudioClip clip=clips[index];
+                lastImpact=clip;
                 if (clip == null) return;
                 float pitch = Random.Range(e.pitchRange.x, e.pitchRange.y);
+                if (clips==lib.heavyCuts || clips==lib.finishers) pitch*=.89f;
+                if (clips==lib.cuts) pitch*=.96f;
                 if (sfxSource != null)
                 {
                     sfxSource.pitch = pitch;

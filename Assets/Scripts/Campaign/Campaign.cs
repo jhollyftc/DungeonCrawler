@@ -1,0 +1,412 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace DungeonGen
+{
+    // Solo campaign checkpoints. One suspended route can exist while at home.
+    internal static class Campaign
+    {
+        internal const int Summit=DepthAtlas.PlaytestLimit;
+        internal const int SaveVersion=22;
+        internal static readonly bool GateDemo=(Application.isEditor || Debug.isDebugBuild) &&
+            Array.IndexOf(Environment.GetCommandLineArgs(),"-gateDemo")>=0;
+        internal enum Stage { Cell, Pick, Escape, Sanctuary, Expedition }
+
+        [Serializable]
+        internal struct Kit
+        {
+            public string weapon;
+            public int healing, mana, picks;
+
+            internal static Kit Read(GameObject player)
+            {
+                var belt = player.GetComponent<PotionBelt>();
+                var weapon = player.GetComponent<PlayerWeaponSlots>().CurrentMelee;
+                return new Kit { weapon = weapon ? weapon.name : "", healing = belt.Count,
+                    mana = belt.ManaCount, picks = belt.Lockpicks };
+            }
+
+            internal void Apply(GameObject player)
+            {
+                player.GetComponent<PotionBelt>().RestoreSupplies(healing, mana, picks);
+            }
+        }
+
+        [Serializable]
+        internal class Record
+        {
+            public int version, seed, depth, charge;
+            public Stage stage;
+            [NonSerialized] internal string originalPath;
+            public Kit secured, carried;
+            public GearLedger gear;
+            public float health, mana, explorationSeconds;
+            internal void Report(string milestone)
+            {
+                if(stage==Stage.Expedition)
+                    Debug.Log($"[Ascent] {milestone} | Depth {depth} | seed {seed} | {explorationSeconds:F1}s active exploration | {brokenSeals} seals broken");
+            }
+            public ExpeditionMemory memory;
+            // Only two adjacent depths participate. This slot is the suspended
+            // half of this expedition. Recall has its own active snapshot.
+            public ExpeditionMemory adjacent;
+            public bool legacyAscent, legacyRegions;
+            // ExpeditionMemory identifies spawned actors by hierarchy. Keep a suspended
+            // expedition on its original placement rules until the next fresh run.
+            public bool legacyPopulation;
+            public bool legacyLoot, legacyArmoury, legacyTwoHanded, legacyWorkshop;
+            // Trial is an expedition without a bound spirit. Arrival is its short,
+            // safe interval between crossing the ward and touching the shrine.
+            public bool trial, arrived, collapsed, stairOpen;
+            internal bool Prison => !Bound && !arrived;
+            internal bool LegacyWalk => depth==1 && Bound && (stage==Stage.Expedition || onFoot || linked);
+            internal int MapDepth => depth==1 && !Prison && !LegacyWalk ? 2 : depth;
+            public bool linked, wellSpent, smith, onFoot, sawGate;
+            public bool springSpent;
+            public Tonic tonic;
+            public int doses;
+            public float tonicSeconds;
+            public int learnedTonics;
+            public int learnedControls;
+            public bool heardStillness, heardWell;
+            // Per expedition. Preserve these through recall, even while at home.
+            public int brokenOnDepth;
+            internal int brokenSeals=>((brokenOnDepth>>1)&1)+((brokenOnDepth>>2)&1);
+            internal bool Guarded => depth==DepthAtlas.WardenDepth && gear!=null && !gear.wardenSlain;
+            internal bool CanStart(int landing) => stage==Stage.Sanctuary && !linked && landing>=2 &&
+                DepthAtlas.Current.Playable(landing) && gear!=null && landing<=gear.highestLanding && gear.RouteClear(landing);
+            public Vector3 wellPoint, wellFacing;
+            internal bool CanOpen => Bound && stage==Stage.Expedition && charge==100 && !linked;
+            internal bool CanCharge => Bound && stage==Stage.Expedition && charge<100 && !wellSpent;
+            internal bool Draw()
+            {
+                if(!CanCharge)return false;
+                charge=100;
+                wellSpent=true;
+                return true;
+            }
+
+            internal void KeepLanding(Equipment items,Kit kit,float hp,float mp,ExpeditionMemory snapshot)
+            {
+                memory=snapshot;
+                gear.landing=items.Copy();
+                carried=kit;
+                health=hp;
+                mana=mp;
+            }
+
+            internal bool Suspend()
+            {
+                if(!CanOpen || memory==null || !memory.Valid(this))return false;
+                linked=true;
+                charge=0;
+                gear.Bank(gear.landing);
+                secured=carried;
+                stage=Stage.Sanctuary;
+                return true;
+            }
+
+            internal bool Rejoin(Equipment items,Kit kit)
+            {
+                if(!linked || stage!=Stage.Sanctuary || memory==null || !memory.Valid(this))return false;
+                secured=carried=kit;
+                gear.home=items.Copy();
+                gear.landing=items.Copy();
+                linked=false;
+                stage=Stage.Expedition;
+                return true;
+            }
+
+            internal void ClearDepth()
+            {
+                memory=null;
+                adjacent=null;
+                legacyAscent=legacyRegions=false;
+                legacyPopulation=false;
+                legacyLoot=legacyArmoury=legacyTwoHanded=legacyWorkshop=false;
+                wellPoint=wellFacing=default;
+                linked=wellSpent=onFoot=false;
+            }
+
+            internal Record AfterDeath() => new Record
+            {
+                originalPath=originalPath,version=SaveVersion,depth=1,brokenOnDepth=Bound?brokenOnDepth&2:0,collapsed=Bound,stairOpen=stairOpen,smith=smith,sawGate=sawGate,
+                learnedTonics=learnedTonics,learnedControls=learnedControls,heardStillness=heardStillness,heardWell=heardWell,gear=Bound?gear:null,seed=Bound?Guid.NewGuid().GetHashCode():seed,
+                stage=Bound?Stage.Sanctuary:Stage.Cell, secured=Bound?secured:default
+            };
+
+            internal bool Bound => stage >= Stage.Sanctuary && !trial;
+            internal string Place => stage == Stage.Expedition ? Region(depth) + "  ·  " + depth :
+                Bound ? "Sanctuary" : arrived ? "The broken passage" : stage == Stage.Escape ? "The guard post" : "The forgotten cell";
+        }
+
+        internal static Record Run { get; private set; }
+        internal static bool Active => Run != null && !CoopSession.Live;
+        internal static bool Prisoner => Active && Run.Prison && !Run.trial && !armed;
+        static bool armed;
+        static string SavePath=>Application.isBatchMode ?
+            Path.GetFullPath("Library/FirstBinding/Playtest.json") :
+            Path.Combine(Application.persistentDataPath, "Forgotten.campaign.json");
+        internal static string FileName
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if(DepthReviewProbe.Active)return DepthReviewProbe.SaveFile;
+#endif
+                return GateDemo?SavePath+".gateDemo":SavePath;
+            }
+        }
+        internal static bool LaterSave {get;private set;}
+
+        internal static string Region(int depth)=>DepthAtlas.Current.For(DepthAtlas.Current.At(depth))?.title??"The Dungeon";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void Leave() { Run = null; armed = false; }
+
+        static bool Valid(Kit k) => k.healing >= 0 && k.healing <= PotionBelt.Capacity &&
+            k.mana >= 0 && k.mana <= PotionBelt.Capacity && k.picks >= 0 && k.picks <= PotionBelt.LockpickCapacity;
+
+        internal static Record Load()
+        {
+            LaterSave=false;
+            foreach (var path in new[] { FileName, FileName + ".bak" })
+            {
+                if (!File.Exists(path)) continue;
+                try
+                {
+                    var r = JsonUtility.FromJson<Record>(File.ReadAllText(path));
+                    // Do not fall back onto a shallower backup over a newer campaign.
+                    if(r!=null && (r.version>SaveVersion || r.depth>Summit || r.gear?.highestLanding>Summit ||
+                        r.adjacent?.depth>Summit || r.memory?.depth>Summit || (r.gear?.completedDepths??0)>>Summit!=0))
+                    {
+                        LaterSave=true;
+                        return null;
+                    }
+                    // Inline serialized classes in older Unity saves may deserialize as
+                    // empty instances instead of null. No depth zero exists.
+                    if(r!=null && r.memory!=null && r.memory.depth==0 && !r.linked)r.memory=null;
+                    if(r?.adjacent!=null && r.adjacent.depth==0)r.adjacent=null;
+                    if(r?.adjacent!=null && (r.depth+r.adjacent.depth!=5 || r.depth<2 || r.depth>3 ||
+                        !r.adjacent.Valid(r.adjacent.depth,r.adjacent.seed)))continue;
+                    if(r!=null && r.version<21 && r.tonic==Tonic.Stoneblood && r.doses is 1 or 2)
+                    {
+                        r.tonicSeconds=r.doses*Alchemy.Duration/2;
+                        r.doses=0;
+                    }
+                    if(r!=null && r.version<10 && r.memory!=null)r.legacyAscent=true;
+                    if (r != null && r.version >= 1 && r.version <= SaveVersion && r.depth >= 1 && DepthAtlas.Current.Playable(r.depth) &&
+                        Enum.IsDefined(typeof(Stage), r.stage) && (r.stage == Stage.Expedition || r.depth == 1 || r.linked || r.onFoot)
+                        && (!r.onFoot || r.stage==Stage.Sanctuary && r.depth<=2 && r.memory!=null && !r.linked)
+                        && (!r.trial || r.stage==Stage.Expedition && r.depth==1 && !r.arrived && r.gear!=null)
+                        && (!r.arrived || r.stage==Stage.Escape && r.gear!=null)
+                        && (!r.linked || r.stage==Stage.Sanctuary && r.memory!=null && r.charge==0)
+                        && (r.memory==null || r.memory.Valid(r))
+                        && r.explorationSeconds>=0 && float.IsFinite(r.explorationSeconds) &&
+                        r.charge >= 0 && r.charge <= 100 && (r.Bound || r.charge == 0)
+                        && (r.stage != Stage.Expedition || r.health > 0 && float.IsFinite(r.health) &&
+                            r.mana >= 0 && r.mana <= PlayerMana.Capacity)
+                        && Alchemy.Valid(r) && Valid(r.secured) && Valid(r.carried))
+                    {
+                        if(r.version==1 && r.Bound)r.gear=GearLedger.Begin(r);
+                        if(r.gear!=null && r.version<6)r.gear.work=new();
+                        if(r.gear!=null && r.version<5)r.gear.highestLanding=Mathf.Min(Summit,r.depth);
+                        if(r.version<9 && r.Bound && r.gear!=null)
+                        {
+                            r.collapsed=true;
+                            r.gear.highestLanding=Mathf.Max(2,r.gear.highestLanding);
+                        }
+                        if(r.Bound && (r.gear==null || r.gear.highestLanding<Mathf.Min(Summit,r.depth) ||
+                            r.gear.highestLanding>Summit || (r.brokenOnDepth & ~6)!=0))continue;
+                        if(r.Bound && r.version<8 && r.version!=1 && !r.gear.ConvertStores())continue;
+                        if(r.version<11 && (r.memory!=null || r.adjacent!=null))r.legacyPopulation=true;
+                        if(r.version<14 && (r.memory!=null || r.adjacent!=null))r.legacyArmoury=true;
+                        if(r.version<15 && (r.memory!=null || r.adjacent!=null))r.legacyTwoHanded=true;
+                        if(r.version<16 && (r.memory!=null || r.adjacent!=null))r.legacyWorkshop=true;
+                        if(r.version<12 && (r.memory!=null || r.adjacent!=null))r.legacyLoot=true;
+                        if(r.version<13 && r.gear!=null && r.Bound)
+                        {
+                            r.gear.reinforced=true;
+                            if(r.smith)r.gear.securedParts|=RepairPart.Hammer;
+                            if(r.gear.orra || r.gear.stored?.Exists(i=>i.key==TradeGoods.Ring)==true ||
+                                r.gear.home?.pack?.Exists(i=>i.key==TradeGoods.Ring)==true)
+                                r.gear.securedParts|=RepairPart.Signet;
+                        }
+                        if(r.version<22)
+                        {
+                            r.legacyRegions=r.memory!=null || r.adjacent!=null;
+                            if(r.gear!=null && !GateDemo)r.gear.MigratePrison(r.Bound);
+                            r.originalPath=path;
+                        }
+                        r.version=SaveVersion;
+                        if(!r.Bound && !r.trial && !r.arrived || r.gear!=null && r.gear.Valid())return r;
+                    }
+                    Debug.LogWarning("Invalid campaign checkpoint " + path);
+                }
+                catch (Exception e) { Debug.LogWarning("Cannot read campaign: " + e.Message); }
+            }
+            return null;
+        }
+
+        internal static bool Begin(bool resume)
+        {
+            Leave();
+            if(!resume && Load()==null && LaterSave)return false;
+            Run = resume ? Load() : new Record { version=SaveVersion, seed = Guid.NewGuid().GetHashCode(), depth = 1 };
+            if (Run == null || (!resume && !Save())) { Leave(); return false; }
+            return true;
+        }
+
+        internal static bool Save()
+        {
+            if(DepthCrossing.Streaming)return false;
+            if (!Active) return false;
+            try
+            {
+                var path = FileName;
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                if(Run.originalPath!=null)
+                {
+                    if(!File.Exists(path+".pre-regions"))File.Copy(Run.originalPath,path+".pre-regions");
+                    Run.originalPath=null;
+                }
+                File.WriteAllText(path + ".tmp", JsonUtility.ToJson(Run, true));
+                if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak");
+                else File.Move(path + ".tmp", path);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("Campaign save failed: " + e.Message);
+                PlayerMessage.Show("Checkpoint could not be saved");
+                return false;
+            }
+        }
+
+        internal static void Arm(PlayerLoadout gear)
+        {
+            armed = true;
+            gear.SetPrisoner(false);
+        }
+
+        internal static void TakeKnife(GameObject player)
+        {
+            var run=Run;
+            run.secured=new Kit{weapon="GaolKnife"};
+            run.gear=GearLedger.Begin(run);
+            var kit=run.gear.landing;
+            kit.missingShield=kit.missingTorch=kit.missingBow=true;
+            run.gear.home=kit.Copy();
+            armed=true;
+            player.GetComponent<CampaignInventory>().Restore();
+        }
+
+        internal static void EnterCells(GameObject player)
+        {
+            var run=Run;
+            var bag=player.GetComponent<CampaignInventory>();
+            // Carry the real cell block inventory into the first checkpoint.
+            bag.Items.missingTorch=false;
+            run.secured=Kit.Read(player);
+            run.gear.home=bag.Items.Copy();
+            run.trial=true;
+            Depart(player,1,run.seed);
+        }
+
+        internal static void ReachSanctuary(GameObject player)
+        {
+            var run=Run;
+            if(!run.trial || player.GetComponent<Health>().IsDead)return;
+            run.gear.Bank(player.GetComponent<CampaignInventory>().Items);
+            run.secured=run.carried=Kit.Read(player);
+            run.health=player.GetComponent<Health>().Current;
+            run.mana=player.GetComponent<PlayerMana>().Current;
+            run.ClearDepth();
+            run.stage=Stage.Escape;
+            run.trial=false;
+            run.arrived=true;
+            Save();
+        }
+
+        internal static void Bind(GameObject player)
+        {
+            if (Run.stage != Stage.Escape) return;
+            Run.stage = Stage.Sanctuary;
+            Run.charge = 100;
+            Arm(player.GetComponent<PlayerLoadout>());
+            Run.secured = Kit.Read(player);
+            if(Run.arrived)
+            {
+                var kit=player.GetComponent<CampaignInventory>().Items;
+                kit.missingBow=false;
+                Run.gear.Bank(kit);
+            }
+            Run.arrived=false;
+            Run.collapsed=true;
+            Run.gear ??= GearLedger.Begin(Run);
+            Run.gear.FinishRoute(1);
+            Run.gear.highestLanding=Mathf.Max(2,Run.gear.highestLanding);
+            player.GetComponent<CampaignInventory>().Restore();
+            player.GetComponent<Health>().Heal(float.MaxValue);
+            player.GetComponent<PlayerMana>().RestoreMana(PlayerMana.Capacity);
+            Save();
+        }
+
+        internal static void Depart(GameObject player, int depth, int seed)
+        {
+            var live=player.GetComponent<CampaignInventory>().Items;
+            if(Run.stage==Stage.Sanctuary)
+            {
+                Run.brokenOnDepth&=2; // keep the one-time Lower Cells treasury reward
+                Run.springSpent=false;
+                Run.explorationSeconds=0;
+                Run.gear.home=live.Copy();
+                Run.secured=Kit.Read(player);
+            }
+            if(Run.stage==Stage.Expedition && depth==Run.depth+1)Run.gear.FinishRoute(Run.depth);
+            Run.ClearDepth(); // A fresh expedition discards the other landing as well.
+            Run.gear.highestLanding=Mathf.Max(depth,Run.gear.highestLanding);
+            Run.gear.landing=live.Copy();
+            Run.stage = Stage.Expedition;
+            Run.seed = seed;
+            Run.depth = depth;
+            Run.carried = Kit.Read(player);
+            Run.health = player.GetComponent<Health>().Current;
+            Run.mana = player.GetComponent<PlayerMana>().Current;
+            Save();
+        }
+
+        // Spend unsecured finds first. Record depletion even between landings.
+        internal static void Spent(PotionBelt belt)
+        {
+            if (!Active || !Run.Bound && !Run.trial) return;
+            bool changed = false;
+            void Clamp(ref int count, int max)
+            {
+                if (count <= max) return;
+                count = max;
+                changed = true;
+            }
+            void Reduce(ref Kit kit)
+            {
+                Clamp(ref kit.healing, belt.Count);
+                Clamp(ref kit.mana, belt.ManaCount);
+                Clamp(ref kit.picks, belt.Lockpicks);
+            }
+            Reduce(ref Run.secured);
+            Reduce(ref Run.carried);
+            if (changed) Save();
+        }
+
+        internal static void Died()
+        {
+            Run.Report("Defeated");
+            bool bound = Run.Bound;
+            if(bound)Run.gear.landing=Run.gear.home.Copy();
+            Run=Run.AfterDeath();
+            armed = false;
+            Save();
+        }
+    }
+}

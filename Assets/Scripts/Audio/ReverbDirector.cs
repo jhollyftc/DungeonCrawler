@@ -3,36 +3,12 @@ using UnityEngine.Audio;
 
 namespace DungeonGen
 {
-    /// <summary>
-    /// Reverb that follows the space you are standing in, COMPUTED from the room the generator
-    /// already built rather than hand-placed. Same philosophy as the pit and lintel systems:
-    /// derive from existing data instead of adding an authoring step.
-    ///
-    /// A MIXER BUS, NOT A LISTENER FILTER. An AudioReverbFilter on the AudioListener processes
-    /// the ENTIRE final mix — the music would reverberate with the room, and so would the
-    /// player's own 2D sounds (sword whoosh, bow creak, carry grunt), which are in your hands
-    /// and not in the room. The mixer expresses it correctly: SFX and Ambient SEND to a Reverb
-    /// bus, Music never sends and is dry by construction. This component only steers the three
-    /// exposed parameters on that bus.
-    ///
-    /// SIZE DRIVES IT. A closet and a grand hall are the same shader, the same walls and the
-    /// same torches — the tail length is most of what tells them apart by ear. Interpolated
-    /// between `small` and `hall` by cell count, so a new room type sounds right with no
-    /// authoring at all; `AudioProfile.overrideReverb` is the exception hatch for a crypt that
-    /// wants more wet than its dimensions imply.
-    ///
-    /// CORRIDORS AND PITS were the gap in the first draft, and they are the two most
-    /// acoustically distinctive spaces the generator makes — a corridor is tight slapback, a
-    /// pit is a shaft you cannot see the bottom of. Both come from their own profiles via
-    /// AudioSpace, which is also why this watches the resolved SPACE and not
-    /// PlayerRoomTracker.OnRoomChanged: corridors, alcoves, prisons and pits all have
-    /// CurrentRoom == null, so that event fires for one of the five spaces the game has.
-    /// </summary>
+    // SFX and ambience feed a wet-only mixer return. Music stays dry.
     [DisallowMultipleComponent]
     public class ReverbDirector : MonoBehaviour
     {
         [Header("Mixer")]
-        [Tooltip("The mixer carrying the Reverb bus. The three parameters below must be EXPOSED on its SFX Reverb effect (right-click the parameter > Expose).")]
+        [Tooltip("The mixer carrying the Reverb bus. The parameters below must be EXPOSED on its SFX Reverb effect (right-click the parameter > Expose).")]
         public AudioMixer mixer;
 
         [Tooltip("Exposed parameter name for reverb decay time (seconds).")]
@@ -62,7 +38,6 @@ namespace DungeonGen
 
         DungeonVisualizer vis;
         PlayerRoomTracker tracker;
-        ReverbSettings currentSettings;
         SpaceKind lastKind = SpaceKind.None;
         Room lastRoom;
         bool initialized;
@@ -115,29 +90,32 @@ namespace DungeonGen
             AudioSpace space = AudioSpace.Resolve(vis, tracker);
             if (!space.Valid) return;
 
-            ReverbSettings target = SettingsFor(space);
+            var response = ResolveResponse(space);
+            var target = response.field;
 
             // SNAP on the first resolve rather than easing up from a default. Easing from
             // silence would give every run's first second a wrong-sized room, and the player
             // spawns already standing somewhere specific.
             if (!initialized)
             {
-                currentSettings = target;
+                currentResponse = response;
                 initialized = true;
             }
             else
             {
-                float t = blendSeconds > 0.0001f ? Time.deltaTime / blendSeconds : 1f;
-                currentSettings = ReverbSettings.Lerp(currentSettings, target, Mathf.Clamp01(t));
+                // Reach 95% in blendSeconds regardless of frame rate.
+                float t = blendSeconds > .0001f ? 1f-Mathf.Exp(-3f*Time.deltaTime/blendSeconds) : 1f;
+                currentResponse = Response.Blend(currentResponse, response, t);
             }
 
-            Apply(currentSettings);
+            Apply(currentResponse);
 
-            if (debugReverb && (space.Kind != lastKind || !ReferenceEquals(space.Room, lastRoom)))
+            if (debugReverb && (inCave != wasInCave || space.Kind != lastKind || !ReferenceEquals(space.Room, lastRoom)))
             {
+                wasInCave = inCave;
                 lastKind = space.Kind;
                 lastRoom = space.Room;
-                Debug.Log($"[ReverbDirector] {space.Kind}" +
+                Debug.Log($"[ReverbDirector] {(inCave ? "Cavern" : space.Kind.ToString())}" +
                           (space.Room != null ? $" ({space.Room.Type}, {space.SizeCells} cells)" : "") +
                           $" -> decay {target.decayTime:0.00}s, room {target.room:0}mB, HF {target.roomHF:0}mB");
             }
@@ -165,8 +143,83 @@ namespace DungeonGen
             return ReverbSettings.Lerp(small, hall, t);
         }
 
-        void Apply(ReverbSettings s)
+        // Delay values are seconds, reflection gain is in millibels.
+        // Keep the first bounce distinct from the later diffuse field.
+        struct Response
         {
+            public ReverbSettings field;
+            public float first, late, reflection, hfRatio;
+
+            public Response(ReverbSettings field, float first, float late, float reflection, float hfRatio)
+            {
+                this.field=field;
+                this.first=first;
+                this.late=late;
+                this.reflection=reflection;
+                this.hfRatio=hfRatio;
+            }
+
+            public static Response Blend(Response a, Response b, float t) => new Response(
+                ReverbSettings.Lerp(a.field,b.field,t), Mathf.Lerp(a.first,b.first,t),
+                Mathf.Lerp(a.late,b.late,t), Mathf.Lerp(a.reflection,b.reflection,t),
+                Mathf.Lerp(a.hfRatio,b.hfRatio,t));
+        }
+
+        Response currentResponse;
+        bool inCave, wasInCave;
+        Response ResolveResponse(AudioSpace space)
+        {
+            var branch=vis.Generator.Cavern;
+            var local=tracker.player.position-vis.transform.position;
+            inCave=branch!=null && branch.Contains(local);
+            if (inCave)
+            {
+                // Follow the axis of the generated bore, including outside the dungeon grid.
+                float z=Vector3.Dot(local-branch.Entrance,branch.Direction)-branch.Run;
+                var bore=new Response(new ReverbSettings { decayTime=.93f, room=-1160, roomHF=-780 },
+                    .009f,.018f,460,.64f);
+                var vault=new Response(new ReverbSettings { decayTime=3.85f, room=-235, roomHF=-490 },
+                    .071f,.048f,60,.55f);
+                return Response.Blend(bore,vault,Mathf.SmoothStep(0,1,Mathf.InverseLerp(-2,7,z)));
+            }
+
+            var field=SettingsFor(space);
+            switch (space.Kind)
+            {
+                case SpaceKind.Crawlway:
+                    return new Response(new ReverbSettings { decayTime=.32f,room=-1980,roomHF=-1100 },
+                        .004f,.008f,550,.46f);
+                case SpaceKind.Prison:
+                    field.room+=680;
+                    field.roomHF+=1050;
+                    return new Response(field,.008f,.011f,660,.62f);
+                case SpaceKind.Alcove:
+                    return new Response(field,.011f,.013f,450,.63f);
+                case SpaceKind.Chamber:
+                    return new Response(field,.017f,.022f,240,.77f);
+                case SpaceKind.Pit:
+                    return new Response(field,.083f,.057f,-120,.43f);
+                case SpaceKind.Hallway:
+                    field.room+=340;
+                    field.roomHF+=760;
+                    return new Response(field,.019f,.024f,520,.7f);
+                default:
+                    float size=Mathf.InverseLerp(smallCells,hallCells,space.SizeCells);
+                    field.room+=Mathf.Lerp(100,370,size);
+                    field.roomHF+=Mathf.Lerp(390,720,size);
+                    return Response.Blend(new Response(field,.012f,.015f,440,.64f),
+                        new Response(field,.044f,.032f,130,.8f),size);
+            }
+        }
+
+        bool warnedFirst, warnedLate, warnedReflection, warnedRatio;
+        void Apply(Response response)
+        {
+            var s=response.field;
+            if (!mixer.SetFloat("Reflect Delay", response.first)) WarnOnce(ref warnedFirst,"Reflect Delay");
+            if (!mixer.SetFloat("Reverb Delay", response.late)) WarnOnce(ref warnedLate,"Reverb Delay");
+            if (!mixer.SetFloat("Reflections", response.reflection)) WarnOnce(ref warnedReflection,"Reflections");
+            if (!mixer.SetFloat("Decay HF Ratio", response.hfRatio)) WarnOnce(ref warnedRatio,"Decay HF Ratio");
             // SetFloat returns false for an unexposed name. Warned ONCE per parameter rather
             // than every frame: a typo is otherwise completely silent, and the symptom (no
             // reverb anywhere, ever) looks identical to a mis-wired mixer chain.

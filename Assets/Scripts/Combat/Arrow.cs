@@ -52,7 +52,7 @@ namespace DungeonGen
         [Tooltip("Shared SurfaceLibrary — an arrow thudding into wood should sound like everything else that hits wood.")]
         public SurfaceLibrary surfaceLibrary;
         [Tooltip("Loudness (0..1) of the NoiseEvent on impact. An arrow hitting stone is a real sound NPCs should investigate — and it lands somewhere ELSE, which makes it a distraction tool.")]
-        [Range(0f, 1f)] public float impactLoudness = 0.45f;
+        [Range(0f, 1f)] public float impactLoudness = 0.78f;
 
         /// <summary>Fired on any impact: (position, whether it damaged something).</summary>
         public event System.Action<Vector3, bool> OnImpact;
@@ -236,8 +236,11 @@ namespace DungeonGen
             }
 
             // Lands somewhere OTHER than the shooter — the distraction half of a bow.
+            // Surface refinement can put the visible tip inside the wall collider.
+            // The sound originates on the near side of the physical contact.
             if (impactLoudness > 0f)
-                NoiseBus.Emit(point, impactLoudness, transform, shooterFaction);
+                NoiseBus.Emit(collision.contactCount > 0 ? contact.point + contact.normal*.09f : point,
+                    impactLoudness, transform, shooterFaction, NoiseKind.Distraction);
 
             OnImpact?.Invoke(point, damaged);
             if (damaged && collision.collider.TryGetComponent<ShadowSpirit>(out _))

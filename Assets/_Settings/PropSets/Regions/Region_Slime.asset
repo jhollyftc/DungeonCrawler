@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e125bf1ca30a4b8478194e54c5bd516d, type: 3}
+  m_Name: Region_Slime
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.RegionDefinition
+  displayName: Slime colony
+  props: {fileID: 11400000, guid: a9b299f50febc7f44947a2c4951d6907, type: 2}
+  floorGroups: []
+  fringe: {fileID: 0}
+  floatingCandle: {fileID: 0}
+  radiusRange: {x: 7, y: 9}
+  falloffPower: 0.82
+  strength: 1
+  gizmoColor: {r: 0.6627451, g: 0.89411765, b: 0.3137255, a: 1}
+  habitat: 10
+  lightTint: {r: 0.6627451, g: 0.89411765, b: 0.3137255, a: 1}
+  density: 1.07
+  ambience: {fileID: 8300000, guid: 016de7fb427ac2e4faf113b3e01c558d, type: 3}
+  gain: 0.14

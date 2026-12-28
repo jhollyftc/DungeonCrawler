@@ -15,9 +15,9 @@ namespace DungeonGen
         float age, clock, travel, nextFlinch;
         int attacks, walls;
         bool struck;
-        AudioClip awaken, bite, lashHit, hinge, draw, collapse;
-        readonly AudioClip[] hops=new AudioClip[3];
-        int landing;
+        static readonly CritterCue awaken=new("ChestWake"), bite=new("ChestFang"),
+            lashHit=new("ChestLick"), hinge=new("ChestGape"), draw=new("ChestStretch"),
+            collapse=new("ChestSplinter"), hops=new("ChestHop");
         internal float ElementSpeed { get; set; }=1;
 
         internal static void Wake(ChestHinge chest, Transform opener)
@@ -48,21 +48,13 @@ namespace DungeonGen
             beast.mouth=new GameObject("Jaws").AddComponent<MimicMouth>();
             beast.mouth.transform.SetParent(beast.body,false);
             beast.mouth.Build(chest);
-            AudioClip Cue(string name)=>Resources.Load<AudioClip>("Mimic/"+name);
-            beast.awaken=Cue("Awaken");
-            beast.bite=Cue("Bite");
-            beast.lashHit=Cue("Lash");
-            beast.hinge=Cue("Hinge");
-            beast.draw=Cue("Draw");
-            beast.collapse=Cue("Collapse");
-            for(int i=0;i<beast.hops.Length;i++)beast.hops[i]=Cue("Hop"+(i+1));
             root.SetActive(true);
             beast.Enter(Phase.Reveal);
         }
 
-        void Sound(AudioClip clip,float volume,float pitch)
+        void Sound(CritterCue cue,float volume,float pitch)
         {
-            if(clip)OneShotAudioPool.Play(clip,transform.position+Vector3.up*.45f,volume,pitch,null,AudioSpatial.Default);
+            cue.Play(transform.position+Vector3.up*.45f,volume,pitch);
         }
 
         void Enter(Phase next)
@@ -73,7 +65,7 @@ namespace DungeonGen
             switch(next)
             {
                 case Phase.Reveal: Sound(awaken,.72f,1);break;
-                case Phase.Recoil: Sound(hinge,.28f,.79f);break;
+                case Phase.Recoil: Sound(hinge,.24f,.84f);break;
                 case Phase.Defeated: Sound(collapse,.77f,1);break;
                 case Phase.Bite: Sound(hinge,.42f,1);break;
             }
@@ -145,7 +137,7 @@ namespace DungeonGen
                     reach=Ease(t,.23f,.49f);
                     pitch=-16*Arc(t,.16f,.66f);
                     tilt=10*Arc(t,.19f,.58f);
-                    if(t>.69f && t-dt<=.69f)Sound(hops[landing++%3],.47f,.92f);
+                    if(t>.69f && t-dt<=.69f)Sound(hops,.47f,.92f);
                     if(t>1.06f)Enter(Phase.Rest);
                     break;
                 case Phase.Rest:
@@ -171,7 +163,7 @@ namespace DungeonGen
                     tilt=hop*16;
                     gape+=hop*53;
                     if(t>.13f && t<.56f && sees)Step(strike,Mathf.Min(dist-.92f,travel*dt/.43f));
-                    if(t>.56f && t-dt<=.56f)Sound(hops[landing++%3],.38f,1);
+                    if(t>.56f && t-dt<=.56f)Sound(hops,.38f,1);
                     if(t>.7f)Enter(Phase.Rest);
                     break;
                 case Phase.Bite:
@@ -188,7 +180,7 @@ namespace DungeonGen
                     if(tongue)lash=Ease(t,.50f,.71f)*(1-Ease(t,.76f,1.11f));
                     if(!tongue && sees && t>contact-.22f && t<contact)
                         Step(strike,Mathf.Min(dist-1.01f,dt*3.15f));
-                    if(tongue && t>.33f && t-dt<=.33f)Sound(draw,.4f,1);
+                    if(tongue && t>.33f && t-dt<=.33f)Sound(draw,.47f,1);
                     if(t>=contact && !struck)
                     {
                         struck=true;
@@ -223,7 +215,10 @@ namespace DungeonGen
             body.localRotation=Quaternion.Euler(pitch,0,tilt);
             body.localPosition=Vector3.up*(hop+.006f*Mathf.Abs(pitch)+.007f*Mathf.Abs(tilt));
             hitbox.center=body.localPosition+Vector3.up*.45f;
-            shell.lid.localRotation=Quaternion.AngleAxis(gape,Vector3.up);
+            float loose=phase==Phase.Defeated || phase==Phase.Reveal?0:hp.Strain;
+            shell.lid.localRotation=Quaternion.AngleAxis(gape,Vector3.up)*
+                Quaternion.AngleAxis(loose*(3.4f+1.1f*Mathf.Sin(clock*16)),Vector3.forward);
+            mouth.wear=loose;
             mouth.Pose(clock,reach,lash,hop,dist,gape,transform.position.y);
         }
 

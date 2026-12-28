@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 using UnityEngine.AI;
 using Unity.AI.Navigation;
 
@@ -70,12 +71,114 @@ namespace DungeonGen
 
         DungeonVisualizer vis;
 
+        // Keep only the two static bakes belonging to the live stair. No
+        // agents or GameObjects from the retired dungeon stay registered.
+        readonly Dictionary<(int depth,NavMeshSurface surface),(int seed,bool legacy,int agent,NavMeshData data)> landings=new();
+        void ClearLandings()
+        {
+            foreach(var entry in landings)
+            {
+                var surface=entry.Key.surface;
+                var data=entry.Value.data;
+                if(!data)continue;
+                if(surface && surface.navMeshData==data)
+                {
+                    surface.RemoveData();
+                    surface.navMeshData=null;
+                }
+                Destroy(data);
+            }
+            landings.Clear();
+        }
+        void OnDestroy()=>ClearLandings();
         void Awake() => vis = GetComponent<DungeonVisualizer>();
 
         /// <summary>Called by DungeonVisualizer at the end of BuildMesh().</summary>
         public void Rebuild(DungeonGenerator gen)
         {
-            if (!bakeOnBuild || gen == null) return;
+            foreach(var step in BakeSteps(gen,false)) { }
+        }
+
+        sealed class SharedSources
+        {
+            readonly NavMeshSurface surface;
+            public readonly List<NavMeshBuildSource> sources=new();
+            public Bounds bounds;
+            public bool valid;
+            readonly List<NavMeshBuildMarkup> tags=new();
+            SharedSources(NavMeshSurface first)=>surface=first;
+
+            internal static SharedSources For(Transform root,NavMeshSurface[] surfaces)
+            {
+                var first=surfaces[0];
+                if(root.rotation!=Quaternion.identity || root.GetComponent<NavMeshModifier>() ||
+                   root.GetComponentInChildren<NavMeshModifierVolume>())return null;
+                foreach(var s in surfaces)
+                    if(s.transform!=root || s.layerMask.value!=first.layerMask.value || s.defaultArea!=first.defaultArea ||
+                       s.ignoreNavMeshAgent!=first.ignoreNavMeshAgent || s.ignoreNavMeshObstacle!=first.ignoreNavMeshObstacle)
+                        return null;
+                var shared=new SharedSources(first);
+                foreach(var mod in root.GetComponentsInChildren<NavMeshModifier>())
+                {
+                    if(!mod.isActiveAndEnabled || (first.layerMask.value & (1<<mod.gameObject.layer))==0)continue;
+                    bool affected=mod.AffectsAgentType(first.agentTypeID);
+                    foreach(var s in surfaces)
+                        if(mod.AffectsAgentType(s.agentTypeID)!=affected)return null;
+                    if(affected)shared.tags.Add(new NavMeshBuildMarkup {
+                        root=mod.transform,area=mod.area,overrideArea=mod.overrideArea,
+                        ignoreFromBuild=mod.ignoreFromBuild,applyToChildren=mod.applyToChildren,
+                        generateLinks=mod.generateLinks,overrideGenerateLinks=mod.overrideGenerateLinks
+                    });
+                }
+                return shared;
+            }
+
+            public IEnumerable<string> Collect()
+            {
+                var root=surface.transform;
+                var ignored=new HashSet<GameObject>();
+                if(surface.ignoreNavMeshAgent)
+                    foreach(var agent in root.GetComponentsInChildren<NavMeshAgent>())ignored.Add(agent.gameObject);
+                if(surface.ignoreNavMeshObstacle)
+                    foreach(var obstacle in root.GetComponentsInChildren<NavMeshObstacle>())ignored.Add(obstacle.gameObject);
+
+                var batch=new List<NavMeshBuildSource>();
+                var origin=root.position;
+                // The generated root itself carries no geometry. Refuse any
+                // other arrangement instead of silently dropping a collider.
+                if(root.GetComponent<Collider>())yield break;
+                var budget=System.Diagnostics.Stopwatch.StartNew();
+                foreach(Transform group in root)
+                {
+                    if(!group.gameObject.activeInHierarchy)continue;
+                    batch.Clear();
+                    NavMeshBuilder.CollectSources(group,surface.layerMask,NavMeshCollectGeometry.PhysicsColliders,
+                        surface.defaultArea,tags,batch);
+                    for(int i=0;i<batch.Count;i++)
+                    {
+                        var item=batch[i];
+                        if(item.component is not Collider c)yield break;
+                        if(ignored.Count!=0 && ignored.Contains(c.gameObject))continue;
+                        sources.Add(item);
+                        var box=c.bounds;
+                        box.center-=origin;
+                        bounds.Encapsulate(box);
+                        if((i&127)==0 && budget.ElapsedMilliseconds>=3)
+                        {
+                            yield return "sources";
+                            budget.Restart();
+                        }
+                    }
+                }
+                bounds.Expand(.1f);
+                valid=sources.Count>0;
+                yield return "sources";
+            }
+        }
+
+        internal System.Collections.Generic.IEnumerable<string> BakeSteps(DungeonGenerator gen,bool stream,System.Action beforePopulation=null)
+        {
+            if (!bakeOnBuild || gen == null) yield break;
             if (vis == null) vis = GetComponent<DungeonVisualizer>();
 
             // ONE SURFACE PER AGENT TYPE. Authored as actual NavMeshSurface components rather
@@ -83,7 +186,7 @@ namespace DungeonGen
             // dropdown Unity draws on that component — an int field would mean copying opaque
             // hash values out of the Navigation window by hand.
             var baked = ResolveSurfaces();
-            if (baked.Length == 0) return;
+            if (baked.Length == 0) yield break;
 
             foreach (var s in baked)
             {
@@ -165,7 +268,58 @@ namespace DungeonGen
 
             try
             {
-                foreach (var s in baked) s.BuildNavMesh();
+                // Both stock agent types see the same static collision. Collect it
+                // once, after excluding dynamics. Custom surfaces and per-agent
+                // modifiers continue through NavMeshSurface's own collection.
+                if(!stream && landings.Count!=0)ClearLandings();
+                var keyDepth=vis.config.depth;
+                bool reuse=stream;
+                if(stream)foreach(var s in baked)
+                    if(!landings.TryGetValue((keyDepth,s),out var cached) || !cached.data ||
+                        cached.seed!=vis.seed || cached.legacy!=gen.Config.legacyAscent ||
+                        cached.agent!=s.agentTypeID)reuse=false;
+                var shared=stream && !reuse?SharedSources.For(transform,baked):null;
+                if(shared!=null)
+                    foreach(var stage in shared.Collect())yield return stage;
+                foreach(var s in baked)
+                {
+                    var key=(keyDepth,s);
+                    if(!stream)
+                    {
+                        var before=s.navMeshData;
+                        s.BuildNavMesh();
+                        if(Application.isPlaying && gen.Passage!=null && s.navMeshData && s.navMeshData!=before)
+                            landings[key]=(vis.seed,gen.Config.legacyAscent,s.agentTypeID,s.navMeshData);
+                        continue;
+                    }
+                    if(reuse)
+                    {
+                        // The base bake predates the expedition snapshot. Dynamic
+                        // obstacles are registered by the restored world as usual.
+                        s.RemoveData();
+                        s.navMeshData=landings[key].data;
+                        s.AddData();
+                        yield return "reused surface";
+                        continue;
+                    }
+                    // Collect the same sources, then let the worker threads build
+                    // one agent surface at a time while the crossing stays live.
+                    var data=new NavMeshData(s.agentTypeID){position=s.transform.position,rotation=s.transform.rotation};
+                    var settings=s.GetBuildSettings();
+                    // Leave workers for rendering and other game systems.
+                    settings.maxJobWorkers=3;
+                    var pending=shared!=null && shared.valid
+                        ? NavMeshBuilder.UpdateNavMeshDataAsync(data,settings,shared.sources,shared.bounds)
+                        : s.UpdateNavMesh(data);
+                    yield return shared!=null && shared.valid?"shared bake":"standard bake";
+                    while(!pending.isDone)yield return "navigation";
+                    s.RemoveData();
+                    s.navMeshData=data;
+                    s.AddData();
+                    if(landings.TryGetValue(key,out var stale) && stale.data)Destroy(stale.data);
+                    landings[key]=(vis.seed,gen.Config.legacyAscent,s.agentTypeID,data);
+                    yield return "surface";
+                }
             }
             finally
             {
@@ -180,7 +334,14 @@ namespace DungeonGen
             if (debugAgentReach) ReportCrawlwayReach(gen, baked);
 
             if (Application.isPlaying)
-                SpawnNpcs(gen);
+            {
+                if(beforePopulation!=null)
+                {
+                    beforePopulation();
+                    yield return "supplies";
+                }
+                foreach(var stage in SpawnNpcs(gen))yield return stage;
+            }
         }
 
         /// <summary>
@@ -354,16 +515,16 @@ namespace DungeonGen
         }
 
         // Reserve slots from the existing budget, with an independent seeded room order.
-        int SpawnOgres(DungeonGenerator gen, Transform root)
+        int SpawnOgres(DungeonGenerator gen, Transform root,int slots,CreatureSpawnRule rule)
         {
-            if (!ogrePrefab || ogreCount <= 0 || vis.config.depth < ogreMinDepth) return 0;
+            if (!ogrePrefab || slots <= 0 || vis.config.depth < ogreMinDepth) return 0;
             var agent = ogrePrefab.GetComponent<NavMeshAgent>();
             var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
             Room playerRoom = null;
             if (TryGetComponent<DungeonPlayerSpawner>(out var player) && player.spawnOnPlay)
                 playerRoom = gen.Rooms.Find(room => room.Type == player.spawnRoomType);
 
-            int budget = Mathf.Min(npcCount, ogreCount);
+            int budget = Mathf.Min(npcCount, slots);
             int first = new System.Random(vis.seed ^ 0x06AE).Next(gen.Rooms.Count);
             var path = new NavMeshPath();
             var choices = new System.Collections.Generic.List<Vector3>();
@@ -375,7 +536,7 @@ namespace DungeonGen
                 var room = gen.Rooms[index];
                 bool preferred = room.Type == RoomType.ThroneRoom || room.Type == RoomType.Barracks;
                 if (pass == 0 ? !preferred : room.Type != RoomType.Generic) continue;
-                if (room == playerRoom || room.CellCount < 6) continue;
+                if (room == playerRoom || room.CellCount < 6 || gen.Regions.HasResidents(room)) continue;
                 var cell = room.InteriorFloorCell;
                 Vector3 center = transform.position + new Vector3(cell.x + .5f, cell.y, cell.z + .5f) * vis.cellSize;
                 if (!NavMesh.SamplePosition(center, out var hit, vis.cellSize * .65f, filter)) continue;
@@ -384,6 +545,24 @@ namespace DungeonGen
                 if (Physics.CheckCapsule(point + Vector3.up * .52f, point + Vector3.up * 1.61f,
                     .42f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
                 int access = OgreAccess(gen, index, point, filter, path);
+                if(access>0 && rule!=null && rule.overrideDefaults)
+                {
+                    var list=access==2?choices:fallback;
+                    list.Add(point);
+                    int startIndex=list.Count-1;
+                    for(int j=0;j<8 && list.Count-startIndex<rule.Size;j++)
+                    {
+                        var offset=Quaternion.Euler(0,j*45,0)*Vector3.forward*2.4f;
+                        if(!NavMesh.SamplePosition(point+offset,out var mate,.52f,filter) ||
+                           gen.RoomAt(Vector3Int.FloorToInt((mate.position-transform.position+Vector3.up*.2f)/vis.cellSize))!=room ||
+                           NavMesh.Raycast(point,mate.position,out _,filter) ||
+                           list.Exists(q=>(q-mate.position).sqrMagnitude<2.56f) ||
+                           Physics.CheckCapsule(mate.position+Vector3.up*.52f,mate.position+Vector3.up*1.61f,.42f,
+                               Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))continue;
+                        list.Add(mate.position);
+                    }
+                    continue;
+                }
                 if (access == 2) choices.Add(point);
                 else if (access == 1) fallback.Add(point);
             }
@@ -397,9 +576,11 @@ namespace DungeonGen
             return count;
         }
 
-        int SpawnKobolds(DungeonGenerator gen, Transform root, int remaining)
+        int SpawnKobolds(DungeonGenerator gen, Transform root, int remaining,CreatureSpawnRule rule)
         {
-            if (!koboldPrefab || vis.config.depth < koboldMinDepth || remaining < 2 || koboldPairs <= 0) return 0;
+            bool custom=rule!=null && rule.overrideDefaults;
+            if(custom)remaining=Mathf.Min(remaining,rule.Left);
+            if (rule?.Available==false || !koboldPrefab || vis.config.depth < koboldMinDepth || (custom?remaining<1:remaining<2 || koboldPairs<=0)) return 0;
             var filter = new NavMeshQueryFilter { agentTypeID = koboldPrefab.GetComponent<NavMeshAgent>().agentTypeID,
                 areaMask = NavMesh.AllAreas };
             var playerRoom = TryGetComponent<DungeonPlayerSpawner>(out var player) && player.spawnOnPlay
@@ -407,22 +588,60 @@ namespace DungeonGen
             var start = gen.Rooms.Find(r => r.Type == RoomType.Start);
             int spawned = 0;
             var rng = new System.Random(vis.seed ^ 0xB04E);
-            bool Full() => spawned >= koboldPairs * 2 || remaining - spawned < 2;
+            bool Full() => custom ? spawned>=remaining : spawned >= koboldPairs * 2 || remaining - spawned < 2;
             Vector3 Center(Vector3Int c) => transform.position + new Vector3(c.x+.5f,c.y,c.z+.5f)*vis.cellSize;
             bool Clear(Vector3 p)
             {
+                if(DungeonPopulation.CampaignEncounters)
+                {
+                    // A pair needs a little runway for a retreat. Avoid pulling the
+                    // player across a pit or into an ogre's reach on first contact.
+                    var cell=Vector3Int.FloorToInt((p-transform.position+Vector3.up*.25f)/vis.cellSize);
+                    if(gen.IsPitOpening(cell) || gen.IsManholeOpening(cell) ||
+                       gen.IsPitOpening(cell+Vector3Int.left) || gen.IsPitOpening(cell+Vector3Int.right) ||
+                       gen.IsPitOpening(cell+Vector3Int.forward) || gen.IsPitOpening(cell+Vector3Int.back))return false;
+                    if(gen.Passage!=null && (cell-gen.Passage.cell).sqrMagnitude<=4 ||
+                       gen.Refuge!=null && (cell-gen.Refuge.cell).sqrMagnitude<=4)return false;
+                }
                 foreach (Transform other in root)
-                    if ((other.position-p).sqrMagnitude < 9f) return false;
+                {
+                    Vector3 gap=other.position-p;
+                    if(gap.sqrMagnitude<9f)return false;
+                    if(DungeonPopulation.CampaignEncounters && Mathf.Abs(gap.y)<2 && gap.sqrMagnitude<144 &&
+                       other.TryGetComponent<OgreEncounter>(out _))return false;
+                }
                 return !Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*.99f,.27f,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             }
             void Pair(Vector3Int cell, Vector3 forward, bool ambush)
             {
                 var room = gen.RoomAt(cell);
-                if (room != null && (room == playerRoom || room == start || room.Type == RoomType.Merchant)) return;
+                if (room != null && (room == playerRoom || room == start || room.Type == RoomType.Merchant || gen.Regions.HasResidents(room))) return;
                 if (!NavMesh.SamplePosition(Center(cell), out var a, .7f, filter) || !Clear(a.position)) return;
                 if (ambush && (!NavMesh.SamplePosition(Center(cell)-forward*vis.cellSize,out var bore,.55f,filter) ||
                     NavMesh.Raycast(a.position,bore.position,out _,filter))) return;
+                if(custom)
+                {
+                    var pack=new System.Collections.Generic.List<Vector3>{a.position};
+                    for(int i=0;i<8 && pack.Count<rule.Size && spawned+pack.Count<remaining;i++)
+                    {
+                        var pos=a.position+Quaternion.Euler(0,45*i,0)*forward*1.75f;
+                        if(!NavMesh.SamplePosition(pos,out var hit,.48f,filter) || !Clear(hit.position) ||
+                            NavMesh.Raycast(a.position,hit.position,out _,filter) ||
+                            pack.Exists(q=>(q-hit.position).sqrMagnitude<1))continue;
+                        var r=gen.RoomAt(Vector3Int.FloorToInt((hit.position-transform.position+Vector3.up*.2f)/vis.cellSize));
+                        if(r!=null && (r==playerRoom || r==start || r.Type==RoomType.Merchant))continue;
+                        pack.Add(hit.position);
+                    }
+                    foreach(var pos in pack)
+                    {
+                        var k=Instantiate(koboldPrefab,pos,Quaternion.LookRotation(forward),root);
+                        k.name=$"Kobold_{spawned++}";
+                        k.Sentry=ambush && pos==a.position;
+                        k.Scout=pos!=a.position;
+                    }
+                    return;
+                }
                 for (int i=0; i<7; i++)
                 {
                     Vector3 offset = Quaternion.Euler(0, (i%2==0 ? 1 : -1)*((i+1)/2)*45, 0)*forward*1.65f;
@@ -458,9 +677,9 @@ namespace DungeonGen
             return spawned;
         }
 
-        void SpawnNpcs(DungeonGenerator gen)
+        System.Collections.Generic.IEnumerable<string> SpawnNpcs(DungeonGenerator gen)
         {
-            if (npcPrefab == null || npcCount <= 0 || gen.Rooms.Count == 0) return;
+            if (npcPrefab == null || npcCount <= 0 || gen.Rooms.Count == 0) yield break;
 
             var root = new GameObject("DungeonNpcs");
             root.transform.SetParent(transform, false);
@@ -480,12 +699,21 @@ namespace DungeonGen
             // so a tester's (seed, depth) repro includes where the NPCs began.
             var rng = new System.Random(vis.seed ^ 0x5EED);
 
-            int spawned = SpawnOgres(gen,root.transform);
-            spawned += SpawnKobolds(gen,root.transform,npcCount-spawned);
-            if (TryGetComponent<DungeonPopulation>(out var population) && population.isActiveAndEnabled)
+            bool managed=TryGetComponent<DungeonPopulation>(out var population) && population.isActiveAndEnabled;
+            var ogres=managed?population.ogres:null;
+            var kobolds=managed?population.kobolds:null;
+            int free=managed?population.BeginFloor(gen,this,vis.config.depth):npcCount;
+            int reserve=managed && vis.config.depth>=koboldMinDepth?kobolds.Min:0;
+            int ogreSlots=Mathf.Min(ogres?.Groups(ogreCount)??ogreCount,free-reserve);
+            int spawned=SpawnOgres(gen,root.transform,ogreSlots,ogres);
+            int scouts=SpawnKobolds(gen,root.transform,free-spawned,kobolds);
+            if(managed){ogres.placed=spawned;kobolds.placed=scouts;}
+            spawned+=scouts;
+            if (managed)
             {
-                population.Populate(vis, gen, this, root.transform);
-                return;
+                yield return "patrols";
+                foreach(var stage in population.Populate(vis,gen,this,root.transform))yield return stage;
+                yield break;
             }
             int reserved = spawned;
             for (int attempt = 0; attempt < npcCount * 8 && spawned < npcCount; attempt++)

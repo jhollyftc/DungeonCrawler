@@ -3,6 +3,38 @@ using UnityEngine;
 
 namespace DungeonGen
 {
+    // The player's black backdrop normally hides distant dungeon cells.
+    // It sits in front of the far wall in the nave and large limestone caves.
+    internal sealed class LongSightline
+    {
+        readonly List<MeshRenderer> candidates=new();
+        Renderer backdrop;
+        float nextCheck;
+
+        internal void Clear(Camera camera)
+        {
+            if(backdrop || !camera || Time.unscaledTime<nextCheck)return;
+            nextCheck=Time.unscaledTime+.5f;
+            camera.transform.root.GetComponentsInChildren(false,candidates);
+            foreach(var r in candidates)
+            {
+                if(r.name!="Ring" || r.forceRenderingOff || r.bounds.size.sqrMagnitude<900 ||
+                   !r.sharedMaterial || r.sharedMaterial.name!="Material_Black")continue;
+                backdrop=r;
+                r.forceRenderingOff=true;
+                break;
+            }
+            candidates.Clear();
+        }
+
+        internal void Restore()
+        {
+            if(backdrop)backdrop.forceRenderingOff=false;
+            nextCheck=0;
+            backdrop=null;
+        }
+    }
+
     [System.Serializable]
     public class FogSettings
     {
@@ -74,10 +106,13 @@ namespace DungeonGen
         Color current;
         bool initialized;
         DungeonMist mist;
+        CampaignFog wing;
         float? sceneDensity;
+        readonly LongSightline naveView = new();
 
         void OnDisable()
         {
+            naveView.Restore();
             mist?.Hide();
             if (sceneDensity.HasValue) RenderSettings.fogDensity = sceneDensity.Value;
             sceneDensity = null;
@@ -103,8 +138,9 @@ namespace DungeonGen
                 rooms.Add(new RoomEntry { bounds = b, color = FogColorFor(style, r.Type) });
             }
             current = RenderSettings.fogColor;
+            if (gen.Refuge != null || gen.Road != null) wing = new CampaignFog(gen,style);
             if (Application.isPlaying && settings.mistStrength > 0)
-                mist = new DungeonMist(gen,style,cellSize,origin);
+                mist = new DungeonMist(gen,style,cellSize,origin,wing);
             initialized = true;
         }
 
@@ -112,7 +148,7 @@ namespace DungeonGen
         {
             if (!initialized || !Application.isPlaying) return;
             Camera cam = Camera.main;
-            if (cam == null) { mist?.Hide(); return; }
+            if (cam == null) { naveView.Restore(); mist?.Hide(); return; }
             Vector3 pos = cam.transform.position;
 
             // Unauthored fog tints inherit the torch palette for older room styles.
@@ -206,6 +242,15 @@ namespace DungeonGen
                 target = Color.Lerp(target, bestColor, bestStrength);
             }
 
+            // Hand-built wings sit beyond the room grid. Blend back into the
+            // generator's lighting during the final few metres of the passage.
+            bool cathedral=false;
+            float depthScale=1;
+            if(gen!=null && gen.Grid.InBounds(feetCell) && inside?.Type is not (RoomType.Start or RoomType.Exit))
+                gen.Regions.Atmosphere((pos-origin)/cellSize-Vector3.one*.5f,ref target,ref depthScale);
+            if (wing != null) cathedral = wing.Sample(pos-origin,ref target,ref depthScale);
+            if(cathedral)naveView.Clear(cam);
+            else naveView.Restore();
             // Frame-rate-independent ease toward the target.
             float k = 1f - Mathf.Exp(-settings.responseSpeed * Time.deltaTime);
             current = Color.Lerp(current, target, k);
@@ -220,7 +265,7 @@ namespace DungeonGen
                 float weight = inside != null ? Mathf.InverseLerp(3, 8, Mathf.Max(inside.Bounds.size.x, inside.Bounds.size.z)) : .38f;
                 if (gen.IsCrawlwayCell(feetCell)) weight = 0;
                 else if (gen.IsChamberCell(feetCell)) weight = .85f;
-                float density = sceneDensity.Value * (1 + settings.depthBoost * weight);
+                float density = sceneDensity.Value * (1 + settings.depthBoost * weight) * depthScale;
                 RenderSettings.fogDensity = Mathf.Lerp(RenderSettings.fogDensity, density, k);
             }
             mist?.Draw(cam,settings.mistStrength,transform);

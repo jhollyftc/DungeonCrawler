@@ -6,18 +6,18 @@ namespace DungeonGen
     [DisallowMultipleComponent, RequireComponent(typeof(MeleeAttack),typeof(SkeletonBodyLanguage))]
     public sealed class SkeletonCombat : MonoBehaviour
     {
-        public enum Move { None, Rake, Thrust, Smash, Sweep, Lunge, Cleave }
+        public enum Move { None, Rake, Thrust, Smash, Sweep, Lunge, Cleave, Pounce }
         public SkeletonGuard Guard { get; private set; }
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
         public float Age => (float)(Time.timeAsDouble - start);
         public float Impact => Current switch {
             Move.Sweep => 0.75f, Move.Lunge => 0.60f, Move.Cleave => 1f,
-            Move.Smash => 0.90f, Move.Thrust => 0.57f, _ => 0.65f
+            Move.Pounce => .56f, Move.Smash => 0.83f, Move.Thrust => 0.52f, _ => 0.61f
         };
         public float ReturnTime => Current switch {
             Move.Cleave => 1.14f, Move.Lunge => 0.75f, Move.Sweep => 0.87f,
-            Move.Smash => 1.02f, Move.Thrust => 0.62f, _ => 0.77f
+            Move.Pounce => 1.03f, Move.Smash => 1.02f, Move.Thrust => 0.62f, _ => 0.77f
         };
         public float PoseTime => interrupted ? frozen : Age;
         public float Strength => interrupted ? Mathf.SmoothStep(1,0,(Age-frozen)/0.16f) : 1;
@@ -31,6 +31,9 @@ namespace DungeonGen
         float frozen, baseDamage, baseRecovery;
         bool landed, interrupted;
         Move previous;
+        float nextPounce, advance, advanced;
+        Vector3 launch;
+        static int obstacles;
 
         void Awake()
         {
@@ -40,6 +43,7 @@ namespace DungeonGen
             rig = GetComponent<SkeletonBodyLanguage>();
             animator = GetComponent<Animator>();
             Guard = GetComponent<SkeletonGuard>();
+            if (obstacles==0) obstacles=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             baseDamage = melee.damage;
             baseRecovery = melee.recovery;
         }
@@ -71,6 +75,26 @@ namespace DungeonGen
             if (melee.PoseDriven) melee.CancelSwing();
         }
 
+        internal bool CanPounce(float distance) => !Guard && isActiveAndEnabled && !Active &&
+            distance>=1.72f && distance<=2.88f && Time.time>=nextPounce && melee.CanAttack &&
+            !body.IsPlowed && !health.IsDead && rig.enabled && animator.enabled;
+
+        internal bool TryPounce(Transform target,float distance)
+        {
+            if (CoopSession.Predicting || !CanPounce(distance) || !body.Agent.isOnNavMesh) return false;
+            var delta=LimestoneGrotto.Feet(target)-transform.position;
+            if (Mathf.Abs(delta.y)>.52f || Vector3.Dot(delta.normalized,transform.forward)<.95f ||
+                (target.TryGetComponent<Health>(out var hp) && hp.IsDead)) return false;
+            float step=Mathf.Min(1.56f,distance-1.19f);
+            if (body.Agent.Raycast(transform.position+transform.forward*step,out _) ||
+                Physics.SphereCast(transform.position+Vector3.up,.24f,transform.forward,out _,step,
+                    obstacles,QueryTriggerInteraction.Ignore)) return false;
+            body.Stop();
+            PrepareUnarmed(distance,false,false,Move.Pounce);
+            BeginMove();
+            return Active;
+        }
+
         public void TryStart(Transform target, float distance, bool opening=false, bool guarded=false)
         {
             if (!isActiveAndEnabled || Active || !melee.CanAttack || body.IsPlowed || health.IsDead ||
@@ -81,6 +105,7 @@ namespace DungeonGen
             if (target.TryGetComponent<Health>(out var victim) && victim.IsDead) return;
 
             if(CoopSession.Predicting)return;
+            if (Guard && Guard.Catch>.5f)return;
             if (Guard) PrepareArmed(distance, opening, guarded);
             else PrepareUnarmed(distance, opening, guarded);
             BeginMove();
@@ -98,6 +123,12 @@ namespace DungeonGen
             start = Time.timeAsDouble;
             landed = interrupted = false;
             if (!melee.BeginAttack(true)) { Current = Move.None; return; }
+            if (Current==Move.Pounce)
+            {
+                nextPounce=Time.time+4.2f;
+                launch=transform.forward;
+                advanced=0;
+            }
             previous = Current;
             CoopSession.Strike(this,(int)Current);
         }
@@ -105,12 +136,25 @@ namespace DungeonGen
         void PrepareUnarmed(float distance, bool opening, bool guarded, Move forced=Move.None)
         {
             if (guarded && previous != Move.Smash) Current = Move.Smash;
-            else if (opening || distance > 1.38f) Current = Move.Thrust;
+            else if (opening || (distance > 1.38f && previous!=Move.Thrust)) Current = Move.Thrust;
             else if (distance < 1.26f && previous != Move.Smash) Current = Move.Smash;
             else Current = previous == Move.Rake ? Move.Thrust : previous == Move.Thrust ? Move.Smash : Move.Rake;
             if(forced!=Move.None)Current=forced;
+            if(Current==Move.Pounce)
+            {
+                advance=Mathf.Clamp(distance-1.19f,.53f,1.56f);
+                melee.damage=baseDamage*3;
+                melee.recovery=baseRecovery*1.55f;
+                melee.knockback=4.8f;
+                melee.poiseDamage=26;
+                melee.originHeight=1.15f;
+                melee.sweepUpExtent=melee.sweepDownExtent=.23f;
+                melee.sweepRadius=.25f;
+                melee.range=1.04f;
+                return;
+            }
             bool smash = Current == Move.Smash, thrust = Current == Move.Thrust;
-            melee.damage = baseDamage * (smash ? 1.5f : thrust ? 0.75f : 1);
+            melee.damage = baseDamage * (smash ? 2f : thrust ? 1.15f : 1.35f);
             melee.recovery = baseRecovery * (smash ? 1.35f : thrust ? 0.9f : 1);
             melee.knockback = smash ? 4 : 2;
             melee.poiseDamage = smash ? 20 : 10;
@@ -118,7 +162,7 @@ namespace DungeonGen
             melee.sweepUpExtent = melee.sweepDownExtent = smash ? 0.28f : 0.1f;
             melee.sweepRadius = smash ? 0.21f : thrust ? 0.105f : 0.27f;
             // Reach is to the near side of the player's 0.4 m capsule.
-            melee.range = (thrust ? 1.09f : 1.01f) - melee.sweepRadius;
+            melee.range = (thrust ? 1.39f : 1.31f) - melee.sweepRadius;
 
         }
 
@@ -137,7 +181,7 @@ namespace DungeonGen
             melee.originHeight = 1.25f;
             melee.sweepUpExtent = melee.sweepDownExtent = heavy ? 0.28f : 0.13f;
             melee.sweepRadius = heavy ? 0.18f : longReach ? 0.11f : 0.31f;
-            melee.range = (longReach ? 1.76f : 1.62f) - melee.sweepRadius;
+            melee.range = (longReach ? 1.94f : 1.78f) - melee.sweepRadius;
         }
 
         void Update()
@@ -149,6 +193,19 @@ namespace DungeonGen
             {
                 if (Strength <= 0) Current = Move.None;
                 return;
+            }
+            // Commit to a lane. Only spend this frame's share of the step,
+            // so a blocked rush cannot bank movement or home in on a dodge.
+            if (Current==Move.Pounce && advanced<advance && !CoopSession.Predicting &&
+                body.Controller.enabled && body.Agent.isOnNavMesh)
+            {
+                float goal=advance*Mathf.SmoothStep(0,1,Mathf.InverseLerp(.33f,Impact,Age));
+                if(goal>advanced)
+                {
+                    var step=launch*(goal-advanced);
+                    if (!body.Agent.Raycast(transform.position+step,out _)) body.Controller.Move(step);
+                    advanced=goal;
+                }
             }
             // Facing stays fixed through release. Resolve once even on a long frame.
             if (!landed && Age + 0.00001f >= Impact)

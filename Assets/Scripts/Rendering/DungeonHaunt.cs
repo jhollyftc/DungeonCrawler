@@ -24,8 +24,9 @@ namespace DungeonGen
         System.Random random;
         FogSettings settings;
         AmbientDirector ambience;
-        AudioSource voice;
-        AudioClip wisp, passing, sigil, skull;
+        AudioSource voice, hum;
+        UnityEngine.Audio.AudioMixerGroup passGroup;
+        AudioClip veil, wisp, passing, sigil, skull;
         Site current;
         internal bool Playing => current!=null;
         PlayerLoadout loadout;
@@ -43,6 +44,7 @@ namespace DungeonGen
             ambience = dungeon.GetComponent<AmbientDirector>();
             if (ambience)
             {
+                veil=Resources.Load<AudioClip>("DungeonAtmosphere/Veil");
                 wisp=Resources.Load<AudioClip>("DungeonAtmosphere/Wisp");
                 passing=Resources.Load<AudioClip>("DungeonAtmosphere/Passing");
                 sigil=Resources.Load<AudioClip>("DungeonAtmosphere/Sigil");
@@ -155,6 +157,7 @@ namespace DungeonGen
             seen=true;
             lastEye=eye;
             started=Time.time;
+            if (s.kind==Kind.Shade) AmbientDirector.Withdraw(s.center,.84f);
             s.revisit=started+105;
             phase=Roll()*6.28f;
             if (s.kind!=Kind.Seal && Roll()<.5f) s.across=-s.across;
@@ -166,11 +169,20 @@ namespace DungeonGen
             {
                 voice.clip=s.kind switch { Kind.Shade=>passing, Kind.Wisp=>wisp, _=>s.crimson ? skull : sigil };
                 if (!voice.clip) return;
+                // Keep the crossing itself audible while Withdraw hushes the surroundings.
+                AudioBus.Assign(voice,s.kind==Kind.Shade && passGroup ? passGroup : ambience.oneShotGroup);
                 voice.transform.position=s.center;
                 voice.pitch=Mathf.Clamp(voice.clip.length/duration,.94f,1.12f);
                 AudioOcclusion.Manager.Begin(voice,0,AudioOcclusion.Sample(s.center));
                 ambience.ReserveSighting(duration);
                 voice.Play();
+                if (s.kind==Kind.Seal && veil)
+                {
+                    hum.clip=veil;
+                    hum.pitch=.82f;
+                    AudioOcclusion.Manager.Begin(hum,0,AudioOcclusion.Sample(s.center));
+                    hum.Play();
+                }
             }
         }
 
@@ -207,10 +219,17 @@ namespace DungeonGen
             float near=current.kind==Kind.Seal ? .72f : 1.55f;
             float strength=settings.hauntStrength*fade*Ease(near,near+1,distance)*(1-Ease(11,16,distance));
             Draw(cam,t,strength*Ease(0,.17f,t)*(1-Ease(.73f,1,t)));
-            if (voice && voice.isPlaying && ambience)
+            if (voice && (voice.isPlaying || (hum && hum.isPlaying)) && ambience)
             {
                 float envelope=Ease(0,.05f,t)*(1-Ease(.86f,1,t))*fade;
                 float trim=current.crimson ? .64f : 1f;
+                if (current.kind==Kind.Seal)
+                {
+                    float approach=1-Ease(1.2f,9,distance);
+                    hum.pitch=Mathf.Lerp(.78f,1.14f,approach);
+                    AudioOcclusion.SetBaseVolume(hum,ambience.spectralVolume*ambience.oneShotVolume*envelope*(.28f+.71f*approach));
+                    trim*=.62f+.52f*approach;
+                }
                 AudioOcclusion.SetBaseVolume(voice,ambience.spectralVolume*ambience.oneShotVolume*envelope*trim);
             }
         }
@@ -223,12 +242,14 @@ namespace DungeonGen
             if (display) display.enabled=false;
             if (glow) glow.enabled=false;
             if (voice) voice.Stop();
+            if (hum) hum.Stop();
         }
 
         void OnDisable() => Stop();
         void OnDestroy()
         {
             if (voice) AudioOcclusion.Unregister(voice);
+            if (hum) AudioOcclusion.Unregister(hum);
             if (mesh) Destroy(mesh);
             if (material) Destroy(material);
         }
@@ -279,6 +300,7 @@ namespace DungeonGen
             var lamp=new GameObject("Spectral reflection");
             lamp.transform.SetParent(transform,false);
             glow=lamp.AddComponent<Light>();
+            PlayerExposure.Register(glow);
             glow.type=LightType.Point;
             glow.shadows=LightShadows.None;
             glow.range=1.85f;
@@ -299,7 +321,19 @@ namespace DungeonGen
                 spatial.spread=38;
                 spatial.ApplyTo(voice);
                 AudioBus.Route(voice,ambience.oneShotGroup);
+                if(ambience.oneShotGroup)
+                {
+                    var groups=ambience.oneShotGroup.audioMixer.FindMatchingGroups("Voice");
+                    if(groups.Length>0)passGroup=groups[0];
+                }
                 AudioOcclusion.Register(voice,0);
+                hum=sound.AddComponent<AudioSource>();
+                hum.playOnAwake=false;
+                hum.dopplerLevel=0;
+                hum.priority=172;
+                spatial.ApplyTo(hum);
+                AudioBus.Route(hum,ambience.oneShotGroup);
+                AudioOcclusion.Register(hum,0);
             }
         }
 
@@ -335,7 +369,12 @@ namespace DungeonGen
                         +Vector3.Cross(side,up)*(.32f*Mathf.Cos(a*.85f));
                 }
                 Vector3 head=Curl(t);
-                if (voice) voice.transform.position=head;
+                if (voice)
+                {
+                    voice.transform.position=head;
+                    float speed=(head-Curl(t-.015f)).magnitude/(duration*.015f);
+                    voice.pitch=.84f+.28f*Ease(.4f,.78f,speed);
+                }
                 glow.transform.position=head;
                 glow.color=new Color(.27f,.86f,1);
                 glow.intensity=amount*(.63f+.14f*Mathf.Sin(time*6));

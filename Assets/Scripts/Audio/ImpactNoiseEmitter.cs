@@ -26,6 +26,6 @@ namespace DungeonGen
         void OnDisable() { if (impact != null) impact.OnImpact -= Handle; }
 
         void Handle(Vector3 point, float loudness) =>
-            NoiseBus.Emit(point, loudness * loudnessScale, transform, faction);
+            NoiseBus.Emit(point, loudness * loudnessScale, transform, faction, NoiseKind.Distraction);
     }
 }

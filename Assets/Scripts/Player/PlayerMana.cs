@@ -23,8 +23,11 @@ namespace DungeonGen
             Current = Mathf.MoveTowards(Current, Capacity, 3 * Time.deltaTime);
         }
 
-        internal bool Ready(float cost, bool notify = true)
+        internal void RestoreMana(float value) => Current = Mathf.Clamp(value,0,Capacity);
+
+        internal bool Ready(float cost, bool notify = true, bool spell=true)
         {
+            if (spell && Alchemy.Active(this,Tonic.Starwell)) cost*=.5f;
             if (Current >= cost) return true;
             if (notify && Time.time >= nextMessage)
             {
@@ -35,9 +38,10 @@ namespace DungeonGen
             return false;
         }
 
-        internal bool Spend(float cost)
+        internal bool Spend(float cost,bool spell=true)
         {
-            if (!Ready(cost)) return false;
+            if (!Ready(cost,spell:spell)) return false;
+            if (spell && cost>0 && Alchemy.Use(this,Tonic.Starwell)) cost*=.5f;
             Current -= cost;
             resume = Time.time+4;
             return true;
@@ -46,7 +50,7 @@ namespace DungeonGen
         internal float Refill()
         {
             float before = Current;
-            Current = Mathf.Min(Capacity,Current+Potion);
+            Current = Mathf.Min(Capacity,Current+Potion+(CampaignInventory.Has(this,GearBook.Spring)?15:0));
             restoredUntil = Time.time+.72f;
             warnUntil = 0;
             return Current-before;

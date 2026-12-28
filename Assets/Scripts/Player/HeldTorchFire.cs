@@ -131,10 +131,12 @@ namespace DungeonGen
             tint[v] = tint[v+1] = tint[v+2] = tint[v+3] = color;
         }
 
+        internal bool animateWhilePaused;
+
         void LateUpdate()
         {
             if (!eye) return;
-            float dt = Time.deltaTime;
+            float dt = animateWhilePaused ? Time.unscaledDeltaTime : Time.deltaTime;
             var delta = transform.position - previous;
             previous = transform.position;
             if (!tracking || dt > .12f || delta.sqrMagnitude > 1f)

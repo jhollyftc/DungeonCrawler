@@ -8,7 +8,7 @@ namespace DungeonGen
     {
         // Same soft, light-absorbing traces and head/shoulder proportions as
         // the passing shade. Limbs are curves in world space, with frayed ends.
-        const int Count=2+36*2+2*(50+25+32)+8*22;
+        const int Count=2+36*2+2*(50+25+32)+8*22+1+22*6+7*14+32;
         readonly Vector3[] points=new Vector3[Count*4];
         readonly Color[] colors=new Color[Count*4];
         Mesh mesh;
@@ -73,13 +73,25 @@ namespace DungeonGen
         {
             if(imploding || Dispersing)return;
             imploding=true;
+            FocusLens(Heart,2.45f);
+        }
+
+        void FocusLens(Vector3 localPoint,float size)
+        {
+            if(vortex)
+            {
+                vortex.gameObject.SetActive(true);
+                vortex.localPosition=localPoint;
+                vortex.localScale=Vector3.one*size;
+                return;
+            }
             var shader=Resources.Load<Shader>("ShadeRefraction");
             if(!shader || !shader.isSupported)return;
             lens=new Material(shader);
             vortex=new GameObject("Shadow lens").transform;
             vortex.SetParent(transform,false);
-            vortex.localPosition=Heart;
-            vortex.localScale=Vector3.one*2.45f;
+            vortex.localPosition=localPoint;
+            vortex.localScale=Vector3.one*size;
             vortex.gameObject.AddComponent<MeshFilter>().sharedMesh=Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             var renderer=vortex.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=lens;
@@ -95,6 +107,114 @@ namespace DungeonGen
             points[cursor+2]=p-a+b;points[cursor+3]=p+a+b;
             var c=new Color(.45f*mist,.64f*mist,mist,dark);
             for(int i=0;i<4;i++)colors[cursor++]=c;
+        }
+
+        float tornAt=-10;
+        Vector3 wound, cutDirection;
+        bool torn;
+        internal void Disturb(Vector3 point,Vector3 direction) => Tear(new DamageInfo{point=point,direction=direction});
+        float nextFold;
+        void Tear(DamageInfo hit)
+        {
+            if(Dispersing || Time.time<nextFold)return;
+            nextFold=Time.time+.16f;
+            tornAt=Time.time;
+            cutDirection=hit.direction;
+            torn=true;
+            ink.EnableKeyword("HOLLOW_WOUND");
+            var offset=hit.point-transform.position;
+            wound=(offset-up).sqrMagnitude<1.6f?offset:up;
+            FocusLens(wound,1.42f);
+            OneShotAudioPool.Play(Resources.Load<AudioClip>("Feedback/ShadeFold"),
+                transform.position+wound,.64f,.95f+.1f*Repeat(Time.time*7,1),null,AudioSpatial.Default);
+        }
+
+        void DrawTear()
+        {
+            if(!torn)return;
+            float age=Time.time-tornAt;
+            const float seal=.34f, recover=.54f;
+            if(Dispersing || age>=recover)
+            {
+                torn=false;
+                ink.DisableKeyword("HOLLOW_WOUND");
+                if(!imploding && vortex && vortex.gameObject.activeSelf)vortex.gameObject.SetActive(false);
+                return;
+            }
+            // Health affects the initial tear only. Seal the edges while the
+            // silhouette is still being drawn back together.
+            float decay=Clamp01((1-life.Health01)*1.27f)*(1-Ease(.13f,seal,age));
+            var axis=Vector3.ProjectOnPlane(cutDirection,eye.forward);
+            axis=axis.sqrMagnitude<.07f?(x+y*.47f).normalized:axis.normalized;
+            var normal=Vector3.Cross(eye.forward,axis);
+            if(age<seal)
+            {
+                float slit=Ease(0,.05f,age)*(1-Ease(.08f,.27f,age));
+                ink.SetVector("_Wound",new Vector4(wound.x,wound.y,wound.z,slit));
+                ink.SetVector("_Slice",axis);
+                ink.SetVector("_Decay",new Vector4(normal.x,normal.y,normal.z,decay));
+            }
+            else if(ink.IsKeywordEnabled("HOLLOW_WOUND"))ink.DisableKeyword("HOLLOW_WOUND");
+
+            float pull=Ease(.05f,.31f,age)*(1-Ease(seal,recover,age));
+            for(int i=0;i<cursor;i+=4)
+            {
+                var center=(points[i]+points[i+3])*.5f;
+                var delta=wound-center;
+                float ripple=Sin(center.y*19+Time.time*13+i*.17f);
+                var shift=delta*(pull*.82f*Clamp01(1-delta.sqrMagnitude))
+                    +x*(ripple*.062f*decay*decay);
+                for(int j=i;j<i+4;j++)
+                {
+                    points[j]+=shift;
+                    colors[j].a*=1-decay*(.29f+.24f*ripple);
+                }
+            }
+            // Fraying begins at the shoulders and spreads down the silhouette.
+            for(int i=0;i<7 && decay>.12f+i*.12f;i++)
+            {
+                float side=i%2==0?1:-1;
+                float t=Repeat(Time.time*(.55f+.25f*decay)+i*.38f,1);
+                float fade=Sin(PI*t)*Clamp01((decay-.12f-i*.12f)*6);
+                for(int j=0;j<14;j++)
+                {
+                    float u=j/13f;
+                    var p=up*(1.42f-i*.153f+.44f*t+.29f*u)+x*side*(.16f+t*.33f+u*.16f+.06f*Sin(u*6+t*8+i));
+                    Trace(p,.066f-.048f*u,.093f,.55f*fade*(1-u),(.032f+.042f*decay)*fade*(1-u));
+                }
+            }
+            if(vortex)
+            {
+                bool show=age<.42f;
+                if(vortex.gameObject.activeSelf!=show)vortex.gameObject.SetActive(show);
+                vortex.rotation=eye.rotation;
+                lens.SetFloat("_Phase",Clamp01(age/.42f));
+            }
+            if(age>=.48f)return;
+            // Ink flecks split along the cut, reverse direction, then vanish.
+            float outwards=Ease(0,.082f,age);
+            for(int i=0;i<32 && age<.37f;i++)
+            {
+                float f=1-Ease(.08f,.27f+.1f*Repeat(i*.39f,1),age);
+                float jitter=Sin(i*49.2f);
+                var d=axis*(.65f*Sin(i*2.7f))+normal*(.38f*jitter)+eye.forward*(.17f*Cos(i));
+                var p=wound+d*(outwards*f);
+                Trace(p,.019f+.012f*jitter,.037f,.88f*f,(i%5==0?.92f:.012f)*f);
+            }
+            for(int i=0;i<6;i++)
+            for(int j=0;j<22;j++)
+            {
+                float u=j/21f;
+                float z=Ease(.035f+.1f*u,.29f+.1f*u,age);
+                float curl=Sin(u*5+i*4+age*13)*.12f;
+                float f=Ease(0,.068f,age)*(1-Ease(.32f,.48f,age));
+                var d=axis*((i%2==0?1:-1)*(.12f+.59f*u))+normal*(curl+.37f*u*Sin(i*7.3f))+eye.forward*.21f*Cos(i+u*2);
+                var p=wound+d*(1-z);
+                float w=(.106f-.076f*u)*(1-.79f*z);
+                Trace(p,w,w*1.19f,.81f*f,(.019f+.052f*Max(0,Sin(i+u*5)))*f*(1-z));
+            }
+            float core=Ease(.14f,.31f,age)*(1-Ease(.32f,.48f,age));
+            Trace(wound,.18f*core,.16f*core,core);
         }
 
         void LateUpdate()
@@ -173,7 +293,8 @@ namespace DungeonGen
                     vortex.rotation=eye.rotation;
                     lens.SetFloat("_Phase",phase01);
                 }
-                float pull=Ease(.04f,.68f,phase01);
+                float pull=Ease(.04f,.76f,phase01);
+                float core=Ease(0,.29f,phase01)*(1-Ease(.63f,.94f,phase01));
                 for(int i=0;i<cursor;i++){
                     points[i]=Vector3.Lerp(points[i],Heart,pull);
                     colors[i]=new Color(0,0,0,.19f*opacity*(1-pull));
@@ -181,13 +302,14 @@ namespace DungeonGen
                 for(int i=0;i<8;i++)for(int j=0;j<22;j++){
                     float u=j/21f;
                     float z=Ease(.12f*u,.69f+.24f*u,phase01);
-                    float a=i*2.4f+z*4.4f-u*.9f;
+                    float a=i*2.4f+z*(.58f+Sin(i*8))-.38f*u+.31f*Sin(u*6+i*13+z*5);
                     float r=(1-z)*(.68f+.38f*u+.13f*Sin(17*i));
                     var p=Heart+r*(x*Cos(a)+y*Sin(a)+heading*(.34f*Sin(i*7+u)));
                     float w=(.16f-.115f*u)*(.38f+.62f*(1-z));
                     float k=Ease(0,.19f,phase01)*(1-Ease(.66f,1,z));
-                    Trace(p,w,w*1.15f,k*.65f,k*.014f);
+                    Trace(p,w,w*1.15f,k*.82f,k*(.042f+.038f*Sin(5*u+i+phase01*8)));
                 }
+                Trace(Heart,.39f*core,.39f*core,.99f*core);
             }
             else if(dust>0)for(int i=0;i<8;i++){
                 float a=i*2.4f+time*1.1f;
@@ -204,6 +326,7 @@ namespace DungeonGen
                     Trace(p,r,r*1.44f,f*(.32f+.43f*dust),f*(.006f+.032f*dust));
                 }
             }
+            DrawTear();
             // Collapse unused arm and breakup quads before uploading the mesh.
             System.Array.Clear(points,cursor,points.Length-cursor);
             mesh.vertices=points;mesh.colors=colors;mesh.RecalculateBounds();

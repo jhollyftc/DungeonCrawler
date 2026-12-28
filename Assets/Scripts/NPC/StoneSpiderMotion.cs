@@ -19,6 +19,7 @@ namespace DungeonGen
         internal const float Warning=.66f;
         internal const float Cast=.81f;
         internal bool Flip;
+        internal Health vitality;
         internal Vector3 Spinneret => abdomen.position-root.forward*.22f;
 
         sealed class Leg
@@ -175,7 +176,10 @@ namespace DungeonGen
                     l.anchor=Vector3.Lerp(l.start,l.end,Ease(l.swing));
                     lift=(pair==0?.121f:.086f)*Sin(PI*l.swing)*Min(1,Vector3.Distance(l.start,l.end)*5);
                 }
+                float lame=vitality && vitality.Wear && pair==2 && Sign(l.home.x)==Sign(vitality.Wear.Side)
+                    ? vitality.Strain*(1-guard)*(1-strike) : 0;
                 var goal=l.anchor+root.up*lift;
+                if(lame>0)goal=Vector3.Lerp(goal,home+root.up*(.089f+.017f*Sin(t*17))-root.forward*.092f,lame);
                 if(pair==0)goal+=root.up*(strike*.032f)+root.forward*(strike*.14f);
                 Solve(l,goal);
                 if(pair<2 && rear>0){

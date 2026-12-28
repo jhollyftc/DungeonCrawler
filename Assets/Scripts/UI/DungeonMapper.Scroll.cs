@@ -185,6 +185,12 @@ namespace DungeonGen
                 x0=Mathf.Min(x0,c.x); x1=Mathf.Max(x1,c.x);
                 z0=Mathf.Min(z0,c.z); z1=Mathf.Max(z1,c.z);
             }
+            foreach(var c in knownRefuge)
+            {
+                if(c.y!=DisplayFloor)continue;
+                x0=Mathf.Min(x0,c.x); x1=Mathf.Max(x1,c.x);
+                z0=Mathf.Min(z0,c.z); z1=Mathf.Max(z1,c.z);
+            }
             float cx=(x1+x0+1)*.5f, cz=(z1+z0+1)*.5f;
             float vertical=Expanded ? 484f : 620f;
             float scale=Mathf.Min(62,Mathf.Min(890f/(x1-x0+2),vertical/(z1-z0+2)));
@@ -206,6 +212,7 @@ namespace DungeonGen
             if (landmarkArt!=null) foreach(var art in landmarkArt) if(art) Destroy(art);
             if (paperSound) Destroy(paperSound);
             if (karst) Destroy(karst);
+            if(refugeInk) Destroy(refugeInk);
             if (tex) Destroy(tex);
             if (scroll) Destroy(scroll.gameObject);
         }

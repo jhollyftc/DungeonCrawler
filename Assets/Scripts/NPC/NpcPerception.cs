@@ -55,7 +55,7 @@ namespace DungeonGen
         /// <summary>Raised when a target enters clear view (edge-triggered, not every tick).</summary>
         public event Action<Transform> OnSpotted;
 
-        /// <summary>The target currently in direct view, or null. Non-null = "I can see them right now."</summary>
+        /// <summary>The recognised target currently in view, or null. Non-null = "I can see them right now."</summary>
         public Transform CurrentTarget { get; private set; }
         /// <summary>Where the NPC last saw/heard something worth checking.</summary>
         public Vector3 LastKnownPosition { get; private set; }
@@ -85,9 +85,9 @@ namespace DungeonGen
             All.Clear();
         }
 
-        /// <summary>True while a target is in direct view THIS tick — the raw sight result.</summary>
+        /// <summary>True while a target is in direct view THIS tick — including recognition.</summary>
         public bool SeesTarget => CurrentTarget != null;
-        internal Transform VisibleTargetEye => SeesTarget ? playerEye : null;
+        internal Transform VisibleTargetEye => !SeesTarget ? null : CurrentTarget==player ? playerEye : CoopSession.OtherEye;
         /// <summary>Seconds since this NPC last heard something (for the debug overlay).</summary>
         public float SinceHeard => Time.time - lastHeardTime;
 
@@ -95,8 +95,8 @@ namespace DungeonGen
         Transform playerEye;   // where to aim the sight test (the camera — lowers when crouched, so cover works)
         CharacterController body;
         float nextTick;
-        bool wasVisible;
         float lastHeardTime = -999f;
+        internal float GuardedUntil {get; private set;}
 
         void Awake() => body = GetComponent<CharacterController>();
 
@@ -110,10 +110,15 @@ namespace DungeonGen
         {
             NoiseBus.OnNoise -= HandleNoise;
             All.Remove(this);
+            localSight=peerSight=default;
+            CurrentTarget=null;
         }
 
         void Start()
         {
+            goblin = TryGetComponent<GoblinBodyLanguage>(out _);
+            twilight=TryGetComponent<KoboldBodyLanguage>(out _) || TryGetComponent<SkeletonBodyLanguage>(out _);
+            scent=TryGetComponent<SlimeCombat>(out _);
             // Stagger the first tick randomly per NPC, so N NPCs spread their
             // raycasts across the interval instead of all firing on the same frame.
             // (Random, not GetInstanceID — that API is deprecated in Unity 6.5, and
@@ -130,67 +135,177 @@ namespace DungeonGen
             TickSight(tickInterval);
         }
 
+        struct Observation
+        {
+            public Transform subject;
+            public float confidence;
+            public bool clue;
+            public float recognisedUntil;
+        }
+
+        Observation localSight, peerSight;
+        bool twilight, scent, goblin;
+        internal Vector3 LastMotion { get; private set; }
+        Vector3 visualPoint;
+        float seenAt;
+
+        // Geometry is always a hard gate. A glimpse can prompt a search, but the
+        // brain receives a live target only after this observer recognises it.
+        float Observe(Transform root,Transform eye,ref Observation observation,float dt)
+        {
+            if(observation.subject!=root) observation=new Observation{subject=root};
+            // An opponent just fought is easier to recognise in peripheral
+            // vision. Each co-op player keeps their own recognition window.
+            bool recent = goblin && Time.time < observation.recognisedUntil;
+            bool clear=SightEnabled && root && eye && InSight(eye.position,root,
+                recent ? Mathf.Max(144,viewAngle) : viewAngle);
+            // Footsteps normally give a direction to investigate. At arm's length
+            // a goblin can locate a moving player even before the next footfall.
+            if (!clear && goblin && HearingEnabled && SightEnabled && root && eye)
+            {
+                Vector3 offset = eye.position - (transform.position + Vector3.up * eyeHeight);
+                if (offset.sqrMagnitude < 2.4f * 2.4f && root.TryGetComponent<PlayerExposure>(out var nearby))
+                {
+                    float reachBehind = nearby.Low ? .85f : nearby.Motion > .1f ? 2.4f : 1.35f;
+                    clear = offset.sqrMagnitude <= reachBehind * reachBehind && InSight(eye.position, root, 360f);
+                }
+            }
+            float distance=clear ? Vector3.Distance(transform.position+Vector3.up*eyeHeight,eye.position) : 0;
+            float light=1, move=0, flame=0;
+            bool low=false;
+            if(clear && root.TryGetComponent<PlayerExposure>(out var profile))
+            {
+                light=profile.Exposure;
+                move=profile.Motion;
+                low=profile.Low;
+                flame=profile.Raised;
+            }
+
+            bool tracking=CurrentTarget && CurrentTarget==root;
+            float baseline=scent?.62f:twilight?.37f:.23f;
+            // Upright movement reads in silhouette. A crouched player in deep
+            // shadow keeps the old advantage, even when crossing the view cone.
+            float motion=low ? move*.42f : .09f+move*.63f;
+            float visibility=Mathf.Clamp01(baseline+light*.79f+motion-(low?.1f*(1-flame):0));
+            bool concealed=clear && !tracking && !recent && Alchemy.Active(root,Tonic.Nightshade);
+            if(concealed)visibility*=.62f;
+            float reach=Mathf.Lerp(1.65f,viewRadius,visibility);
+            // Keep a recognised target longer, but never track through masonry.
+            if(tracking || recent)reach=Mathf.Min(viewRadius,reach+viewRadius*.27f);
+            if(!clear || distance>reach)
+            {
+                observation.confidence=Mathf.Max(0,observation.confidence-dt*1.7f);
+                if(observation.confidence==0) observation.clue=false;
+                return 0;
+            }
+
+            float close=1-Mathf.InverseLerp(1.8f,viewRadius,distance);
+            float rate=sightGainPerSecond*(.22f+.88f*visibility+.44f*close+.31f*move);
+            if(HasLastKnown && (LastKnownPosition-root.position).sqrMagnitude<9)
+                rate*=1+.54f*Awareness01;
+            if(concealed)rate*=.65f;
+            if(distance<=1.85f || tracking || recent) observation.confidence=1;
+            else observation.confidence=Mathf.Min(1,observation.confidence+dt*rate);
+            if(observation.confidence<1)
+            {
+                if(!observation.clue && observation.confidence>=.39f && !CurrentTarget)
+                {
+                    observation.clue=true;
+                    LastKnownPosition=root.position;
+                    HasLastKnown=true;
+                    ClueVersion++;
+                    rememberUntil=Time.time+.65f;
+                }
+                Awareness01=Mathf.Max(Awareness01,observation.confidence*.84f);
+                return 0;
+            }
+            if(goblin) observation.recognisedUntil=Time.time+4.5f;
+            return (tracking?1.35f:1)*(.6f+visibility)/Mathf.Max(1,distance);
+        }
+
         void TickSight(float dt)
         {
-            // Sight disabled reads as "sees nothing", so awareness decays normally and
-            // the NPC falls back to hearing alone — that's the isolation test.
             if(CoopSession.Live)
             {
                 player=CoopSession.LocalRoot;
                 playerEye=player?player.GetComponent<FirstPersonController>().cam:null;
-                var other=CoopSession.OtherEye;
-                if(other && SightEnabled && (!playerEye ||
-                    (other.position-transform.position).sqrMagnitude<(playerEye.position-transform.position).sqrMagnitude ||
-                    !CanSee(playerEye.position,player)) && CanSee(other.position,other.parent))
-                {player=other.parent;playerEye=other;}
             }
-            bool sees = SightEnabled && playerEye != null && CanSee(playerEye.position, player);
-
-            if (sees)
+            var other=CoopSession.OtherEye;
+            float self=Observe(player,playerEye,ref localSight,dt);
+            float ally=Observe(other?other.parent:null,other,ref peerSight,dt);
+            var seen=ally>self ? other.parent : self>0 ? player : null;
+            var previous=CurrentTarget;
+            CurrentTarget=seen;
+            if (seen)
             {
-                CurrentTarget = player;
-                LastKnownPosition = player.position;
+                if (goblin)
+                {
+                    float elapsed = Time.time - seenAt;
+                    Vector3 travel = Vector3.ProjectOnPlane(seen.position - visualPoint, Vector3.up);
+                    LastMotion = previous == seen && elapsed > 0 && elapsed < .55f
+                        ? Vector3.ClampMagnitude(travel / elapsed, 5) : Vector3.zero;
+                    visualPoint = seen.position;
+                    seenAt = Time.time;
+                    rememberUntil = Time.time + 5;
+                }
+                GuardedUntil=Time.time+4;
+                LastKnownPosition=seen.position;
                 ClueVersion++;
-                HasLastKnown = true;
-                Awareness01 = Mathf.Min(1f, Awareness01 + sightGainPerSecond * dt);
-                if (!wasVisible) OnSpotted?.Invoke(player);
+                HasLastKnown=true;
+                Awareness01=1;
+                if (previous!=seen) OnSpotted?.Invoke(seen);
             }
             else
             {
-                // Lost sight: remember where they were, then decay.
-                // Keep the last visible sample. Reading the hidden transform leaks
-                // the player's next move around a corner.
-                CurrentTarget = null;
-                Awareness01 = Mathf.Max(0f, Awareness01 - decayPerSecond * dt);
-                if (Awareness01 <= 0f) HasLastKnown = false;
+                // Retain only the last witnessed point when a player hides.
+                if (Time.time>=rememberUntil) Awareness01=Mathf.Max(0,Awareness01-decayPerSecond*dt);
+                if (Awareness01<=0) HasLastKnown=false;
             }
-            wasVisible = sees;
         }
+
+        float rememberUntil, clueStrength;
+        internal bool UrgentNoise => Time.time < urgentUntil && SinceHeard < .65f;
+        float urgentUntil;
 
         void HandleNoise(NoiseEvent e)
         {
-            if (!HearingEnabled) return;   // debug isolation — see SightEnabled
+            if (!HearingEnabled || e.faction==faction || SeesTarget || e.source==transform) return;
+            if (!NoiseBus.Receive(ref e,transform.position,eyeHeight,maxHearRadius,out float strength)) return;
 
-            // Ignore own faction (a goblin doesn't investigate another goblin's
-            // footsteps). Shouts that deliberately cross factions come in Phase 5.
-            if (e.faction == faction) return;
-
-            float audibleRange = maxHearRadius * e.loudness;
-            if ((e.position - transform.position).sqrMagnitude > audibleRange * audibleRange) return;
-
-            if (!SeesTarget)
+            // Loud steps, deliberate distractions and clashes warrant a search
+            // even when the source is behind us. Receive has already applied
+            // distance and occlusion and moved muffled clues to the near door.
+            bool urgent = e.kind switch {
+                NoiseKind.Step => e.faction == Faction.Player && strength >= .44f,
+                NoiseKind.Distraction => strength >= .37f,
+                NoiseKind.Combat => strength >= .39f,
+                _ => false
+            };
+            // Coalesce shattering props without letting their smaller secondary
+            // contacts drown out the next deliberate impact.
+            float age=Time.time-lastHeardTime;
+            if (!urgent && age<.75f && strength<clueStrength*.65f) return;
+            float gain=age<.16f ? Mathf.Max(0,strength-clueStrength) : strength;
+            if (gain<=0) return;
+            clueStrength=strength;
+            lastHeardTime=Time.time;
+            rememberUntil=Mathf.Max(rememberUntil,Time.time+(urgent ? 1.8f : .72f));
+            LastKnownPosition=e.alertTarget;
+            ClueVersion++;
+            HasLastKnown=true;
+            if (urgent && hearGain>0)
             {
-                LastKnownPosition = e.alertTarget;
-                ClueVersion++;
+                urgentUntil=Time.time+.65f;
+                gain=Mathf.Max(gain,(investigateThreshold+.08f-Awareness01)/hearGain);
             }
-            HasLastKnown = true;
-            Awareness01 = Mathf.Min(1f, Awareness01 + hearGain * e.loudness);
-            lastHeardTime = Time.time;
+            Awareness01=Mathf.Clamp01(Awareness01+hearGain*gain);
             OnHeard?.Invoke(e);
         }
 
         /// <summary>In view radius, inside the cone, and no geometry blocking the line to it.</summary>
-        public bool CanSee(Vector3 worldPoint, Transform targetRoot)
+        public bool CanSee(Vector3 worldPoint, Transform targetRoot) => InSight(worldPoint,targetRoot,viewAngle);
+
+        bool InSight(Vector3 worldPoint, Transform targetRoot, float cone)
         {
             // Start the ray just OUTSIDE the NPC's own capsule so it can't self-hit.
             float skin = (body != null ? body.radius : 0.35f) + 0.1f;
@@ -203,14 +318,14 @@ namespace DungeonGen
             Vector3 dir = to / dist;
             Vector3 flat = new Vector3(dir.x, 0f, dir.z);
             if (flat.sqrMagnitude > 0.0001f &&
-                Vector3.Angle(transform.forward, flat) > viewAngle * 0.5f) return false;
+                Vector3.Angle(transform.forward, flat) > cone * 0.5f) return false;
 
             Vector3 origin = eye + dir * skin;
             float rayLen = dist - skin;
             if (rayLen <= 0f) return true; // essentially on top of it
 
             if (Physics.Raycast(origin, dir, out RaycastHit hit, rayLen, sightBlockMask, QueryTriggerInteraction.Ignore))
-                return targetRoot != null && hit.transform.root == targetRoot; // hit something first — visible only if it IS the target
+                return targetRoot != null && hit.transform.IsChildOf(targetRoot); // NPC rigs can share a dungeon root.
 
             return true; // nothing in the way
         }
@@ -219,6 +334,7 @@ namespace DungeonGen
         public void ForceAlert(Vector3 threatPosition, float awareness)
         {
             ClueVersion++;
+            if(awareness>=.85f)GuardedUntil=Time.time+4;
             LastKnownPosition = threatPosition;
             HasLastKnown = true;
             Awareness01 = Mathf.Clamp01(Mathf.Max(Awareness01, awareness));
@@ -227,7 +343,7 @@ namespace DungeonGen
         void EnsurePlayer()
         {
             if (player != null) return;
-            var fpc = FindObjectOfType<FirstPersonController>();
+            var fpc = FindAnyObjectByType<FirstPersonController>();
             if (fpc == null) return;
             player = fpc.transform;
             playerEye = fpc.cam != null ? fpc.cam : fpc.transform;

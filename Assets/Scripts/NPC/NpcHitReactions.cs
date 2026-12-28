@@ -127,7 +127,11 @@ namespace DungeonGen
                 if (skeleton && skeleton.CanReact && stagger == null) skeleton.React(info, false);
                 return;
             }
-            if (info.amount <= 0 || stagger != null) return;
+            if (info.amount <= 0) return;
+            // Poise can break before this listener runs. A hook still moves a
+            // staggered foe, once, even if the flinch animation is suppressed.
+            if(info.hooked && applyCapsuleKnockback)body.AddImpulse(info.direction*info.impulse);
+            if (stagger != null) return;
             // A flinch should read without sliding the attacker out of reach
             // or overwriting an attack that is already in motion.
             bool trading = melee && melee.IsSwinging;
@@ -142,7 +146,7 @@ namespace DungeonGen
 
             if (!ragdolled)
             {
-                if (applyCapsuleKnockback)
+                if (applyCapsuleKnockback && !info.hooked)
                 {
                     // Capsule knockback through the locomotion capability so it composes
                     // with pathing. Thrown hits redirect part of the shove UPWARD onto a
@@ -215,6 +219,10 @@ namespace DungeonGen
             body.enabled = false;
             if (body.Controller != null) body.Controller.enabled = false;
             DropEquipment(info);
+            if (goblin && !CoopSession.Guest && info.instigator &&
+                (FactionMember.Of(info.instigator.transform) == Faction.Player ||
+                 info.instigator.GetComponentInParent<FirstPersonController>()))
+                gameObject.AddComponent<GoblinRemains>();
             if(TryGetComponent<SkeletonBreakup>(out var remains))remains.RememberDeath(info.instigator);
 
             // MUST disable before ragdoll.Die() takes the bones over: NpcFlinch's
@@ -261,6 +269,7 @@ namespace DungeonGen
             // the selected mesh, never the whole hierarchy of alternatives.
             if (goblin && TryGetComponent<RandomMeshSelector>(out var selector) && selector.meshObjects != null)
             {
+                if(goblin.Defense && goblin.Defense.Shield)Release(goblin.Defense.Shield,blow);
                 foreach (var item in selector.meshObjects)
                     if (item && item.TryGetComponent<MeshRenderer>(out var mesh) && mesh.enabled)
                         Release(mesh, blow);
@@ -274,7 +283,7 @@ namespace DungeonGen
                     Release(mesh, blow);
         }
 
-        void Release(MeshRenderer mesh, DamageInfo blow)
+        internal void Release(MeshRenderer mesh, DamageInfo blow)
         {
             var item = mesh.gameObject;
             if (!item.activeInHierarchy) return;
@@ -337,7 +346,11 @@ namespace DungeonGen
             rb.linearVelocity = transform.right * (side * .72f) + Vector3.up * .32f
                 + blow.direction.normalized * Mathf.Clamp(blow.impulse * .09f, .2f, 1.5f);
             rb.angularVelocity = (transform.forward * side + transform.right * .6f) * (5f / rb.mass);
-            item.AddComponent<DebrisCleanup>().lifetime = corpseLinger + sinkTime;
+            if(goblin && Campaign.Active && mesh.name=="Shield")item.AddComponent<GaolerShield>();
+            else if(goblin && Campaign.Active && GearBook.Lookup(mesh.name switch {
+                "Sword"=>"GoblinSword", "mace_spiked"=>"GoblinMace","Hammer"=>"GoblinHammer",_=>null }) is WeaponDefinition weapon)
+                item.AddComponent<WeaponPickup>().weapon=weapon;
+            else item.AddComponent<DebrisCleanup>().lifetime = corpseLinger + sinkTime;
             if (droppedGear != null && droppedGear.surfaces)
                 item.AddComponent<DroppedGearImpact>().Configure(droppedGear, mesh.name);
         }
@@ -369,6 +382,7 @@ namespace DungeonGen
         /// </summary>
         IEnumerator SinkAway()
         {
+            if (TryGetComponent<GoblinRemains>(out var remains)) yield return remains.Retire();
             var anim = GetComponentInChildren<Animator>();
             if (anim != null) anim.enabled = false;
 

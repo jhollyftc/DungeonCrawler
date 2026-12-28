@@ -72,6 +72,7 @@ namespace DungeonGen
         [SerializeField] private bool debugAudio = false;
 
         private PhysicsDoor door;
+        private AudioClip lastImpact;
 
         private void Awake()
         {
@@ -149,7 +150,9 @@ namespace DungeonGen
                 return;
             }
 
-            AudioClip clip = clips[Random.Range(0, clips.Length)];
+            int index = Random.Range(0, clips.Length);
+            if (clips.Length > 1 && clips[index] == lastImpact) index = (index + 1) % clips.Length;
+            AudioClip clip = lastImpact = clips[index];
             if (clip == null) return;
 
             // Impact speed drives loudness — a shove and a slam sound different
@@ -157,7 +160,8 @@ namespace DungeonGen
             float volume = Mathf.Lerp(minimumVolume, 1f, Force(speed, impactSilentBelowSpeed, impactFullSpeed));
 
             impactSource.pitch = Random.Range(impactPitchRange.x, impactPitchRange.y);
-            impactSource.PlayOneShot(clip, volume);
+            volume *= .68f;
+            AudioOcclusion.PlayOneShot(impactSource, clip, volume, impactSource.transform.position);
 
             if (debugAudio)
                 Debug.Log($"[PhysicsDoorAudio] {which} → PLAYING '{clip.name}' ({clip.length:0.00}s) at vol {volume:0.00}");

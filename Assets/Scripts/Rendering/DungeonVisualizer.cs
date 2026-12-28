@@ -70,6 +70,7 @@ namespace DungeonGen
         public RoomStyle roomStyle;
         public TorchSettings torches = new TorchSettings();
         internal readonly List<(Vector3 pos, Vector3 inward, string kind)> windowSites = new();
+        internal readonly List<RoomAccent> roomAccents = new();
         [Tooltip("Runtime fog color blending toward the current/approaching room's torch palette. Needs a RoomStyle and fog enabled in Lighting > Environment.")]
         public FogSettings fog = new FogSettings();
 
@@ -171,7 +172,7 @@ namespace DungeonGen
         // don't store it.
         static readonly string[] GeneratedRoots =
         {
-            "DungeonMesh", "DungeonKit", "DungeonInstanced", "DungeonTorches",
+            "Well of Souls","Spring masonry","Prison undercroft", "Sanctuary beyond the cells", "DungeonMesh", "DungeonKit", "DungeonInstanced", "DungeonTorches",
             "DungeonDoors", "DungeonArchways", "DungeonColumns", "DungeonLadders",
             "DungeonKitColliders", "DungeonProps", "DungeonHallwayProps", "DungeonFog",
             "DungeonNpcs", "DungeonPotions", "DungeonWeathering", "DungeonArmory","DungeonGrotto",
@@ -257,6 +258,13 @@ namespace DungeonGen
         [ContextMenu("Generate")]
         public void Generate()
         {
+            if (Application.isPlaying && Campaign.Active)
+            {
+                PendingSeed = Campaign.Run.seed;
+                PendingDepth = Campaign.Run.MapDepth;
+                testTreasure = false;
+                if (TryGetComponent<DungeonPlayerSpawner>(out var spawner)) spawner.spawnRoomType = RoomType.Start;
+            }
             // A pinned seed (PgUp/PgDn changing depth only) wins over randomize;
             // otherwise honor the inspector's randomize-on-generate.
             if (PendingSeed.HasValue) seed = PendingSeed.Value;
@@ -276,6 +284,10 @@ namespace DungeonGen
             EmissiveMaterialVariants.Clear();
 
             if (CoopSession.Live) Random.InitState(seed);
+            config.legacyRegions=Campaign.Active && Campaign.Run.legacyRegions;
+            config.legacyAscent = Campaign.Active && Campaign.Run.legacyAscent;
+            // An already visited floor must replay the same room roles and prop indices.
+            config.recipeRooms = Campaign.Active && (Campaign.Run.memory?.recipeRooms ?? true);
             gen = new DungeonGenerator(config, seed);
             gen.Generate();
             int edgeTotal = gen.MstEdges.Count + gen.LoopEdges.Count;
@@ -401,6 +413,27 @@ namespace DungeonGen
                 if (buildMeshOnGenerate) return; // Generate already built the mesh
             }
 
+            foreach(var step in BuildSteps()) { }
+        }
+
+        internal IEnumerable<string> Stream(DungeonGenerator next,int incomingSeed,int depth)
+        {
+            ClearGenerated();
+            yield return "retire";
+            EmissiveMaterialVariants.Clear();
+            if(roomStyle)roomStyle.InvalidateWallCache();
+            config.depth=depth;
+            config.legacyAscent=next.Config.legacyAscent;
+            config.recipeRooms=next.Config.recipeRooms;
+            config.gridSize=next.Config.gridSize;
+            config.roomCount=next.Config.roomCount;
+            gen=next;
+            seed=incomingSeed;
+            foreach(var step in BuildSteps())yield return step;
+        }
+
+        IEnumerable<string> BuildSteps()
+        {
             // Replace any previous geometry (any mode), torches, props, fog.
             ClearGenerated();
             FailedPasses.Clear();
@@ -436,14 +469,30 @@ namespace DungeonGen
             {
                 maxSteps = Mathf.CeilToInt(instanced.renderDistance / Mathf.Max(0.01f, cellSize)) + 2
             };
-            if(Application.isPlaying && geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
-                RunPass("LimestoneGrotto",()=>LimestoneGrotto.Attach(this,visibility));
+            if(Application.isPlaying && Campaign.Active && config.depth is 2 or 3 &&
+                geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
+                gen.Passage ??= DescentPort.Plan(gen,config.depth);
+            if(Application.isPlaying && config.depth>1 && geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
+            {
+                if(DepthCrossing.Streaming)
+                {
+                    foreach(var step in LimestoneGrotto.AttachSteps(this,visibility))yield return step;
+                }
+                else RunPass("LimestoneGrotto",()=>LimestoneGrotto.Attach(this,visibility));
+            }
+            yield return "geology";
+            gen.Refuge = Application.isPlaying && Campaign.Active && Campaign.Run.MapDepth<=2
+                ? SanctuaryLink.Plan(gen) : null;
+            gen.Road=Application.isPlaying && Campaign.Active && Campaign.Run.Prison && kit!=null &&
+                geometryMode!=GeometryMode.GeneratedMesh ? SanctuaryRoad.Plan(gen) : null;
+            gen.ProtectArrivals();
 
             // Per-face restrictions from RoomStyle.WallAsset flags. Filled by
             // the kit placer as walls emit, queried by the torch and prop
             // placers below (empty in GeneratedMesh mode = no restrictions).
             var wallFaces = new WallFaceRegistry();
             windowSites.Clear();
+            roomAccents.Clear();
 
             // Kit pieces that carry PropSockets, recorded as they emit and filled by
             // KitSocketPlacer below. Collected rather than spawned inline because `place`
@@ -481,6 +530,7 @@ namespace DungeonGen
                 var collisionRenderer = collision.GetComponent<MeshRenderer>();
                 if (collisionRenderer != null) collisionRenderer.enabled = false;
 
+                yield return "collision";
                 var irGo = new GameObject("DungeonInstanced");
                 irGo.transform.SetParent(transform, false);
                 var ir = irGo.AddComponent<InstancedDungeonRenderer>();
@@ -500,6 +550,9 @@ namespace DungeonGen
                 // next F1. Same shape as the occlusion and fog settings above.
                 instanced.ApplyTo(ir);
                 sharedInstancer = ir;
+                // Both shutters are closed during the staged build. Don't cull,
+                // submit or grow scratch buffers for partially populated batches.
+                if(DepthCrossing.Streaming)ir.enabled=false;
 
                 // Holds the collider GameObjects for mesh-instanced pieces that
                 // still need real collision (stairs, corner pillars) — the
@@ -554,7 +607,7 @@ namespace DungeonGen
                     // arches, props — the placeWithCollider sink below and
                     // PropInstancer paths, which keep casting) fall across it.
                     var finish = stone is { enabled: true } && gen.Grid.InBounds(cell)
-                        ? stone.At(r, gen.Grid[cell] == CellType.Prison, cell, rot, seed, config.depth) : default;
+                        ? stone.At(r, gen.Grid[cell] == CellType.Prison, cell, rot, seed, config.depth,gen.Regions) : default;
                     ir.AddInstance(prefab, m, castShadows: false, replaceMat: kit.emissiveMaterial, withMat: tint, finish: finish);
                 }, roomStyle, (prefab, posCells, rot, offset, cell) =>
                 {
@@ -571,6 +624,7 @@ namespace DungeonGen
                 KitSurface.Install(surfaceSites, cellSize, transform.position,
                                    collision != null ? collision.GetComponent<Collider>() : null, ir);
                 ir.FinishSurfaces();
+                yield return "stone";
 
                 // Doors stay full GameObjects (they move). Archways split:
                 // mesh -> instancer, collider -> GameObject.
@@ -583,7 +637,7 @@ namespace DungeonGen
                 RunPass("Lintels", () => DungeonKitPlacer.BuildLintels(gen, kit, cellSize, transform, roomStyle, ir));
                 RunPass("Crawlways", () => DungeonKitPlacer.BuildCrawlways(gen, kit, cellSize, transform, ir));
 
-                ir.Commit(); // idempotent — bakes kit + archway instances together
+                if(ir.enabled)ir.Commit(); // The streamed kit commits once, after decoration.
 
                 Debug.Log($"[Dungeon] Instanced: {ir.InstanceCount} pieces in {ir.BatchCount} batch group(s).");
                 if (missing.Count > 0)
@@ -606,6 +660,7 @@ namespace DungeonGen
             // the one place an overlap would be noticed. Rebuilt per generate, so a regenerate
             // starts empty; the packing ORDER is simply the pass order, and reordering these
             // passes for any other reason will shuffle packed décor.
+            yield return "structures";
             var packing = new DecorPacking();
             GameObject prisonProps = null;
 
@@ -617,7 +672,9 @@ namespace DungeonGen
             if (roomStyle != null)
             {
                 RunPass("AlcoveProps", () => RecessPropPlacer.BuildAlcoves(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
+                yield return "alcoves";
                 RunPass("PrisonProps", () => prisonProps = RecessPropPlacer.BuildPrisons(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
+                yield return "prison furniture";
                 RunPass("ChamberProps", () => RecessPropPlacer.BuildChambers(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
             }
 
@@ -626,6 +683,7 @@ namespace DungeonGen
             // to hunt for. It also needs the doors to exist, which BuildDoors has already done.
             RunPass("Gates", () => GatePlacer.Build(gen, kit, cellSize, transform, wallFaces));
 
+            yield return "cells";
             GameObject sconces = null;
             if (torches != null && torches.placeTorches)
                 RunPass("Torches", () => sconces = TorchPlacer.Build(gen, torches, cellSize, transform, sharedInstancer, roomStyle, wallFaces));
@@ -640,7 +698,9 @@ namespace DungeonGen
 
             if (roomStyle != null)
             {
+                yield return "lighting";
                 RunPass("RoomProps", () => RoomPropPlacer.Build(gen, kit, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing, stories));
+                yield return "rooms";
                 RunPass("HallwayProps", () => HallwayPropPlacer.Build(gen, roomStyle, cellSize, transform, sharedInstancer, wallFaces, packing));
                 if (Application.isPlaying)
                 {
@@ -659,12 +719,21 @@ namespace DungeonGen
                 packing.LogSummary();
             }
 
+            yield return "dressing";
+            var opening = Application.isPlaying && Campaign.Active && (gen.Refuge!=null || gen.Road!=null || Campaign.Run.stage != Campaign.Stage.Expedition)
+                ? CampaignWing.Build(this) : null;
+
             // Push the authored occlusion settings into the runtime manager. Done at
             // generation rather than at Awake because the manager auto-installs on first USE
             // (a torch registering, an impact playing), which may be either side of Awake
             // depending on what happens first — asking for it here creates it if it doesn't
             // exist yet and reconfigures it if it does, so a regenerate re-applies changes.
-            if (occlusion != null && Application.isPlaying) occlusion.ApplyTo(AudioOcclusion.Manager);
+            if (Application.isPlaying)
+            {
+                var acoustics=AudioOcclusion.Manager;
+                acoustics.dungeon=this;
+                occlusion?.ApplyTo(acoustics);
+            }
 
             if (fog != null && fog.dynamicFogColor && roomStyle != null)
             {
@@ -673,31 +742,48 @@ namespace DungeonGen
                 fogGo.AddComponent<DungeonFogController>().Init(gen, roomStyle, cellSize, transform.position, fog, GetComponent<PlayerRoomTracker>());
                 if (Application.isPlaying && (fog.shaftStrength > 0 || fog.dustStrength > 0))
                     RunPass("DungeonAir", () => fogGo.AddComponent<DungeonAir>().Build(this, sconces));
+                yield return "dust";
                 if (Application.isPlaying && fog.spillStrength > 0)
                     RunPass("LightSpill", () => fogGo.AddComponent<DungeonLightSpill>().Build(this, sconces));
+                yield return "spill";
                 if (Application.isPlaying && fog.hauntStrength > 0)
                     RunPass("Hauntings", () => fogGo.AddComponent<DungeonHaunt>().Build(this));
             }
 
             // Torch/prop meshes may have been added to the instancer after its
             // first Commit — re-bake so they render.
+            yield return "fog";
             if (sharedInstancer != null) sharedInstancer.Commit();
+            yield return "batches";
             if (Application.isPlaying && sharedInstancer && roomStyle && roomStyle.detailEffects)
                 sharedInstancer.BuildEffects(roomStyle, gen.DecorSalt(11027));
 
+            yield return "atmosphere";
             // NavMesh LAST: it bakes off the physics colliders placed above
             // (greybox shell, stairs, pillars, columns), so everything walkable
             // must already exist. Optional component — no baker, no NPCs.
-            GetComponent<DungeonNavBaker>()?.Rebuild(gen);
+            // Supplies need baked navigation. New expeditions also need the final
+            // lock and mimic rolls before assigning a watch to a valuable chest.
+            bool stocked=false;
+            void Supply()
+            {
+                RunPass("HealthPotions", () => PotionPlacer.Build(gen, transform, cellSize, packing));
+                stocked=true;
+            }
+            if(GetComponent<DungeonNavBaker>() is DungeonNavBaker baker)
+                foreach(var step in baker.BakeSteps(gen,DepthCrossing.Streaming,
+                    DungeonPopulation.CampaignEncounters ? Supply : null))yield return step;
+            yield return "population";
+            if (opening) opening.AfterBake(this);
             if (stories != null)
                 RunPass("RoomStories", () => stories.Place(this, gen));
-            if (Application.isPlaying)
-                RunPass("HealthPotions", () => PotionPlacer.Build(gen, transform, cellSize, packing));
+            if (Application.isPlaying && !stocked)Supply();
             if (Application.isPlaying && prisonProps)
                 RunPass("PrisonScratches", () => PrisonScratches.Build(gen,prisonProps.transform,cellSize,wallFaces));
-            if (Application.isPlaying)
+            if (Application.isPlaying && !Campaign.Active)
                 RunPass("Armory", () => ArmoryPlacer.Build(gen, transform, cellSize, packing));
 
+            yield return "stories";
             // AFTER every placer, because it collects what they produced. Rebuilt per generate
             // rather than kept across one: ClearGenerated destroys the old roots, so a list held
             // over would be full of nulls and missing everything new.
@@ -712,6 +798,10 @@ namespace DungeonGen
                 rendererCulling.Rebuild();
             }
 
+            if(sharedInstancer && DepthCrossing.Streaming)sharedInstancer.enabled=true;
+            yield return "visibility";
+            if(gen.Passage!=null && !DepthCrossing.Streaming)
+                DepthCrossing.Install(this);
             // Keep the edit-mode preview out of the saved scene.
             MarkNotPersisted();
 

@@ -696,17 +696,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PhysicsDoorAudio
   creakSource: {fileID: 3529612844390046741}
-  impactSource: {fileID: 0}
-  creakLoop: {fileID: 8300000, guid: 9910e590ba6605f4f81512172fe26644, type: 3}
+  impactSource: {fileID: 7463535312832722506}
+  creakLoop: {fileID: 8300000, guid: 6a71ad78ee9349e3aa71ea4ec162c1f7, type: 3}
   closeClips:
-  - {fileID: 8300000, guid: d7ad1e586a52fd340bf3a54334604289, type: 3}
-  slamClips: []
+  - {fileID: 8300000, guid: e1e2e3f263ba45959a71beff9259d512, type: 3}
+  - {fileID: 8300000, guid: d056004c28d642c9b57d88338cced480, type: 3}
+  - {fileID: 8300000, guid: 6087ec5d77cf4ccb86489fea57a86cee, type: 3}
+  slamClips:
+  - {fileID: 8300000, guid: 5a5de3a6db494dab8246854239a610c3, type: 3}
+  - {fileID: 8300000, guid: a47cd660c4034588935caada4bd1b39c, type: 3}
+  - {fileID: 8300000, guid: 4ae08e407e3844909f64d86aa8938f12, type: 3}
   impactFullSpeed: 1.6
-  impactSilentBelowSpeed: 0.4
-  minimumVolume: 0.15
+  impactSilentBelowSpeed: 0.1
+  minimumVolume: 0.21
   creakFullSpeed: 4.2
   creakSilentBelowSpeed: 0.3
-  creakMaxVolume: 0.7
+  creakMaxVolume: 0.49
   creakFadeSpeed: 4
   creakPitchRange: {x: 0.85, y: 0.85}
   impactPitchRange: {x: 0.95, y: 1.05}
@@ -754,13 +759,14 @@ MonoBehaviour:
   source: {fileID: 8081702311891259300}
   mixerGroup: {fileID: 5146522473124394012, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   openClips:
-  - {fileID: 8300000, guid: 59f94eaaec035b7458ae02f12a95f9f3, type: 3}
+  - {fileID: 8300000, guid: 07bb13b6b299483c9dbf109009c2a474, type: 3}
+  - {fileID: 8300000, guid: d0f66cc4f5ff41f082993e7e9f0b8492, type: 3}
+  - {fileID: 8300000, guid: 59ff1989da9d4b0dba5b973df9c8fbdc, type: 3}
   closeClips: []
   rattleClips:
-  - {fileID: 8300000, guid: 52907e9973af671438f81c92fe4e3486, type: 3}
-  - {fileID: 8300000, guid: e64e5eb0dc747ca40a6c112e4dfc1b23, type: 3}
-  - {fileID: 8300000, guid: 8640c1c65c68efd468ea70f5cf3624eb, type: 3}
-  - {fileID: 8300000, guid: e74f16f059fc54a4cba421d26179157e, type: 3}
+  - {fileID: 8300000, guid: 2eaa21d197a1481f9bf8a2d0b7805240, type: 3}
+  - {fileID: 8300000, guid: b53f6e3196224b65b075b2f737f1bed3, type: 3}
+  - {fileID: 8300000, guid: 5a56fda11eef415b9379a3995e20089a, type: 3}
   maxDistance: 20
   minDistance: 1
   volume: 1

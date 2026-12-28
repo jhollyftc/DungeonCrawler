@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: VotiveVault
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
   entries:
-  - label: 
+  - label: Vigil chest
     prefabs:
-    - {fileID: 6030789269779412111, guid: 82f79d5c05277a84fa11157c42ca45d7, type: 3}
+    - {fileID: 5622405897553868897, guid: ae2cca35df03570489d5f7e9acdfc540, type: 3}
     varyModels: 0
     wallRun: 0
     clearAboveFurniture: 0
@@ -25,9 +25,11 @@ MonoBehaviour:
     featureWallSide: 0
     featureSpot: 0
     featureFacing: 0
-    featureYaw: 5
+    featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -51,19 +53,20 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
     minRoomHeightCells: 0
     allowCenter: 0
-  - label: Idol
+  - label: Reliquary
     prefabs:
-    - {fileID: 5527588616426762877, guid: f7c9b50012688d3428840a576ca800cc, type: 3}
+    - {fileID: 4256039932928242188, guid: b6dd0b9b996a9bf49a0e881289a18c1a, type: 3}
     varyModels: 0
-    wallRun: 0
+    wallRun: 1
     clearAboveFurniture: 0
     anchor: 0
-    tier: 1
+    tier: 2
     featurePositionMode: 0
     featureWallSide: 0
     featureSpot: 0
@@ -71,73 +74,78 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
     tintIntensity: 1
-    guaranteed: 0
+    guaranteed: 1
     count: 1
-    chancePerCell: 0.32
+    chancePerCell: 0.06
     maxPerRoom: 1
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0.08
+    subCellJitter: 0.075
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
     itemsPerCell: {x: 1, y: 1}
     clearanceRadius: 0
     packingAttempts: 6
-    wallGap: 0.87
+    wallGap: 0.96
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
     minRoomHeightCells: 0
     allowCenter: 0
-  - label: Remains
+  - label: Idol
     prefabs:
-    - {fileID: 919132149155446097, guid: 47234443cd95e324199fb538e398dc78, type: 3}
-    - {fileID: 919132149155446097, guid: e7b22541c90c2f54f928e55f811fb2d7, type: 3}
-    varyModels: 1
+    - {fileID: 4509233924939405286, guid: d66f089a8aa7c0e48bf3b25949ea602f, type: 3}
+    varyModels: 0
     wallRun: 0
     clearAboveFurniture: 0
-    anchor: 0
-    tier: 0
+    anchor: 4
+    tier: 1
     featurePositionMode: 0
     featureWallSide: 0
     featureSpot: 0
     featureFacing: 0
     featureYaw: 0
-    hostLabel: 
+    hostLabel: Reliquary
     flankHost: 0
-    chancePerHost: 0.6
+    companionLayout: 1
+    needsClearWall: 0
+    chancePerHost: 1
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
     tintIntensity: 1
-    guaranteed: 0
+    guaranteed: 1
     count: 1
-    chancePerCell: 0.14
-    maxPerRoom: 3
-    preferredZones: 14
-    facing: 0
+    chancePerCell: 0.32
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0
-    snapToWall: 0
+    subCellJitter: 0.09
+    snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
     itemsPerCell: {x: 1, y: 1}
     clearanceRadius: 0
     packingAttempts: 6
-    wallGap: 0
+    wallGap: 0.99
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -158,6 +166,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -181,6 +191,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -201,6 +212,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -224,6 +237,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0

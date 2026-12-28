@@ -153,6 +153,8 @@ namespace DungeonGen
             Wake();
         }
 
+        internal void RestoreAwake()=>Finish(false);
+
         internal void Wake()
         {
             if (finished || Rising) return;
@@ -253,7 +255,15 @@ namespace DungeonGen
             knee.rotation=Quaternion.FromToRotation(foot.position-knee.position,goal-knee.position)*knee.rotation;
             foot.rotation=rotation;
         }
-        void Arrange()
+        // Pose a render-only copy for permanent remains. Never register a living NPC.
+        internal void SeatRemains()
+        {
+            animator = GetComponent<Animator>();
+            enabled = false;
+            Arrange(true);
+        }
+
+        void Arrange(bool permanent = false)
         {
             posed=true;
             animator.enabled=false;
@@ -263,7 +273,7 @@ namespace DungeonGen
                 interpolation.Add((rb,rb.interpolation));
                 rb.interpolation=RigidbodyInterpolation.None;
             }
-            var rig=GetComponentsInChildren<Transform>();
+            var rig=GetComponentsInChildren<Transform>(permanent);
             Transform Bone(string key)=>System.Array.Find(rig,x=>x.name=="mixamorig:"+key);
             hips=Bone("Hips");
             if (!hips) { Finish(true); return; }
@@ -307,6 +317,7 @@ namespace DungeonGen
                 Aim(s+"ForeArm",s+"Hand",new Vector3(.08f*d,-.81f,.7f));
                 sitting[i]=transform.InverseTransformPoint(feet[i].position);
             }
+            if (permanent) return;
             Store(0);
             for(int i=0;i<2;i++) planted[i]=transform.InverseTransformPoint(feet[i].position);
             hips.position=transform.TransformPoint(0,.166f,0);

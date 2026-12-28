@@ -105,7 +105,8 @@ namespace DungeonGen
 
         void LateUpdate()
         {
-            if (cameraTransform == null) return;
+            // The controller skips its pitch reset while a menu owns the camera.
+            if (cameraTransform == null || Hitstop.Paused || FloorTransition.Active || CoopSession.Down || CoopSession.Waiting) return;
 
             float speed = controller != null ? controller.HorizontalSpeed : 0f;
             bool grounded = controller == null || controller.IsGrounded;

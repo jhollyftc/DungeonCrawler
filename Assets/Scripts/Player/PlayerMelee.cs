@@ -205,6 +205,8 @@ namespace DungeonGen
         float bashPressed;
         float bashPower;
         internal bool QuickPush => quickPush;
+        internal float BashPower => bashPower;
+        internal float BashLaunchTime { get; private set; } = -10;
         internal float ChargeMeter => bashCharging && Time.time-bashPressed>=.2f ? Charge(Time.time-bashPressed) : -1;
         static float Charge(float held)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,.78f,held));
         float BashForce=>Mathf.Lerp(.56f,1, bashPower);
@@ -213,6 +215,7 @@ namespace DungeonGen
         bool parried;
         bool connected;
         internal bool BladeMoving => swinging && whooshFired && !retracting && t <= active.slashEnd;
+        internal int ComboStroke => lightCombo.IndexOf(active);
         internal bool HeavyBlade => activeIsHeavy;
         public bool IsCharging => charging;
         public bool IsBashing => bashing;
@@ -233,6 +236,7 @@ namespace DungeonGen
         float readyAt;
         float freezeTimer, contactHold;
         bool finishing;
+        bool CarryThrough => connected && !parried && active.cleaveHalfAngle>0;
         float followThrough;
         Vector3 recoilDir;
         bool retractQueued;       // this swing hit → retreat home after the freeze
@@ -313,16 +317,16 @@ namespace DungeonGen
         PlayerMana mana;
         bool AttackReady(bool heavy, bool notify = true)
         {
-            int cost = Equipped ? Equipped.ManaCost(heavy) : 0;
+            int cost = Equipped ? HeldWork().Mana(Equipped,heavy) : 0;
             if (cost > 0) return mana.Ready(cost,notify);
-            float physical = heavy ? MeleeStamina.Heavy : MeleeStamina.Light;
+            float physical = HeldWork().Cost(heavy,Equipped);
             return notify ? stamina.Ready(physical) : !stamina.Exhausted && stamina.Current >= physical;
         }
 
         bool SpendAttack(bool heavy)
         {
-            int cost = Equipped ? Equipped.ManaCost(heavy) : 0;
-            return cost > 0 ? mana.Spend(cost) : stamina.Spend(heavy ? MeleeStamina.Heavy : MeleeStamina.Light);
+            int cost = Equipped ? HeldWork().Mana(Equipped,heavy) : 0;
+            return cost > 0 ? mana.Spend(cost) : stamina.Spend(HeldWork().Cost(heavy,Equipped));
         }
 
         void Awake()
@@ -355,9 +359,10 @@ namespace DungeonGen
         {
             if (Hitstop.Paused || CoopSession.Down) return;
             UpdateBladeBlood();
-            // A genuinely NEW press (after a full release) always clears the throw
-            // guard, checked once here so every path below sees the same answer.
-            if (Input.GetMouseButtonUp(lightMouseButton)) suppressLightUntilRelease = false;
+            // Only suppress a held throw. E can set a carried object down without
+            // ever sending a mouse-up, and a release during hitstop can be missed.
+            if (!Input.GetMouseButton(lightMouseButton) || Input.GetMouseButtonDown(lightMouseButton))
+                suppressLightUntilRelease = false;
 
             // Default the shield to rest each frame; whichever pose runs below sets
             // its target. Idle frames therefore ease it home on their own.
@@ -365,6 +370,11 @@ namespace DungeonGen
             shieldTargetEuler = Vector3.zero;
             shieldTargetSuppress = 0f;
 
+            if(siege)
+            {
+                TickCrossbow();
+                return;
+            }
             if (swinging) { TickSwing(); FinishFrame(); return; }
 
             // A bash OWNS the shield hand — it writes shieldSway directly, so it must
@@ -402,7 +412,7 @@ namespace DungeonGen
             TickShield();   // every path ends here, so the shield always eases toward its target
             TickFov();
             carriedLastFrame = carry != null && carry.IsCarrying;
-            if (carriedLastFrame) suppressLightUntilRelease = true;
+            if (carriedLastFrame) suppressLightUntilRelease = Input.GetMouseButton(lightMouseButton);
         }
 
         // ---------------- Input ----------------
@@ -432,7 +442,7 @@ namespace DungeonGen
                 // pace and stops at windupEnd (the fully coiled pose). Not a snap —
                 // the sword visibly draws back and waits there, trembling.
                 if (controller != null) controller.RequestMoveScale(chargeMoveScale);
-                chargeT = Mathf.Min(chargeT + Time.deltaTime / Mathf.Max(0.05f, heavySwing.duration),
+                chargeT = Mathf.Min(chargeT + Time.deltaTime / Mathf.Max(0.05f, heavySwing.duration*DrawFactor),
                                     heavySwing.windupEnd);
 
                 bool wound = IsFullyWound;
@@ -466,6 +476,7 @@ namespace DungeonGen
         void BeginCharge()
         {
             if (!AttackReady(true)) return;
+            if(Grip && TurnsEdge)edgeRoll=EdgeAtContact(heavySwing,true);
             charging = true;
             returning = false;
             chargeT = 0f;
@@ -501,7 +512,7 @@ namespace DungeonGen
         /// <summary>An aborted charge rewinds along its own arc back to rest.</summary>
         void TickChargeReturn()
         {
-            chargeT -= Time.deltaTime / Mathf.Max(0.05f, heavySwing.duration) * Mathf.Max(0.1f, chargeReturnSpeed);
+            chargeT -= Time.deltaTime / Mathf.Max(0.05f, heavySwing.duration*DrawFactor) * Mathf.Max(0.1f, chargeReturnSpeed);
             if (chargeT <= 0f)
             {
                 chargeT = 0f;
@@ -544,10 +555,15 @@ namespace DungeonGen
         void StartSwing(SwingDefinition swing, bool isHeavy, float startT = 0f)
         {
             if (Time.time < deflectedUntil || !SpendAttack(isHeavy)) return;
+            riposting=Equipped && Equipped.form==WeaponDefinition.Form.Rapier && Time.time<riposteUntil;
+            riposteUntil=0;
             SwingNumber++;
+            forged = HeldWork();
+            paidBlood = false;
             parried=false;
             connected=false;
             active = swing;
+            if(Grip && TurnsEdge)edgeRoll=EdgeAtContact(swing,isHeavy);
             activeIsHeavy = isHeavy;
             finishing = false;
             followThrough = 0;
@@ -572,6 +588,7 @@ namespace DungeonGen
         {
             linkWeight = 0;
             whooshFired = true;
+            if(Chain)Chain.Snap(activeIsHeavy);
             var direction = (active.slashPosition - active.windupPosition).normalized;
             cameraKick?.Kick(new Vector3(-direction.y * 1.25f, direction.x * .85f, -direction.x * 1.4f),
                 Vector3.forward * (activeIsHeavy ? .032f : .018f));
@@ -614,7 +631,7 @@ namespace DungeonGen
                     : Mathf.SmoothStep(1,0,(p-.32f)/.68f);
                 // A clean hit sinks past contact as the target yields. Stone and
                 // guards bounce immediately, kills get the full arc below.
-                float bite = connected && !finishing && !parried
+                float bite = connected && !finishing && !parried && !CarryThrough && active.flail==null
                     ? Mathf.SmoothStep(0, activeIsHeavy ? .36f : .27f, p) : 0;
                 active.ComputePose(Mathf.Lerp(t, active.slashEnd, bite), out Vector3 fpos, out Vector3 feuler, out float fsup);
                 float travel = active.recoilDistance * envelope * (parried ? 1.7f : finishing ? .46f : 1);
@@ -636,9 +653,10 @@ namespace DungeonGen
 
             // Finish the authored arc once, without issuing another sweep.
             // A thrust drives deeper, a cut exits on the opposite side.
-            if (finishing && !retracting)
+            if ((finishing || CarryThrough) && !retracting)
             {
-                followThrough = Mathf.Min(1, followThrough + Time.deltaTime / (activeIsHeavy ? .155f : .105f));
+                float travel=CarryThrough ? (activeIsHeavy ? .19f : .145f) : (activeIsHeavy ? .155f : .105f);
+                followThrough = Mathf.Min(1, followThrough + Time.deltaTime / travel);
                 t = Mathf.Lerp(active.impactT, active.slashEnd, Mathf.SmoothStep(0, 1, followThrough));
                 active.ComputePose(t, out retractFromPos, out retractFromEuler, out retractFromSuppress);
                 SetHandPoses(retractFromPos, retractFromEuler, retractFromSuppress);
@@ -663,7 +681,8 @@ namespace DungeonGen
                 return;
             }
 
-            t += Time.deltaTime / Mathf.Max(0.05f, active.duration);
+            float pace=t<active.windupEnd?DrawFactor:1;
+            t += Time.deltaTime / Mathf.Max(0.05f, active.duration*pace);
 
             // Whoosh at the slash launch — the moment the blade actually accelerates.
             if (!whooshFired && t >= active.windupEnd)
@@ -732,6 +751,9 @@ namespace DungeonGen
             float outside = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.07f, .22f,
                 Mathf.Min(linkPosition.x, next.windupPosition.x)));
             Vector3 gather = new Vector3(.055f - .29f * outside, -.095f, -.145f + .135f * outside);
+            // Keep the swivel forward between cuts. Pulling it close like
+            // a sword sends the trailing ball back past the camera's edge.
+            if(next.flail!=null)gather=new Vector3(0,-.085f,.20f);
             Vector3 path = Vector3.Lerp(linkPosition, next.windupPosition, u) + gather * arc;
             Vector3 turn = Vector3.Lerp(linkEuler, next.windupEuler, u) + new Vector3(-9, 0, -14) * arc;
             float mix = Mathf.SmoothStep(0, 1, linkWeight);
@@ -748,19 +770,17 @@ namespace DungeonGen
                 return;
             }
             // Push this swing's combat values onto the shared sweep, aim the blow.
-            melee.damage = active.damage;
+            melee.damage = active.damage * forged.Multiplier;
             melee.knockback = active.knockback;
-            melee.poiseDamage = active.poiseDamage;
+            melee.poiseDamage = active.poiseDamage * forged.Poise;
             if (active.range > 0f) melee.range = active.range;
             if (active.sweepRadius > 0f) melee.sweepRadius = active.sweepRadius;
             melee.blowDirectionOverride = ComputeBlowDirection(active);
 
             var eye=melee.aimSource?melee.aimSource:transform;
-            bool cut=Physics.Raycast(eye.position,eye.forward,out var contact,melee.range+.2f,
-                LayerMask.GetMask("Default","NPC","Props","Doors","DoorBarred","Destructible"),QueryTriggerInteraction.Ignore)
-                && contact.collider.TryGetComponent<VineBarrier>(out var vines)
-                && vines.Chop(contact.point,melee.blowDirectionOverride);
-            bool hit = cut || melee.DoSweep();
+            bool cut=VineBarrier.TryCut(eye.position, eye.forward, melee.range + .2f,
+                melee.sweepRadius, melee.blowDirectionOverride);
+            bool hit = cut || melee.DoSweep(active.cleaveHalfAngle);
             bool solid = !hit && melee.SceneryContact.collider;
             if (!hit && !solid) MissedAt = Time.time;
             if (debugMelee) Debug.Log($"[PlayerMelee] '{active.name}' impact — {(hit ? "HIT" : "whiff")}.", this);
@@ -774,7 +794,7 @@ namespace DungeonGen
                 if (parried) contactHold = .125f;
                 if (contactHold > 0f || finishing) t = active.impactT;
                 freezeTimer = contactHold;
-                retractQueued = !finishing;
+                retractQueued = !finishing && !CarryThrough;
                 recoilDir = -(active.slashPosition - active.windupPosition).normalized;
                 // One beat per swing, even when the sweep fells several enemies.
                 float dip = finishing ? Mathf.Min(contactHold, active.globalDipDuration * 1.65f) : active.globalDipDuration;
@@ -839,7 +859,8 @@ namespace DungeonGen
 
         bool CanBash(bool ignoreCooldown = false)
         {
-            if(Equipped && Equipped.form==WeaponDefinition.Form.SpiritBow)return false;
+            if(guard && !guard.enabled)return false;
+            if(Equipped && (Equipped.TwoHanded || Equipped.BowSlot))return false;
             if (!isActiveAndEnabled || Time.time < deflectedUntil || !stamina.Ready(MeleeStamina.Shove)) return false;
             if (!ignoreCooldown && Time.time < readyAt) return false;   // shares the swing cooldown gate
             if (Cursor.lockState != CursorLockMode.Locked) return false;
@@ -878,7 +899,10 @@ namespace DungeonGen
                                         shieldBash.windupEnd);
                 shieldBash.ComputePose(bashChargeT, out Vector3 pos, out Vector3 euler, out float sup);
                 float charge=Charge(Time.time-bashPressed);
-                ApplyShieldPose(pos+Vector3.back*(.065f*charge), euler+new Vector3(-6,4,0)*charge, sup);
+                float strain=charge*charge;
+                var tremble=new Vector3(Mathf.Sin(Time.time*43),Mathf.Sin(Time.time*56),0)*(.0028f*strain);
+                ApplyShieldPose(pos+Vector3.back*(.065f*charge)+tremble,
+                    euler+new Vector3(-6,4,0)*charge+Vector3.forward*(.46f*strain*Mathf.Sin(Time.time*37)), sup);
                 return true;
             }
 
@@ -911,6 +935,7 @@ namespace DungeonGen
         void StartBash(float startT)
         {
             bashing = true;
+            BashLaunchTime = Time.time;
             bt = Mathf.Clamp01(startT);
             bashSweepDone = false;
             bashSweepTimer = 0f;
@@ -1262,7 +1287,7 @@ namespace DungeonGen
             TickSword();
             TickFov();
             carriedLastFrame = carry != null && carry.IsCarrying;
-            if (carriedLastFrame) suppressLightUntilRelease = true;
+            if (carriedLastFrame) suppressLightUntilRelease = Input.GetMouseButton(lightMouseButton);
         }
 
         /// <summary>
@@ -1292,6 +1317,7 @@ namespace DungeonGen
         void SetHandPoses(Vector3 swordPos, Vector3 swordEuler, float suppress)
         {
             AlignAxe();
+            RollGrip(suppress);
             swordSway?.SetAttackPose(swordPos, Quaternion.Euler(swordEuler), suppress);
 
             shieldTargetPos = Vector3.Scale(swordPos, shieldCounterPosition);
@@ -1340,9 +1366,18 @@ namespace DungeonGen
                 return;
             }
 
+            RollGrip(0);
             Vector3 targetPos = blocking ? blockSwordPosition : Vector3.zero;
             Vector3 targetEuler = blocking ? blockSwordEuler : Vector3.zero;
             float targetSuppress = blocking ? blockSwordSuppress : 0f;
+            if(blocking && Equipped && Equipped.TwoHanded)
+            {
+                targetPos=new Vector3(-.12f,.31f,.08f);
+                targetEuler=new Vector3(19,-24,43);
+                if(Equipped.form==WeaponDefinition.Form.Greatsword && Grip)
+                    AimGrip(new(.385f,-.25f,.62f),new(-.83f,.39f,.34f),out targetPos,out targetEuler);
+                targetSuppress=1;
+            }
 
             float k = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.001f, blocking ? blockPoseLag : shieldLag));
             swordBlockPos = Vector3.Lerp(swordBlockPos, targetPos, k);
@@ -1426,15 +1461,30 @@ namespace DungeonGen
         /// PlayerGuard owns the guard STATE, this component owns the shield transform, so the
         /// feedback lives here (one owner per transform, as with ViewmodelCollision).
         /// </summary>
-        void HandleGuardBlocked(Vector3 blowDir, float absorbed) => ShakeShield(blowDir, absorbed);
+        void HandleGuardBlocked(Vector3 blowDir, float absorbed)
+        {
+            if(!guard.SwordGuard){ShakeShield(blowDir,absorbed);return;}
+            float force=Mathf.Lerp(.4f,1,Mathf.Clamp01(absorbed/12));
+            swordBlockPos+=new Vector3(.025f,-.065f,-.096f)*force;
+            swordBlockEuler+=new Vector3(9,6,-13)*force;
+            cameraKick?.Kick(new Vector3(-2.1f,.45f,1.25f)*force,Vector3.back*(.018f*force));
+        }
 
         // A parry deflects rather than absorbs, so it gets a sharper, smaller tick. It still
         // gets ONE — a parry with no shield reaction at all, next to a block that visibly
         // rings, would read as the parry having failed.
         void HandleGuardParried(Vector3 blowDir, GameObject attacker)
         {
-            if (attacker && attacker.GetComponentInParent<NpcBrain>()) stamina.RewardParry();
-            ShakeShield(blowDir, blockShakeFullDamage, parryShakeScale);
+            if(Equipped && Equipped.form==WeaponDefinition.Form.Rapier && attacker)riposteUntil=Time.time+1.4f;
+            if (attacker && attacker.GetComponentInParent<NpcBrain>())
+                stamina.RewardParry(HeldWork().rune==Inscription.Reprisal ? 14 : 0);
+            if(Equipped && Equipped.TwoHanded)
+            {
+                swordBlockPos+=new Vector3(.035f,.04f,-.085f);
+                swordBlockEuler+=new Vector3(-10,14,7);
+                cameraKick?.Kick(new Vector3(-1.6f,.8f,-2f));
+            }
+            else ShakeShield(blowDir, blockShakeFullDamage, parryShakeScale);
         }
 
         public void ShakeShield(Vector3 worldBlowDirection, float absorbed, float scale = 1f)
@@ -1492,7 +1542,7 @@ namespace DungeonGen
         // renderer override belongs only to this sword, never the pickup.
         static readonly int BloodId = Shader.PropertyToID("_BladeBlood");
         MaterialPropertyBlock bladeProperties;
-        MeshRenderer bladeRenderer;
+        Renderer bladeRenderer;
         Vector3 deposits;
         float bloodTime, nextDry;
 
@@ -1510,13 +1560,14 @@ namespace DungeonGen
                 cameraKick?.Kick(new Vector3(-15,9,5),Vector3.back*.1f);
             }
             if (!health || health.LastOutcome != DamageOutcome.None) return;
+            RuneHit(health,blow.point);
             if (Equipped) EnchantHit(health, blow);
             if (!health.TryGetComponent<NpcBrain>(out _)) return;
             connected = true;
             finishing |= health.IsDead;
             if (!swordSway || health.TryGetComponent<SlimeBodyLanguage>(out _) || health.TryGetComponent<SkeletonBodyLanguage>(out _) ||
                 Surface.Of(health.transform, SurfaceType.Flesh) != SurfaceType.Flesh) return;
-            if (!bladeRenderer) bladeRenderer = swordSway.GetComponentInChildren<MeshRenderer>();
+            if (!bladeRenderer) bladeRenderer = Grip ? Grip.GetComponent<Renderer>() : swordSway.GetComponentInChildren<MeshRenderer>();
             if (!bladeRenderer) return;
             var delta = active.slashPosition - active.windupPosition;
             var coat = activeIsHeavy ? new Vector3(.52f,.48f,.32f) :

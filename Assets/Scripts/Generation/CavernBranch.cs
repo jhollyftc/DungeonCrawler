@@ -49,6 +49,7 @@ namespace DungeonGen
                 if(avoid.Contains(c)||gen.IsAlcoveCell(c)||gen.IsChamberCell(c)||gen.IsCrawlwayMouth(c)
                     ||gen.IsManholeOpening(c)||gen.RoomAt(c)!=null)continue;
                 foreach(var d in dirs){
+                    if(gen.Passage!=null && gen.Passage.Conflicts(c,d))continue;
                     int count=0;
                     for(var p=c+d;grid.InBounds(p)&&Free(p);p+=d)count++;
                     if(grid.InBounds(c+d*(count+1)))continue;

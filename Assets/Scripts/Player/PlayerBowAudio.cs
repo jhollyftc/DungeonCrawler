@@ -40,6 +40,10 @@ namespace DungeonGen
         [Tooltip("Let-down — released below the firing threshold, string easing home. Softer than a loose; falls back to the nock clips if empty.")]
         [SerializeField] private AudioClip[] relaxClips;
 
+        internal AudioClip BenchNock=>nockClips?.Length>0?nockClips[0]:null;
+        internal AudioClip BenchLoose=>releaseClips?.Length>0?releaseClips[0]:null;
+        internal AudioClip BenchDraw=>drawLoop?drawLoop:relaxClips?.Length>0?relaxClips[0]:BenchNock;
+
         [Header("Mix")]
         [Range(0f, 1f)][SerializeField] private float nockVolume = 0.7f;
         [Range(0f, 1f)][SerializeField] private float relaxVolume = 0.5f;

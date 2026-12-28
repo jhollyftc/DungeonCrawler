@@ -185,6 +185,7 @@ namespace DungeonGen
                     Vector3 test=anchor+new Vector3(R(-1.24f,1.24f),0,R(-1.42f,1.42f));
                     if(!Seat(test,out var at,out var axis) || !Clear(at,size*.42f))continue;
                     if(Clearance(at)<(gem?.18f:-.38f))continue;
+                    if (gem) resonators.Add(at);
                     var prefab=gem?art.azurite:art.caps;
                     var mat=gem?crystal:gold?amber:caps;
                     var src=prefab.GetComponent<MeshFilter>();
@@ -193,7 +194,7 @@ namespace DungeonGen
                         var plant=Model(gem?"Azurite seam":"Glowcap colony",src,new[]{mat},spot-slope*(scale*.056f),
                               turn,new Vector3(scale,scale*R(.91f,1.38f),scale));
                         var lod=gem?gemLod:capLod;
-                        if(lod){
+                        if(lod && (gem || !Campaign.Active)){
                             var b=src.sharedMesh.bounds;
                             colonies.Add((plant.GetComponent<MeshFilter>(),src.sharedMesh,lod,plant.TransformPoint(b.center),
                                 Vector3.Scale(b.extents,plant.lossyScale).magnitude));

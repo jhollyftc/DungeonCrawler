@@ -22,7 +22,14 @@ Shader "Dungeon/ToonLit"
         [Toggle(_TUNNEL_COAT)] _TunnelCoat ("Tunnel coat", Float) = 0
         [Toggle(_CREATURE_EYES)] _UseCreatureEyes ("Textured creature eyes", Float) = 0
         [HideInInspector] _BladeBlood ("Edges, point, freshness", Vector) = (0,0,0,0)
+        [HideInInspector] _Fittings ("Furniture tint and restoration", Vector) = (1,1,1,0)
         [HideInInspector] _EdgeMagic ("Enchantment", Vector) = (0,0,0,0)
+        [HideInInspector] _Wear ("Creature condition", Vector) = (0,0,0,0)
+        [HideInInspector] _CrustU ("Shell U", Vector) = (0,0,0,0)
+        [HideInInspector] _CrustV ("Shell V", Vector) = (0,0,0,0)
+        [HideInInspector] _ScarA ("First wound", Vector) = (0,0,0,0)
+        [HideInInspector] _ScarB ("Second wound", Vector) = (0,0,0,0)
+        [HideInInspector] _ScarC ("Third wound", Vector) = (0,0,0,0)
         [HideInInspector] _Affliction ("Burn, frost, shock, poison", Vector) = (0,0,0,0)
         [HideInInspector] _BladeSection ("Half width, shoulder, length", Vector) = (.00036,.00190,.00674,0)
         [NoScaleOffset] _FinishMap ("Stone finish", 2D) = "black" {}
@@ -110,8 +117,10 @@ Shader "Dungeon/ToonLit"
             float4 _BaseMap_ST;
             float4 _FinishAxes;
             float4 _BladeBlood;
+            float4 _Fittings;
             float4 _EdgeMagic;
             float4 _Affliction;
+            float4 _Wear, _ScarA, _ScarB, _ScarC, _CrustU, _CrustV;
             float4 _GelLoot;
             float4 _GelTint;
             float4 _BasinFlow;
@@ -237,6 +246,9 @@ Shader "Dungeon/ToonLit"
                 float3 normalOS   : NORMAL;
                 float4 tangentOS  : TANGENT;
                 float2 uv         : TEXCOORD0;
+                #if defined(_BLADE_BLOOD)
+                float2 bladeUV    : TEXCOORD1;
+                #endif
                 // Per-element flicker id (see EmissionFlicker). A mesh without vertex
                 // colours supplies white, so declaring this is free and inert.
                 half4  color      : COLOR;
@@ -261,65 +273,12 @@ Shader "Dungeon/ToonLit"
                 float2 finishUV : TEXCOORD6;
                 #elif defined(_BLADE_BLOOD)
                 float2 blade : TEXCOORD6;
+                half4 metalwork : TEXCOORD7;
                 #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
-            half Ramp(half x)
-            {
-                x = saturate(x);
-                half q = x * _Bands;
-                half f = floor(q);
-                half r = q - f;
-                half soft = max(_BandSoftness, 0.01);
-                half edge = smoothstep(1.0 - soft, 1.0, r);
-                return saturate((f + edge) / _Bands);
-            }
-
-            void ShadeLight(Light light, half3 normalWS, half3 viewDir,
-                            half smoothness, half3 specTint,
-                            inout half3 diffuse, inout half3 specular)
-            {
-                half ndl = saturate(dot(normalWS, light.direction));
-                half banded = Ramp(ndl * light.distanceAttenuation);
-
-                // THE SHADER, NOT THE URP SETTING, IS WHAT DECIDES HOW SOFT A CAST SHADOW LOOKS
-                // HERE. URP's "Soft Shadows" widens the PCF filter, which arrives as
-                // shadowAttenuation varying smoothly across the penumbra — and this remap is
-                // what decides how much of that gradient survives. The old hardcoded
-                // smoothstep(0.25, 0.45) crushed it through a 0.2-wide window, so extra filter
-                // taps were computed and then thrown away: raising Soft Shadow Quality from High
-                // to Low measured a 3% frametime difference and NO visible change, which is the
-                // signature of paying for something the shader discards.
-                //
-                // NOTE URP HAS NO SOURCE RADIUS AND NO CONTACT HARDENING (the Unreal mental
-                // model does not port): the penumbra is a fixed width in shadowmap TEXELS, so it
-                // widens with lower shadowmap resolution, not with distance from the caster.
-                //
-                // shadowMid is where "in shadow" sits. Below it the surface is dark, above it
-                // lit, and the softness slider opens a symmetric window around it. Worth exposing
-                // too if a shadow ever reads as too heavy or too weak rather than too hard.
-                // NOT named with a leading underscore: that prefix means "material property" by
-                // convention across this project's shaders, and a local that looks like a uniform
-                // is exactly the kind of thing that gets searched for in the inspector.
-                half shadowMid = 0.35h;
-                // Half-width, so 0.2 gives exactly the old 0.25..0.45 and existing materials are
-                // bit-identical until the slider is touched. Floored, because a zero-width
-                // smoothstep is a divide by zero rather than the hard edge you would expect.
-                half w = max(_ShadowSoftness * 0.5h, 1e-4h);
-                half shadowStep = smoothstep(shadowMid - w, shadowMid + w, light.shadowAttenuation);
-                half lit = banded * shadowStep;
-                diffuse += light.color * lit;
-
-                // Toon glint: banded Blinn-Phong, only where the light lands.
-                // Per-pixel smoothness (from the mask) tightens the highlight
-                // and gates its strength — rough pixels go fully matte.
-                half power = lerp(8.0h, _SpecPower, smoothness);
-                half3 h = SafeNormalize(light.direction + viewDir);
-                half spec = pow(saturate(dot(normalWS, h)), power);
-                half glint = smoothstep(0.5 - _SpecSoftness, 0.5 + _SpecSoftness, spec);
-                specular += light.color * specTint * (glint * lit * smoothness);
-            }
+            #include "DungeonLighting.hlsl"
 
             Varyings Vert(Attributes input)
             {
@@ -353,6 +312,15 @@ Shader "Dungeon/ToonLit"
                 // Sword.fbx runs down -Z from the guard to the point. Project
                 // through both faces so stains meet around the cutting edges.
                 o.blade = float2(input.positionOS.y / _BladeSection.x, (-input.positionOS.z - _BladeSection.y) / _BladeSection.z);
+                if (_BladeSection.w == 1) o.blade.x = input.bladeUV.x;
+                // The repaired parts carry Blender's painted metal colours.
+                // Pack UV2 in the undeformed pose so stains follow articulated links.
+                o.metalwork = 0;
+                if (_BladeSection.w == 1.25)
+                {
+                    o.metalwork = input.color;
+                    o.blade = (input.bladeUV - float2(0,_BladeSection.y)) / _BladeSection.xz;
+                }
                 #endif
                 return o;
             }
@@ -392,12 +360,32 @@ Shader "Dungeon/ToonLit"
             }
             #endif
 
+            #include "CreatureWear.hlsl"
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = paint.rgb * _BaseColor.rgb;
+                #if defined(_BLADE_BLOOD)
+                // Workmanship tints warm fittings. Quenching the oath blade
+                // removes its oxide, exposing the original Tripo paint.
+                albedo = lerp(albedo,input.metalwork.rgb,input.metalwork.a);
+                if (_BladeSection.w > 0)
+                    albedo *= lerp(1, _Fittings.rgb, smoothstep(.075,.25,albedo.r-albedo.b));
+                float oxide = 0;
+                UNITY_BRANCH if (_BladeSection.w > 1.5 && _Fittings.w < 1)
+                {
+                    float2 st = input.blade * float2(2.8,31);
+                    float chips = BladeNoise(st * 4.8);
+                    float grain = BladeNoise(st * float2(12,.68));
+                    float mottling = BladeNoise(st + chips * .55);
+                    oxide = smoothstep(-.035,.035,input.blade.y)*(1-_Fittings.w);
+                    float scale = smoothstep(.29,.71,.62*mottling+.28*chips+.10*grain);
+                    half3 rust = lerp(half3(.044,.024,.018),half3(.32,.099,.026),scale);
+                    albedo = lerp(albedo,rust*(.52+.48*chips+.55*albedo.r),oxide*.95);
+                }
+                #endif
                 #if defined(_SLIME_GEL)
                 // Preserve painted shading, bubbles and dark eye sockets across hues.
                 half3 imbued = dot(paint.rgb,half3(.28,.65,.07))*_GelTint.rgb;
@@ -427,14 +415,23 @@ Shader "Dungeon/ToonLit"
                 // Keep the baked crevices and the original stone grain under the paint.
                 albedo = lerp(albedo, finish.rgb * saturate(0.18h + 3.2h * albedo), finish.a);
                 #endif
+                #if !defined(_CREATURE_EYES)
+                UNITY_BRANCH if(_Wear.y>0)ApplyWear(input.positionWS,input.uv,albedo);
+                #endif
                 // Per-pixel normal: tangent-space map applied over the
                 // geometric normal. Flat default map = geometric normal.
                 half3 normalTS = UnpackNormalScale(
                     SAMPLE_TEXTURE2D(_BumpMap, sampler_BaseMap, input.uv), _BumpScale);
-                half3 bitangentWS = input.tangentWS.w
-                    * cross(normalize(input.normalWS), normalize(input.tangentWS.xyz));
-                half3 normalWS = normalize(TransformTangentToWorld(normalTS,
-                    half3x3(normalize(input.tangentWS.xyz), bitangentWS, normalize(input.normalWS))));
+                #if defined(_BLADE_BLOOD)
+                normalTS = lerp(normalTS,half3(0,0,1),input.metalwork.a);
+                #endif
+                // A collapsed triangle or missing tangent must not send NaNs
+                // into the HDR buffer, where bloom spreads them across the frame.
+                half3 geometricWS = SafeNormalize(input.normalWS);
+                half3 tangentWS = SafeNormalize(input.tangentWS.xyz);
+                half3 bitangentWS = input.tangentWS.w * cross(geometricWS, tangentWS);
+                half3 normalWS = SafeNormalize(TransformTangentToWorld(normalTS,
+                    half3x3(tangentWS, bitangentWS, geometricWS)));
                 half3 viewDir = normalize(GetWorldSpaceViewDir(input.positionWS));
 
                 // Packed mask: G = roughness, B = metallic. Black default
@@ -444,6 +441,10 @@ Shader "Dungeon/ToonLit"
                 half smoothness = 1.0h - mask.g;
                 half metal = mask.b;
                 #if defined(_BLADE_BLOOD)
+                smoothness = lerp(smoothness,.55h,input.metalwork.a);
+                metal = lerp(metal,.72h,input.metalwork.a);
+                smoothness *= 1 - .78h * oxide;
+                metal *= 1 - .84h * oxide;
                 half film = BloodFilm(input.blade);
                 half3 stain = lerp(half3(.082,.007,.003),half3(.28,.004,.002),_BladeBlood.w);
                 albedo = lerp(albedo,stain * (.58h + .82h * albedo.r),film);
@@ -472,45 +473,15 @@ Shader "Dungeon/ToonLit"
                 specTint+=wet*half3(.29,.37,.37);
                 #endif
                 #if defined(_AGED_STONE) || defined(_STONE_FINISH)
-                WeatherStone(input.positionWS,normalize(input.normalWS),normalTS,normalWS,albedo,smoothness,specTint);
+                WeatherStone(input.positionWS,geometricWS,normalTS,normalWS,albedo,smoothness,specTint);
                 #endif
                 #if defined(_BLADE_BLOOD)
                 specTint *= 1-film*(.92h-.32h*_BladeBlood.w);
                 #endif
 
-                half3 diffuse = _ShadowTint.rgb * (0.5h + 0.5h * SampleSH(normalWS));
-                half3 specular = 0;
-
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
-                ShadeLight(mainLight, normalWS, viewDir, smoothness, specTint, diffuse, specular);
-
-                // Portable additional-light loop: LIGHT_LOOP_BEGIN iterates the
-                // per-object list in Forward and the screen-space clusters in
-                // Forward+ (which is what removes the per-object light cap that
-                // starves a giant instanced batch). The macros read `inputData`
-                // by name, so it must exist with these fields.
-                #if defined(_ADDITIONAL_LIGHTS) || defined(_FORWARD_PLUS) || defined(_CLUSTER_LIGHT_LOOP)
-                InputData inputData = (InputData)0;
-                inputData.positionWS = input.positionWS;
-                inputData.normalWS = normalWS;
-                inputData.viewDirectionWS = viewDir;
-                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
-
-                uint pixelLightCount = GetAdditionalLightsCount();
-                LIGHT_LOOP_BEGIN(pixelLightCount)
-                    Light light = GetAdditionalLight(lightIndex, input.positionWS, half4(1, 1, 1, 1));
-                    ShadeLight(light, normalWS, viewDir, smoothness, specTint, diffuse, specular);
-                LIGHT_LOOP_END
-                #endif
-
-                // Local, low-frequency light returned from a surface near the torch.
-                // Keep it diffuse, so this cannot produce a second flame highlight.
-                float3 toward = _DungeonFireReturn.xyz - input.positionWS;
-                float r2 = dot(toward,toward);
-                half reach = saturate(1-r2*.094h);
-                half facing = saturate(.42h+.58h*dot(normalWS,toward)*rsqrt(r2+.16));
-                diffuse += half3(1,.46,.185)*(_DungeonFireReturn.w*reach*reach*facing);
+                half3 diffuse, specular;
+                DungeonLighting(input.positionWS, input.positionCS, normalWS, viewDir,
+                                smoothness, specTint, diffuse, specular);
                 half3 color = albedo * diffuse + specular;
 
                 #if defined(_CREATURE_EYES)
@@ -574,13 +545,14 @@ Shader "Dungeon/ToonLit"
                 color = MixFog(color, input.fogFactor);
                 UNITY_BRANCH if (_GrottoAir > 0)
                 {
+                    half3 room = color;
                     if (_GrottoAir > 1.5h)
                     {
                         float h = (TransformWorldToObject(input.positionWS).z-_LanternBand.x)*_LanternBand.y;
                         half pane = 1-smoothstep(.095,.17,abs(h-.34));
                         color += half3(4,1.46h,.22h)*pane*smoothstep(.01h,.1h,paint.r)*(.94h+.06h*sin(6*_Time.y));
                     }
-                    color = GrottoMist(color,input.positionWS,_CaveAxis,_CaveStart);
+                    color = lerp(room,GrottoMist(color,input.positionWS,_CaveAxis,_CaveStart),GrottoImmersion(_CaveAxis,_CaveStart));
                 }
                 #if defined(_SLIME_GEL)
                 // Project a soft pocket around the actual bottle. Preserve surface
@@ -590,7 +562,7 @@ Shader "Dungeon/ToonLit"
                 float3 radial = toItem + along*viewDir;
                 half pocket = _GelLoot.w * (1-smoothstep(.008,.042,dot(radial,radial)))
                     * smoothstep(0,.09,along) * (1-smoothstep(.62,.95,along));
-                half window = smoothstep(.12, .83, saturate(dot(viewDir,normalize(input.normalWS))));
+                half window = smoothstep(.12, .83, saturate(dot(viewDir,geometricWS)));
                 half transmission = lerp(.23h*window,.74h,pocket);
                 return half4(lerp(color, specular, transmission), 1-transmission);
                 #else
@@ -671,7 +643,7 @@ Shader "Dungeon/ToonLit"
             {
                 half3 color = MixFog(_OutlineColor.rgb, input.fogFactor);
                 if (_GrottoAir > 0)
-                    color = GrottoMist(color,ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS),input.positionCS.z,UNITY_MATRIX_I_VP),_CaveAxis,_CaveStart);
+                    color = lerp(color,GrottoMist(color,ComputeWorldSpacePosition(GetNormalizedScreenSpaceUV(input.positionCS),input.positionCS.z,UNITY_MATRIX_I_VP),_CaveAxis,_CaveStart),GrottoImmersion(_CaveAxis,_CaveStart));
                 return half4(color, 1);
             }
             ENDHLSL
@@ -839,7 +811,7 @@ Shader "Dungeon/ToonLit"
                 // occlusion and surface orientation, where per-vertex is plenty; feeding
                 // the bump map in would also make the crawling-band tradeoff (§6) show up
                 // in ambient occlusion, which is not a trade worth making here.
-                return half4(normalize(input.normalWS), 0.0);
+                return half4(SafeNormalize(input.normalWS), 0.0);
             }
             ENDHLSL
         }

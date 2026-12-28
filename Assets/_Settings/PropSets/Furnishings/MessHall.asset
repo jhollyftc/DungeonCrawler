@@ -13,6 +13,53 @@ MonoBehaviour:
   m_Name: MessHall
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropSet
   entries:
+  - label: Bedrolls
+    prefabs:
+    - {fileID: 441764518623803738, guid: 08225c9555b5d7a428c0c58097ea10c1, type: 3}
+    - {fileID: 8803787248380760185, guid: 9eecef041e3b8e8409ee7ba23887f34d, type: 3}
+    varyModels: 1
+    wallRun: 1
+    clearAboveFurniture: 0
+    anchor: 0
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 1
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 2
+    chancePerCell: 0.06
+    maxPerRoom: 2
+    preferredZones: 8
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0.075
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 1.04
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
   - label: Mess
     prefabs:
     - {fileID: 8116439245376913047, guid: e80aedfc8e6c0544da5d1f69cbaa1aee, type: 3}
@@ -29,6 +76,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 2
     tintToRoomPalette: 0
@@ -52,6 +101,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -73,6 +123,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 2
     tintToRoomPalette: 0
@@ -96,6 +148,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -118,6 +171,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -141,52 +196,53 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
     minRoomHeightCells: 0
     allowCenter: 0
-  - label: Cabinets
+  - label: Uniforms
     prefabs:
-    - {fileID: 1549839761264291060, guid: a7646f00d157e6441b1cb69998b8a115, type: 3}
-    - {fileID: 5332266532162713577, guid: 2966efaea79da95478b98e3887cef087, type: 3}
-    - {fileID: 7552949713593458139, guid: 5ebecc41f55b0b44a90cf8d7e6b0922e, type: 3}
-    - {fileID: 5987522684047226288, guid: a7846756d08ba7b4b980383401230063, type: 3}
+    - {fileID: 2933998074246407589, guid: 56f950e4f38022849a882df1c96e6b52, type: 3}
     varyModels: 1
     wallRun: 0
     clearAboveFurniture: 0
-    anchor: 0
+    anchor: 4
     tier: 1
     featurePositionMode: 0
     featureWallSide: 0
     featureSpot: 0
     featureFacing: 0
     featureYaw: 0
-    hostLabel: 
+    hostLabel: Bedrolls
     flankHost: 0
-    chancePerHost: 0.6
+    companionLayout: 1
+    needsClearWall: 1
+    chancePerHost: 1
     minSpacing: 0
     tintToRoomPalette: 0
     tintMaterial: {fileID: 0}
     tintIntensity: 1
-    guaranteed: 0
+    guaranteed: 1
     count: 1
     chancePerCell: 0.2
-    maxPerRoom: 2
+    maxPerRoom: 1
     preferredZones: 10
     facing: 3
     yawRange: {x: 0, y: 0}
-    subCellJitter: 0.08
+    subCellJitter: 0.09
     snapToWall: 1
     snapToInsideCorner: 0
     sharesTile: 0
     itemsPerCell: {x: 1, y: 1}
     clearanceRadius: 0
     packingAttempts: 6
-    wallGap: 0.76
+    wallGap: 0.64
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1
@@ -207,6 +263,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 1
@@ -230,6 +288,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 1
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 1
     avoidEntranceCell: 0
@@ -250,6 +309,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -273,6 +334,7 @@ MonoBehaviour:
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 0
@@ -293,6 +355,8 @@ MonoBehaviour:
     featureYaw: 0
     hostLabel: 
     flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
     chancePerHost: 0.6
     minSpacing: 0
     tintToRoomPalette: 0
@@ -316,6 +380,56 @@ MonoBehaviour:
     mountHeight: 0.98
     mountHeightJitter: 0
     ceilingLayout: 0
+    suspension: {fileID: 0}
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Framed paintings
+    prefabs:
+    - {fileID: 1917244347073116284, guid: f34927fa6683f98409a7feea975f43bf, type: 3}
+    - {fileID: 3942215158632731318, guid: f905b8ecfcaed9d44a3761ac99721a17, type: 3}
+    - {fileID: 7337048624901781018, guid: 8adc198b8c8bf3747a95b9e065b7a35a, type: 3}
+    - {fileID: 2595448091967958664, guid: 5d94b2971be9bc940ab0af1765140400, type: 3}
+    varyModels: 1
+    wallRun: 0
+    clearAboveFurniture: 1
+    anchor: 2
+    tier: 0
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    companionLayout: 0
+    needsClearWall: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 2
+    chancePerCell: 0.06
+    maxPerRoom: 0
+    preferredZones: 8
+    facing: 0
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 0
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 0.265
+    mountHeight: 1.13
+    mountHeightJitter: 0.045
+    ceilingLayout: 0
+    suspension: {fileID: 0}
     gridStride: 2
     snapToCeilingWall: 0
     avoidEntranceCell: 1

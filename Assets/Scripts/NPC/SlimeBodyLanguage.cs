@@ -261,6 +261,14 @@ namespace DungeonGen
                 float height, tilt;
                 switch (combat.Pose)
                 {
+                    case SlimeCombat.Move.Spit:
+                        // Draw the skirt inward, balloon up and then recoil.
+                        float drawIn=Ease(0,.18f,age)*(1-Ease(.18f,.44f,age));
+                        float vent=Ease(-.14f,0,s)*(1-Ease(.045f,.32f,s));
+                        height=.44f*coil-.32f*drawIn-.34f*vent+.19f*wobble;
+                        tilt=-19*coil+26*vent-12*wobble;
+                        thrust=.33f*vent;
+                        break;
                     case SlimeCombat.Move.Lunge:
                         thrust = Ease(-0.2f,0,s)*(1-Ease(0.065f,0.48f,s));
                         height = -0.46f*coil - 0.11f*thrust - 0.25f*wobble;
@@ -388,7 +396,7 @@ namespace DungeonGen
                 j.bone.localScale = Vector3.Lerp(j.animatedScale,scale,blend);
                 if (offset != Vector3.zero) j.bone.position += transform.TransformDirection(offset)*blend;
             }
-            if (death>0)
+            if (death>0 || wound>.001f)
             {
                 // Compress the entire skeleton around the floor, including vertices
                 // outside the central chain. Keep ejected loot at world scale.
@@ -397,6 +405,9 @@ namespace DungeonGen
                 rigScale = armature.localScale;
                 float pool = (1+spread*.085f-.14f*death)*(1-.997f*drain);
                 float thickness = (1-.91f*death)*(1-.96f*drain);
+                float leak=wound*(1-death);
+                pool*=1-.072f*leak;
+                thickness*=1-leak*(.29f+.046f*Mathf.Sin(t*8));
                 Vector3 vertical = armature.InverseTransformDirection(Vector3.up);
                 Vector3 factor = Vector3.one*pool + Vector3.Scale(vertical,vertical)*(thickness-pool);
                 armature.localScale = Vector3.Scale(rigScale,factor);

@@ -42,6 +42,7 @@ namespace DungeonGen
                 var go=new GameObject(label);
                 go.transform.SetParent(transform,false);
                 light=go.AddComponent<Light>();
+                PlayerExposure.Register(light);
                 light.type=LightType.Point;
                 light.shadows=LightShadows.None;
             }
@@ -396,19 +397,75 @@ namespace DungeonGen
             arcane=false;
         }
 
+        // Telegraph exactly the footprint used by ReleaseAttack. The outside
+        // edge stays still while light travels toward the point of release.
+        void MageWarning(ShrineNecromancer caster,Vector3 p,Vector3 hand,float now,float f)
+        {
+            var power=caster.Element;
+            float t=caster.Phase,r=caster.Area;
+            if(power==Power.Storm){
+                var origin=caster.LaneStart+Y*.055f;
+                var side=Vector3.Cross(Y,p-origin).normalized*r;
+                for(int j=-1;j<=1;j+=2){
+                    var a=origin+side*j;
+                    var b=p+side*j;
+                    Line(a,b,.009f,Hue(power,f*.63f));
+                    var prev=a;
+                    int count=Clamp(CeilToInt((b-a).magnitude*5),12,48);
+                    float pulse=Mathf.Floor(now*12f);
+                    for(int k=1;k<=count;k++){
+                        float u=k/(float)count;
+                        float flicker=Sin(pulse*7+k*47*j);
+                        var v=Vector3.Lerp(a,b,u)+(.072f*side*flicker+Y*(.06f+.05f*Sin(pulse*5-k*23)))*Sin(u*PI);
+                        float wave=Pow(.5f+.5f*Cos((u*2.7f-t*4)*2*PI),4);
+                        RayStroke(prev,v,.005f+.005f*wave,power,f*(.45f+.55f*wave));
+                        if(wave>.62f){
+                            Glow(v,.12f,Hue(power,f*.55f));
+                            Line(v,v+(Y+side*flicker)*(.06f+.12f*t),.006f,Hot(power,f*.8f),0);
+                        }
+                        prev=v;
+                    }
+                }
+                // Faint filaments above the lane stay visible on uneven steps.
+                for(int k=0;k<12;k++){
+                    float u=Repeat(t*1.45f+k*.618f,1);
+                    var v=Vector3.Lerp(hand,p+Y*.87f,u)+Radial(k*7+now*2)*.21f*Sin(u*PI);
+                    Glow(v,.049f,Hue(power,f*.45f));
+                    Line(v,v+(hand-v).normalized*.13f,.006f,Hot(power,f*.74f),0);
+                }
+            }else if(power==Power.Frost){
+                for(int k=0;k<6;k++){
+                    var d=Radial(k*PI/3);
+                    var tip=p+d*r*.71f;
+                    RayStroke(p+Y*.01f,tip,.011f,power,f);
+                    for(int j=-1;j<=1;j+=2)
+                        RayStroke(p+d*r*.44f,tip+Vector3.Cross(Y,d)*j*r*.16f,.011f,power,f,0);
+                    Glow(Vector3.Lerp(tip,p,t),.18f,Hue(power,.62f*f));
+                }
+            }
+            Glow(hand,.11f+.24f*t,Hue(power,f*(.31f+.12f*Sin(now*14))));
+        }
+
         void DrawDeathRites(float now)
         {
             foreach(var caster in ShrineNecromancer.Active)
             {
                 if(!caster || !caster.Palm || vertices.Count>27000 || (caster.Site-eye).sqrMagnitude>625)continue;
-                var power=caster.Recalling?Power.Storm:caster.Raising?Power.Bloom:Power.Siphon;
+                var power=caster.Recalling?Power.Storm:caster.Element;
                 float t=caster.Phase, strength=caster.Pose;
                 var p=caster.Site+Y*.055f;
                 var hand=caster.Palm.position+Y*.09f;
-                float radius=caster.Raising?.87f:ShrineNecromancer.Radius;
+                float radius=caster.Area;
                 arcane=true;
-                Seal(p,Vector3.right,Vector3.forward,radius,now*.58f,power,strength*.78f);
-                Gathering(hand,.145f,now,power,strength);
+                float age=caster.After;
+                float charge=strength*(1-Clamp01(age*5));
+                if(charge>0){
+                    Seal(p,Vector3.right,Vector3.forward,radius,now*.58f,power,charge*.7f);
+                    Gathering(hand,.086f+.08f*Min(t,1),now,power,charge);
+                    RiteBand(p,radius,.05f+.17f*t,now*.72f,power,charge*(.32f+.42f*t));
+                }
+                if(age<0) MageWarning(caster,p,hand,now,strength);
+                else ReleaseRite(caster,p,hand,power,age);
                 // The player can see the rising warning at the edge of the
                 // screen even when looking straight ahead inside the circle.
                 for(int i=0;i<32;i++){
@@ -416,28 +473,29 @@ namespace DungeonGen
                     float a=i*2.4f+t*.83f;
                     float height=(caster.Raising?1.28f:1.84f)*Min(t*1.45f,1);
                     var strand=p+Radial(a+u*.46f)*radius*(1-u*.17f)+Y*(u*height);
-                    float opacity=strength*Sin(u*PI);
+                    float opacity=charge*Sin(u*PI)*Clamp01(((eye-strand).magnitude-.42f)*2);
+                    if(power==Power.Frost){
+                        // Floating splinters build into the ice spikes at release.
+                        var axis=(Y+Radial(a)*.46f)*(.058f+.034f*Sin(i*13));
+                        Glow(strand,.078f,Hue(power,.24f*opacity));
+                        Line(strand,strand+axis,.017f,Hot(power,.89f*opacity),0);
+                        Line(strand,strand-axis*.68f,.017f,Hue(power,.62f*opacity),0);
+                        continue;
+                    }
+                    if(power==Power.Storm && !caster.Raising){
+                        if(opacity<=.02f)continue;
+                        var bend=strand-Radial(a)*.04f-Y*.074f;
+                        Line(strand,bend,.004f,Hot(power,.75f*opacity));
+                        Line(bend,bend+Radial(i*2.4f)*.05f-Y*.087f,.004f,Hue(power,.75f*opacity),0);
+                        Glow(strand,.054f,Hue(power,.27f*opacity));
+                        continue;
+                    }
                     Glow(strand,.049f,Hue(power,.21f*opacity));
                     var drift=Radial(a-1.57f)*.084f;
                     var tail=strand-Y*.12f+drift;
                     Line(strand,tail,.001f,Hue(power,.65f*opacity),8);
                     Line(tail,tail-Y*.14f+drift*.36f,.008f,Hue(power,.65f*opacity),0);
                     Glow(tail,.012f,Hot(power,.85f*opacity));
-                }
-                if(t>1 && (caster.Drained || caster.Raising)){
-                    var from=caster.Raising?hand:p+Y*.83f;
-                    var to=caster.Raising?p:hand;
-                    for(int j=0;j<3;j++){
-                        var prev=from;
-                        for(int i=1;i<=22;i++){
-                            float u=i/22f;
-                            var v=Vector3.Lerp(from,to,u)+Sin(u*PI)*(.45f*Y+.16f*Radial(j*2.094f+u*11-now*15));
-                            Line(prev,v,.028f,Hue(power,.36f*strength));
-                            Line(prev,v,.007f,Hot(power,.92f*strength));
-                            Glow(v,.095f,Hue(power,.15f*strength));
-                            prev=v;
-                        }
-                    }
                 }
                 arcane=false;
             }

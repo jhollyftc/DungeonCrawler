@@ -15,6 +15,7 @@ namespace DungeonGen
         [Tooltip("Varied assigns one disposition at spawn. Choose a specific one for authored encounters.")]
         public GoblinDisposition disposition = GoblinDisposition.Varied;
         internal GoblinPersonality Personality { get; private set; }
+        internal readonly GoblinDialogue Dialogue = new();
         readonly GoblinReactions reactions = new GoblinReactions();
         GoblinCombat.Pose lastPose;
         float fatigue;
@@ -23,6 +24,8 @@ namespace DungeonGen
             performance != null && performance.Valid && anim.isActiveAndEnabled && !body.IsPlowed;
         [Range(0f,1f)] public float feintChance = 0.18f;
         [Range(0f,1f)] public float dodgeChance = 0.42f;
+        [Range(0,1)] public float shieldChance=.36f, parryChance=.34f;
+        internal PatrolGuard Defense {get; private set;}
         internal GoblinCombat Combat { get; private set; }
         internal bool UsesCombat => isActiveAndEnabled && fullBody && expressiveCombat &&
             intensity > 0f && performance != null && performance.Valid && Combat != null;
@@ -76,6 +79,7 @@ namespace DungeonGen
             hand = anim.GetBoneTransform(HumanBodyBones.LeftHand);
             leftShoulder = anim.GetBoneTransform(HumanBodyBones.LeftShoulder);
             rightShoulder = anim.GetBoneTransform(HumanBodyBones.RightShoulder);
+            Defense=gameObject.AddComponent<PatrolGuard>();
             performance = new GoblinPerformance(anim, transform);
             Personality = new GoblinPersonality(disposition);
             // Start clear of the hip while the spawn pose blends in.
@@ -126,7 +130,7 @@ namespace DungeonGen
             var agent = body.Agent;
             if (!pacing) { originalSpeed = agent.speed; pacing = true; }
             float pace = brain.Disarmed ? originalSpeed : brain.IsEscaping ? retreatSpeed : brain.IsRepositioning ? shuffleSpeed :
-                brain.IsAlerted ? originalSpeed : brain.IsInvestigating ? stalkSpeed : patrolSpeed;
+                brain.IsAlerted || brain.PursuingTrail ? originalSpeed : brain.IsInvestigating ? stalkSpeed : patrolSpeed;
             agent.speed = Mathf.MoveTowards(agent.speed, Mathf.Min(originalSpeed, pace),
                 Mathf.Max(1f, agent.acceleration) * Time.deltaTime);
         }
@@ -150,6 +154,40 @@ namespace DungeonGen
 
         internal void ReleaseToPhysics() => collapsing = false;
 
+        float checkStarted, riseAt;
+        internal bool Examining => Time.time < riseAt;
+        internal void CheckBody(float seconds)
+        {
+            checkStarted = Time.time;
+            riseAt = checkStarted + seconds + .27f;
+        }
+        internal void StopChecking() => riseAt = 0;
+        internal void CallOver()
+        {
+            StopChecking();
+            Personality.Display(GoblinPersonality.Gesture.Signal);
+        }
+
+        GoblinCombat.Pose Kneel()
+        {
+            float t = Time.time - checkStarted;
+            float down = Mathf.SmoothStep(0,1,t/.48f) * Mathf.SmoothStep(0,1,(riseAt-Time.time)/.47f);
+            float reach = Mathf.SmoothStep(0,1,(t-.26f)/.42f) * Mathf.SmoothStep(0,1,(riseAt-Time.time)/.68f);
+            // Stagger the feet and lean over the forward knee. The weapon
+            // stays outside the right leg, with its point clear of the floor.
+            var pose = new GoblinCombat.Pose(.19f, 28+10*reach, 12, 7,
+                new Vector3(.235f,-.17f,-.08f), new Vector3(.65f,.06f,.85f),
+                Defense.Shield ? new Vector3(-.28f,-.13f,.22f) :
+                new Vector3(-.08f+.085f*reach,-.19f-.13f*reach,.27f));
+            pose.amount = down;
+            pose.shift = new Vector3(-.04f,0,-.055f);
+            pose.leftStep = new Vector3(-.058f,0,.14f)*down;
+            pose.step = new Vector3(.075f,0,-.15f)*down;
+            pose.headPitch = 24;
+            pose.headRoll = -9*reach;
+            return pose;
+        }
+
         void LateUpdate()
         {
             if ((!collapsing && (!brain.isActiveAndEnabled || (health != null && health.IsDead))) ||
@@ -161,7 +199,7 @@ namespace DungeonGen
             float dt = Time.deltaTime;
             bool fighting = !collapsing && brain.IsAlerted;
             bool hurt = health != null && health.Health01 <= brain.woundedThreshold;
-            float strain = health && expressiveReactions ? health.WoundSeverity : 0;
+            float strain = health && expressiveReactions ? Mathf.Lerp(health.Strain,health.WoundSeverity,.31f) : 0;
             fatigue = Mathf.MoveTowards(fatigue, hurt && expressiveReactions ? Mathf.Max(.65f,strain) : strain, dt * 2f);
             if (fighting && !wasAlert && Time.time >= nextStartle)
             {
@@ -172,7 +210,8 @@ namespace DungeonGen
             startle = Mathf.MoveTowards(startle, 0f, dt * 2.6f);
             float blend = 1f - Mathf.Exp(-9f * dt);
             alert = Mathf.SmoothDamp(alert, fighting ? 1f : 0f, ref alertRate, 0.14f, Mathf.Infinity, dt);
-            listen = Mathf.SmoothDamp(listen, brain.IsSearching ? 1f : brain.IsInvestigating ? 0.55f : 0f,
+            listen = Mathf.SmoothDamp(listen, brain.IsListening ? 1f : brain.IsCheckingCover ? .58f :
+                brain.IsSearching ? .86f : brain.IsInvestigating ? .55f : 0f,
                 ref listenRate, 0.16f, Mathf.Infinity, dt);
             glance = Mathf.Lerp(glance, brain.IsGlancing ? 1f : 0f, blend);
             bool recovering = attack != null && attack.Suppressed;
@@ -196,14 +235,18 @@ namespace DungeonGen
             if (w <= 0f) return;
             if (fullBody && performance.Valid)
             {
+                Dialogue.Sample(transform, collapsing ? null : brain.TalkingTo, Personality, dt);
                 var action = Combat != null ? Combat.CurrentPose : default;
+                if (fighting || collapsing || body.IsPlowed) StopChecking();
+                if (action.amount <= 0 && Examining) action = Kneel();
                 if (action.amount <= 0 && !collapsing && Personality.Current != GoblinPersonality.Gesture.None)
                     action = Personality.Sample();
+                if(!collapsing)Defense.Pose(ref action);
                 lastPose = expressiveReactions ? reactions.Sample(action) : action;
                 performance.Play(dt, w, breath, alert, listen, guard * guardStrength, glance,
                     startle, bank, collapsing ? Vector2.zero : body.LocalVelocity, stalkingLean, listeningTilt,
                     expressiveMovement && !body.IsPlowed, collapsing ? null : footsteps,
-                    Mathf.SmoothStep(1f, 0f, attackBlend), lastPose, fatigue);
+                    Mathf.SmoothStep(1f, 0f, attackBlend), lastPose, fatigue, Dialogue);
                 return;
             }
             float inhale = Mathf.Sin(breath);

@@ -45,6 +45,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.VineBarrier
   strand: {fileID: 919132149155446097, guid: 758c397e03af0e642919e469ea915a51, type: 3}
-  rustle: {fileID: 8300000, guid: 2b965e02b1a6e244fb04f3ea1cbeb965, type: 3}
-  whip: {fileID: 8300000, guid: 9ed0bf456e7d2794da72c7d5f94dcd55, type: 3}
-  shriek: {fileID: 8300000, guid: ed25b89c7bc1eec408bb6ced26626b93, type: 3}
+  ivyA: {fileID: 919132149155446097, guid: 40f0ea685a3172340bfed94c8fb61a06, type: 3}
+  ivyB: {fileID: 919132149155446097, guid: c67363d9a148c5f4d96d3ae9102e5beb, type: 3}
+  prizeChance: 0.12
+  effects: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
+  strains:
+  - {fileID: 8300000, guid: afaecb7aaad64a1d9ffdbb01d398ce22, type: 3}
+  - {fileID: 8300000, guid: ca5179759e2243d48de44f60368df424, type: 3}
+  - {fileID: 8300000, guid: d4204a7c8e224b94b74555e3d8650239, type: 3}
+  coils:
+  - {fileID: 8300000, guid: 494af0f2ab524d9e93b2f2ec8ba583a0, type: 3}
+  - {fileID: 8300000, guid: 7ee6da568a2847f18a98fb5f80c1752e, type: 3}
+  - {fileID: 8300000, guid: d4eb0c8883484b419b732a3440b084a4, type: 3}
+  cracks:
+  - {fileID: 8300000, guid: 97f8be2d78a9427eb21998ed524194fd, type: 3}
+  - {fileID: 8300000, guid: bd233373f450449e98192d7c9f623b4d, type: 3}
+  - {fileID: 8300000, guid: 356bacdc12384a73bc87f9cca43e7088, type: 3}
+  splits:
+  - {fileID: 8300000, guid: 225a0c84a9914002997f70896b5ddb1f, type: 3}
+  - {fileID: 8300000, guid: 62e5aceab2e94e749d0ef30e6257a732, type: 3}
+  - {fileID: 8300000, guid: cb790b6fd8fd46a0b7b44893da749cd6, type: 3}
+  wither:
+  - {fileID: 8300000, guid: 738f81132fcd407597c83fddbbbf68c5, type: 3}

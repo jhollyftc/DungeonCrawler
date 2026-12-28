@@ -7,15 +7,15 @@ namespace DungeonGen
     // Two streaming sources overlap briefly during transitions.
     internal sealed class DungeonScore
     {
-        enum Cue { Stone, Deep, Vault, Pursuit, Fight, Horde, Crypt, Giant, Refuge, Discovery, Rest }
+        enum Cue { Stone, Deep, Vault, Pursuit, Fight, Horde, Crypt, Giant, Refuge, Discovery, Sanctuary, Rest }
         static readonly string[] Titles = {
             "Salt in the Mortar", "Sealed in the Deep", "The Profaned Vault",
             "Something Keeps Pace", "A Pulse Under Stone",
             "A Pulse Under Stone - Horde", "The Crypt Draws Breath",
-            "The Weight of Giants", "The Last Lamplighter", "A Crown of Dust"
+            "The Weight of Giants", "The Last Lamplighter", "A Crown of Dust", "Chapel of the Unnamed"
         };
         // Relative trims for the masters, with extra headroom for combat sounds.
-        static readonly float[] Trim={.59f,.72f,.65f,.83f,.86f,.81f,.93f,.85f,.93f,.68f};
+        static readonly float[] Trim={.59f,.72f,.65f,.83f,.86f,.81f,.93f,.85f,.93f,.68f,.53f};
         readonly AudioClip[] clips=new AudioClip[Titles.Length];
         readonly float[] cursor=new float[Titles.Length];
         readonly float[] eligible=new float[Titles.Length];
@@ -25,6 +25,7 @@ namespace DungeonGen
         float tailVolume, duration, started;
         bool waiting;
         Health listener;
+        CampaignPlayer campaign;
         DungeonGenerator floor;
         System.Random random;
         Cue current=Cue.Rest, location=Cue.Rest;
@@ -76,6 +77,7 @@ namespace DungeonGen
             dangerUntil=heavyUntil=hitUntil=0;
         }
 
+        internal bool UnderThreat => Time.time<hitUntil || Time.time<dangerUntil || (listener && listener.IsDead);
         public void BeginScan()=>count=0;
         public void Observe(NpcBrain brain,Transform player)
         {
@@ -134,7 +136,7 @@ namespace DungeonGen
                 current=cue;
                 started=now;
                 duration=1.25f;
-                ending=now+clip.length-source.time-.3f;
+                ending=cue==Cue.Sanctuary?float.PositiveInfinity:now+clip.length-source.time-.3f;
                 return;
             }
             if(tail.isPlaying && tail.volume>source.volume){
@@ -155,6 +157,7 @@ namespace DungeonGen
             if(cue==Cue.Horde)start=Max(start,6f);
             if(cue==Cue.Crypt)start=Max(start,4.8f);
             if(cue==Cue.Pursuit)start=Max(start,5.4f);
+            source.loop=cue==Cue.Sanctuary;
             source.clip=clip;
             source.volume=gain=0;
             source.time=start;
@@ -163,7 +166,7 @@ namespace DungeonGen
             if(Exploring(cue))exploration=cue;
             waiting=true;
             started=now;
-            ending=now+Min(danger?clip.length:Range(58,86),clip.length-start-.3f);
+            ending=cue==Cue.Sanctuary?float.PositiveInfinity:now+Min(danger?clip.length:Range(58,86),clip.length-start-.3f);
             if(!danger)eligible[i]=now+Range(70,100);
         }
 
@@ -175,6 +178,7 @@ namespace DungeonGen
                 random=new System.Random(level.DecorSalt(73261));
                 floor=level;
                 listener=player.GetComponent<Health>();
+                campaign=player.GetComponent<CampaignPlayer>();
                 if(!listener)return;
                 listener.OnDamaged+=Hit;
                 next=now+Range(3,6);
@@ -200,25 +204,29 @@ namespace DungeonGen
                 entered=now;
             }
 
+            bool sanctuary=campaign && campaign.InSanctuary;
             bool fighting=Dangerous(current);
-            bool battle=now<dangerUntil && (fighting || (close &&
+            bool battle=!sanctuary && now<dangerUntil && (fighting || (close &&
                 (count>=2 || now<heavyUntil || now<hitUntil || now-alertedAt>=.85f)));
+            // Attenuate both sides of any active crossfade at the ward.
             bool muted=listener.IsDead || volume<=0;
-            float target=muted?0:battle?(listener.Health01<.26f?.82f:1):
+            float target=muted?0:sanctuary?1:battle?(listener.Health01<.26f?.82f:1):
                 ShadeLight.Active?.25f:hush?.64f:listener.Health01<.26f?.62f:
                 space.Kind==SpaceKind.Crawlway?.68f:1;
             clarity=MoveTowards(clarity,target,dt*(target<clarity?1.4f:.85f));
 
             // Never discard a bed on a missed perception scan or a room boundary.
             Cue wanted=Cue.Rest;
-            if(!muted && battle){
+            if(!muted && sanctuary){
+                if(current!=Cue.Sanctuary && now>=retryAt[(int)Cue.Sanctuary])wanted=Cue.Sanctuary;
+            }else if(!muted && battle){
                 // Pick once per encounter so a single kill won't change the music.
                 if(!fighting || now>=ending-1.5f)
                     wanted=CombatCue(here,count,now<heavyUntil);
                 if(wanted==current)wanted=current==Cue.Fight?Cue.Pursuit:Cue.Fight;
             }else if(!muted){
                 bool special=here!=Cue.Rest && now-entered>2;
-                if(fighting)wanted=special?here:exploration;
+                if(fighting || current==Cue.Sanctuary)wanted=special?here:exploration;
                 else if(special && here!=current && now>=eligible[(int)here])
                     wanted=here;
                 else if(current==Cue.Rest && space.Valid && space.Kind!=SpaceKind.Prison && now>=next)
@@ -226,7 +234,7 @@ namespace DungeonGen
                 else if(current!=Cue.Rest && !Exploring(current) && here!=current && now-entered>4)
                     wanted=exploration;
             }
-            if(wanted!=Cue.Rest && !waiting && (!tail.isPlaying || (battle && !fighting))){
+            if(wanted!=Cue.Rest && !waiting && (!tail.isPlaying || (battle && !fighting) || sanctuary || current==Cue.Sanctuary)){
                 if(now<retryAt[(int)wanted])
                     wanted=battle?(wanted==Cue.Fight?Cue.Pursuit:Cue.Fight):
                         wanted==Cue.Stone?Cue.Deep:Cue.Stone;

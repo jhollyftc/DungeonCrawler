@@ -13,6 +13,7 @@ namespace DungeonGen
         float elapsed,restUntil,flight;
         Vector3 silkRoot;
         bool suspended;
+        float ambushRange;
         float silkPhase;
         Quaternion silkFacing;
 
@@ -23,6 +24,8 @@ namespace DungeonGen
             silkPhase+=dt*ElementSpeed;
             float t=silkPhase;
             float cycle=Repeat(t,8.7f);
+            if(cycle<dt*ElementSpeed && !AudioCull.TooFar(transform,9))
+                hunt.Tug(Vector3.Lerp(transform.position,silkRoot,.35f));
             float lift=SmoothStep(0,1,cycle/.63f)+.62f*SmoothStep(0,1,(cycle-.91f)/.52f)
                        -1.62f*SmoothStep(0,1,(cycle-2.26f)/2.85f);
             float sway=Sin(t*1.71f)*(.085f+.057f*Sin(.52f*t));
@@ -55,16 +58,17 @@ namespace DungeonGen
         Vector3 Body=>transform.position+transform.up*Belly;
 
         // Keep the original navigable spawn as a guaranteed landing site.
-        void TryHang(Vector3 center)
+        void TryHang(Vector3 center,float ceilingHeight=0,bool lurker=false)
         {
             bool Roof(Vector3 point,out Vector3 ceiling){
                 ceiling=point;
-                if(!Physics.Raycast(point+Vector3.up*.65f,Vector3.up,out var h,3.6f,walls,QueryTriggerInteraction.Ignore)
+                if(!Physics.Raycast(point+Vector3.up*.65f,Vector3.up,out var h,Max(3.6f,ceilingHeight),walls,QueryTriggerInteraction.Ignore)
                     || h.distance<1.88f || h.normal.y>-.94f)return false;
+                if(ceilingHeight>0 && Abs(h.point.y-home.y-ceilingHeight)>.42f)return false;
                 ceiling=h.point-Vector3.up*.025f;
                 return true;
             }
-            if(!Roof(home,out perchA))return;
+            if(!Roof(home,out perchA) || !Clear(home+Vector3.up*.4f,perchA-Vector3.up*.45f))return;
             var inward=Flat(center-home).normalized;
             if(inward==Vector3.zero)inward=transform.forward;
             for(int i=0;i<8;i++){
@@ -76,7 +80,9 @@ namespace DungeonGen
                 agent.enabled=false;
                 transform.SetPositionAndRotation(perchA,Quaternion.LookRotation(dir,Vector3.down));
                 overhead=Perch.Patrol;
-                pounce=rng.Next(2)==0;
+                pounce=ceilingHeight<=4 && rng.Next(2)==0;
+                // Leave some of the brood patrolling until the player walks below.
+                ambushRange=lurker?1.86f:0;
                 landing=home;
                 return;
             }
@@ -107,16 +113,16 @@ namespace DungeonGen
                         transform.rotation=Quaternion.RotateTowards(transform.rotation,rot,dt*166);
                         if(Quaternion.Angle(transform.rotation,rot)<22){
                             transform.position=Vector3.MoveTowards(transform.position,dest,dt*.64f*ElementSpeed);
-                            hunt.Scuttle(.64f,(eye-Body).magnitude,State.Run);
+                            hunt.Scuttle(.64f,(eye-Body).magnitude,State.Run,true);
                         }
                     }
                     spider.Pose(State.Run,elapsed);
                 }
-                if(!target || target.IsDead || toward.magnitude>(pounce?4f:5.4f) || Abs(eye.y-home.y-1.2f)>.95f ||
+                if(!target || target.IsDead || toward.magnitude>(ambushRange>0?ambushRange:pounce?4f:5.4f) || Abs(eye.y-home.y-1.2f)>.95f ||
                    !Clear(Body,eye))return;
                 overhead=Perch.Coil;
                 elapsed=0;
-                Sound(squeal,.32f,1.12f);
+                hunt.Chitter(.39f,.91f);
                 return;
             }
             if(overhead==Perch.Coil){
@@ -142,7 +148,7 @@ namespace DungeonGen
                     if(NavMesh.SamplePosition(home+Flat(anchor-home),out var below,.52f,filter)
                         && Clear(anchor,below.position+Vector3.up*.31f))landing=below.position;
                     hunt.Unspool();
-                    flight=1.68f;
+                    flight=Max(1.68f,(anchor.y-landing.y)*.28f);
                 }
                 elapsed=0;
                 return;
@@ -161,7 +167,7 @@ namespace DungeonGen
             if(!leap)hunt.Thread(suspended?silkRoot:anchor+Vector3.up*.31f,spider.Spinneret);
             if(leap && t>=1 && !attempted){
                 attempted=true;
-                Sound(snap,.45f,1.05f);
+                hunt.Bite();
                 if(!target.IsDead && (eye-contact).sqrMagnitude<1.24f && Vector3.Dot(eye-contact,strike)>0 && Clear(contact,eye)){
                     target.TakeDamage(new DamageInfo{amount=7,poiseDamage=9,point=eye-strike*.18f,
                         direction=strike,instigator=gameObject,type=DamageType.Melee,impulse=1.1f});
@@ -175,7 +181,7 @@ namespace DungeonGen
             previous=landing;
             cooldown=Time.time+.67f;
             Stop(State.Idle,.23f);
-            hunt.Scuttle(1.9f,0,State.Run);
+            hunt.Land();
         }
 
         void DropDead()

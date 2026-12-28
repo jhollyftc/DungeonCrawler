@@ -29,7 +29,8 @@ namespace DungeonGen
     [CreateAssetMenu(menuName = "Dungeon/Weapon Definition", fileName = "Weapon_")]
     public class WeaponDefinition : ScriptableObject
     {
-        public enum Form { Original, Cut, Thrust, Hook, Knife, Axe, Maul, Staff, SpiritBow }
+        public enum Form { Original, Cut, Thrust, Hook, Knife, Axe, Maul, Staff, SpiritBow, Spear, Sabre, Greatsword, Halberd,
+            Crossbow, Flail, Rapier, BeardedAxe }
         public enum Power { None, Flame, Frost, Storm, Bloom, Siphon, Execution, Rally, Rupture, Pierce }
         [Header("Arsenal")]
         public Form form;
@@ -37,6 +38,9 @@ namespace DungeonGen
         public float heavyDamage, bonus, tempo = 1;
         public string technique;
         public bool Casts => form == Form.Staff || form == Form.SpiritBow;
+        public bool BowSlot => form is Form.SpiritBow or Form.Crossbow;
+        public bool Forgeable => !Casts && !BowSlot;
+        public bool TwoHanded => form is Form.Greatsword or Form.Halberd;
         // Shared by first-person trails and melee audio. Spells keep their own cues.
         internal enum Edge { None, Ember, Rime, Volt, Tithe, Venom, Fang, Thorn }
         internal Edge Element => form==Form.SpiritBow ? Edge.None : power switch
@@ -58,8 +62,15 @@ namespace DungeonGen
         }
         string CostLabel => !Casts ? "" : form == Form.SpiritBow ?
             $"   {ManaCost(false)}/{ManaCost(true)} MP" : $"   RMB {ManaCost(true)} MP";
+        // A complete Gutthorn sequence can finish a fresh Lower Cells goblin.
+        // Execution against an already wounded target remains independent.
+        bool FinishingKnife => Campaign.Active && name=="Gutthorn";
+        internal float ComboBonus => FinishingKnife ? bonus : name == "Watchspike" ? 3f : 2f;
+        internal string Technique => FinishingKnife ? $"Third cut +{bonus}. Execute below 1/3 HP." : technique;
+        internal float LightDamage => CampaignArsenal.Damage(this,false);
+        internal float HeavyDamage => CampaignArsenal.Damage(this,true);
         public string Summary => form == Form.Original ? Label :
-            $"{Label}   {damage} / {heavyDamage}   {(bonus > 0 ? $"+{bonus} {power}" : "")}{CostLabel}\n{technique}";
+            $"{Label}   {LightDamage} / {HeavyDamage}   {(TwoHanded ? "Two-handed" : bonus > 0 ? $"+{bonus} {power}" : "")}{CostLabel}\n{Technique}";
         [Header("Identity")]
         [Tooltip("Shown in the interact prompt: \"Pick up Iron Sword\". Falls back to the asset name when blank.")]
         public string displayName = "";
@@ -122,7 +133,7 @@ namespace DungeonGen
         public void ApplyTo(MeleeAttack attack)
         {
             if (attack == null) return;
-            attack.damage = damage;
+            attack.damage = LightDamage;
             attack.range = range;
             attack.sweepRadius = sweepRadius;
             attack.sweepUpExtent = sweepUpExtent;

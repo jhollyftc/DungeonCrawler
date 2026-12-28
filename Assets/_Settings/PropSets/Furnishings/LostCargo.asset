@@ -56,7 +56,6 @@ MonoBehaviour:
     allowCenter: 0
   - label: Spalling
     prefabs:
-    - {fileID: 919132149155446097, guid: 07feaea8787cf244c8686998e613cfac, type: 3}
     - {fileID: 919132149155446097, guid: 186bd0098e0ea1a4fb0333b20d1544a8, type: 3}
     varyModels: 1
     anchor: 0

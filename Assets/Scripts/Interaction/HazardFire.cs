@@ -56,6 +56,7 @@ namespace DungeonGen
             fire.flame.sparksPerSecond=27;
             plume.SetActive(true);
             fire.glow=root.AddComponent<Light>();
+            PlayerExposure.Register(fire.glow);
             fire.glow.color=new Color(1,.34f,.074f);
             fire.glow.shadows=LightShadows.None;
             return fire;
@@ -95,6 +96,7 @@ namespace DungeonGen
                 powder.Burst();
                 LimestoneGrotto.Tremor(transform.position,5f);
                 LimestoneGrotto.Element(WeaponDefinition.Power.Flame,transform.position,transform.position,gameObject);
+                AmbientDirector.Heavy(transform.position);
                 Detonated?.Invoke(transform.position);
                 if (hiss) hiss.Stop();
                 if (library) OneShotAudioPool.Play(Resources.Load<AudioClip>("CombatProps/Blast"),
@@ -126,10 +128,12 @@ namespace DungeonGen
             float y=fuse ? fuel.bounds.extents.y : phase==Phase.Wood ? fuel.bounds.extents.y*.68f :
                 Mathf.Lerp(floorOffset,.2f,flash);
             flame.transform.position=transform.position+Vector3.up*y;
-            flame.height=size*.83f+flash*1.33f;
-            flame.radius=.35f*size+flash*.96f;
+            flame.height=size*.83f+flash*.79f;
+            flame.radius=.35f*size+flash*.56f;
+            if(phase==Phase.Blast)
+                glow.color=Color.Lerp(new Color(1,.32f,.045f),new Color(1,.76f,.43f),flash);
             glow.range=fuse ? 2.2f : 3.2f+flash*3;
-            glow.intensity=flicker*(fuse ? 1+size*8 : 5*fade+flash*72);
+            glow.intensity=flicker*(fuse ? 1+size*8 : 5*fade+flash*145);
         }
 
         void AffectArea(bool blast)
@@ -146,8 +150,8 @@ namespace DungeonGen
                 var hp=c.GetComponentInParent<Health>();
                 if (!hp || hp==wood || hp.IsDead || reached.Contains(hp)) continue;
                 bool prop=hp.TryGetComponent<DestructibleProp>(out var item);
-                if (prop && (!item.isActiveAndEnabled || Surface.Of(hp.transform)!=SurfaceType.Wood)) continue;
-                if (!prop && !hp.GetComponent<NpcBrain>() && !hp.GetComponent<FirstPersonController>()) continue;
+                if (prop && (!item.isActiveAndEnabled || (!blast && Surface.Of(hp.transform)!=SurfaceType.Wood))) continue;
+                if (!prop && !hp.GetComponent<NpcBrain>() && !hp.GetComponent<FirstPersonController>() && !hp.TryGetComponent<DungeonRat>(out _)) continue;
                 Vector3 point=c.ClosestPoint(center);
                 float d=Vector3.Distance(center,point);
                 if (d>=radius || Obstructed(c.bounds.center,hp)) continue;
@@ -162,7 +166,7 @@ namespace DungeonGen
                         continue;
                     }
                     if (blast) Damage(hp,point,direction,5+28*power,4*power);
-                    if (hp.IsDead || hops<=0 || d>2.3f || hp.NextBurnTime>Time.time) continue;
+                    if (hp.IsDead || hops<=0 || d>2.3f || hp.NextBurnTime>Time.time || Surface.Of(hp.transform)!=SurfaceType.Wood) continue;
                     var burning=Create(c,Phase.Wood,4.8f);
                     burning.wood=hp;
                     burning.hops=hops-1;
@@ -194,7 +198,7 @@ namespace DungeonGen
 
         void Damage(Health hp,Vector3 point,Vector3 dir,float amount,float force)
         {
-            hp.TakeDamage(new DamageInfo {type=DamageType.Environment,point=point,direction=dir,
+            hp.TakeDamage(new DamageInfo {type=DamageType.Environment,element=WeaponDefinition.Power.Flame,point=point,direction=dir,
                 amount=amount,instigator=gameObject,impulse=force,poiseDamage=force*5});
         }
     }

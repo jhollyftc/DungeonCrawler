@@ -218,6 +218,10 @@ PrefabInstance:
       propertyPath: tooCloseDistance
       value: 1.55
       objectReference: {fileID: 0}
+    - target: {fileID: 9057826245485777639, guid: 0d2c38fb4b4f84648a4575a7792fc69b, type: 3}
+      propertyPath: persistentBackstep
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:

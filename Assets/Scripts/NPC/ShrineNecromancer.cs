@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using Power = DungeonGen.WeaponDefinition.Power;
 
 namespace DungeonGen
 {
@@ -9,14 +10,21 @@ namespace DungeonGen
     {
         public GameObject servant;
         internal static readonly List<ShrineNecromancer> Active = new();
-        internal const float Radius = 1.16f;
+        internal const float Touch = 1.52f;
+        internal Power Element { get; private set; }
+        internal float Area => Raising ? .87f : Element==Power.Storm ? .54f : Element==Power.Frost ? 1.64f : 1.16f;
+        internal Vector3 LaneStart { get; private set; }
+        Power nextAttack=Power.Storm;
+        bool allowSummon;
         internal bool Raising { get; private set; }
         internal bool Casting { get; private set; }
         internal Vector3 Site { get; private set; }
         internal float Phase => (Time.time-start)/Duration;
-        internal float Duration => Raising ? 1.6f : 1.23f;
+        internal float Duration => Raising || Element==Power.Frost ? 1.92f : 1.76f;
+        internal float After => Time.time-start-Duration;
+        const float Recovery=.8f;
         internal float Pose => Casting ? Mathf.SmoothStep(0,1,Phase*3) *
-            Mathf.SmoothStep(1,0,(Phase-1)*Duration/.54f) : 0;
+            Mathf.SmoothStep(1,0,After/Recovery) : 0;
         internal Transform Palm { get; private set; }
         internal bool Drained { get; private set; }
 
@@ -30,11 +38,11 @@ namespace DungeonGen
         MeleeAttack melee;
         CreatureAudio sound;
         PlayerRoomTracker tracker;
-        Light glow;
+        Light glow, handLight;
         Quaternion graveRotation;
         int walls;
         AudioSource chant;
-        AudioClip recall, rejoin, conjure, hex, extract, fracture;
+        AudioClip recall, rejoin, conjure, hex, extract, fracture, storm, rime, thunder, shatter, gravebreak, dissipate;
 
         void Awake()
         {
@@ -47,11 +55,17 @@ namespace DungeonGen
             foreach(var t in GetComponent<SkeletonBreakup>().body.bones)
                 if(t.name=="mixamorig:RightHand")Palm=t;
             walls=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
-            recall=Resources.Load<AudioClip>("DeathRites/Recall");
+            recall=Resources.Load<AudioClip>("DeathRites/ChantWake");
             rejoin=Resources.Load<AudioClip>("DeathRites/Rejoin");
-            conjure=Resources.Load<AudioClip>("DeathRites/Conjure");
-            hex=Resources.Load<AudioClip>("DeathRites/Hex");
+            conjure=Resources.Load<AudioClip>("DeathRites/ChantRaise");
+            hex=Resources.Load<AudioClip>("DeathRites/ChantHunger");
+            storm=Resources.Load<AudioClip>("DeathRites/ChantStorm");
+            rime=Resources.Load<AudioClip>("DeathRites/ChantRime");
+            thunder=Resources.Load<AudioClip>("DeathRites/Thunder");
+            shatter=Resources.Load<AudioClip>("DeathRites/Shatter");
             extract=Resources.Load<AudioClip>("DeathRites/Extract");
+            gravebreak=Resources.Load<AudioClip>("DeathRites/Gravebreak");
+            dissipate=Resources.Load<AudioClip>("DeathRites/Dissipate");
             fracture=Resources.Load<AudioClip>("DeathRites/Fracture");
         }
 
@@ -61,7 +75,7 @@ namespace DungeonGen
         void Interrupt(DamageInfo hit)
         {
             if(Casting && (!resolved || hp.Current<=0)){
-                if(!resolved)Sound(fracture,Origin,.4f,1);
+                if(!resolved)OneShotAudioPool.Play(fracture,Origin,.4f,1,sound?sound.combatBus:null,AudioSpatial.Default);
                 Finish();
             }
             ready=Mathf.Max(ready,Time.time+1.65f);
@@ -76,11 +90,20 @@ namespace DungeonGen
             Recalling=false;
             Active.Remove(this);
             if(glow)glow.enabled=false;
+            if(handLight)handLight.enabled=false;
         }
 
-        void Sound(AudioClip clip,Vector3 p,float level,float pitch)
+        void Impact(AudioClip clip,float gain)
         {
-            if(clip)OneShotAudioPool.Play(clip,p,level,pitch,sound?sound.combatBus:null,AudioSpatial.Default);
+            // The release must carry at least as far as the chant, including
+            // when a dodge puts the impact several metres behind the listener.
+            var spatial=AudioSpatial.Default;
+            spatial.rolloff=AudioRolloffMode.Linear;
+            spatial.minDistance=4.5f;
+            spatial.maxDistance=20;
+            spatial.spread=58;
+            OneShotAudioPool.Play(clip,Site+Vector3.up*(Raising?.48f:.82f),gain,1,
+                sound?sound.combatBus:null,spatial,AudioPriority.WorldImpact);
         }
 
         Vector3 Origin => transform.position+Vector3.up*1.45f;
@@ -148,25 +171,33 @@ namespace DungeonGen
             return false;
         }
 
-        internal bool TryCast(Transform target,float distance)
+        internal bool CanEngage(Vector3 feet,float distance)
         {
-            if(!isActiveAndEnabled || !Palm || !melee.CanAttack ||
-               distance<2.6f || distance>10 || body.IsPlowed ||
-               Vector3.Dot(transform.forward,(target.position-transform.position).normalized)<.76f ||
-               !target.TryGetComponent(out Health prey) || prey.IsDead || !Clear(target.position))return false;
-            var feet=LimestoneGrotto.Feet(target);
-            if(Mathf.Abs(feet.y-transform.position.y)>1.3f)return false;
-            // Keep a firing distance while recharging. Closing inside the
-            // seal's minimum range forces the caster back into melee.
-            if(Time.time<ready)return distance<6.5f && distance>3.15f;
-            victim=prey;
-            Recalling=FindRemains(feet,out var point);
-            Raising=Recalling || Grave(feet,out point);
+            return distance<=12f && Mathf.Abs(feet.y-transform.position.y)<=(distance<=Touch?.85f:1.3f)
+                && Clear(feet+Vector3.up);
+        }
+
+        internal void TryCast(Transform target,Vector3 feet)
+        {
+            if(!Palm || Casting || !melee.CanAttack || body.IsPlowed || Time.time<ready ||
+               Vector3.Dot(transform.forward,Vector3.ProjectOnPlane(feet-transform.position,Vector3.up).normalized)<.76f ||
+               !target.TryGetComponent(out Health prey) || prey.IsDead)return;
+
+            // Leave each voice room to announce its attack in a group.
+            foreach(var other in Active)
+                if(other.victim==prey && Time.time-other.start<.78f)return;
+
+            Vector3 point=default;
+            Recalling=allowSummon && FindRemains(feet,out point);
+            Raising=Recalling || (allowSummon && Grave(feet,out point));
             if(!Raising){
-                if(!Physics.Raycast(feet+Vector3.up*.35f,Vector3.down,out var floor,.85f,walls,QueryTriggerInteraction.Ignore)
-                   || floor.normal.y<.8f)return false;
+                if(!Physics.Raycast(feet+Vector3.up*.35f,Vector3.down,out var floor,1.65f,
+                    walls,QueryTriggerInteraction.Ignore) || floor.normal.y<.65f)return;
                 point=floor.point;
             }
+            victim=prey;
+            Element=Raising?Power.Bloom:nextAttack;
+            LaneStart=transform.position;
             Site=point;
             Casting=true;
             resolved=Drained=false;
@@ -176,11 +207,22 @@ namespace DungeonGen
                 var lamp=new GameObject("Death rite");
                 lamp.transform.SetParent(transform,false);
                 glow=lamp.AddComponent<Light>();
-                glow.range=3.7f;
+                glow.range=5.2f;
                 glow.shadows=LightShadows.None;
+                var source=new GameObject("Invocation light");
+                source.transform.SetParent(transform,false);
+                handLight=source.AddComponent<Light>();
+                handLight.shadows=LightShadows.None;
+                handLight.range=3.65f;
             }
             glow.enabled=true;
-            glow.color=Recalling?new Color(.49f,.24f,1):Raising?new Color(.12f,1,.64f):new Color(1,.09f,.26f);
+            glow.color=Recalling?new Color(.49f,.24f,1):Raising?new Color(.12f,1,.64f):
+                Element==Power.Storm?new Color(.64f,.28f,1):Element==Power.Frost?new Color(.12f,.73f,1):new Color(1,.09f,.26f);
+            glow.transform.position=Site+Vector3.up*.61f;
+            glow.intensity=0;
+            handLight.enabled=true;
+            handLight.intensity=0;
+            handLight.color=Color.Lerp(glow.color,Color.white,.18f);
             if(!chant){
                 var voice=new GameObject("Incantation");
                 voice.transform.SetParent(transform,false);
@@ -188,16 +230,50 @@ namespace DungeonGen
                 chant=voice.AddComponent<AudioSource>();
                 chant.playOnAwake=false;
                 AudioSpatial.Default.ApplyTo(chant);
+                chant.minDistance=3.5f;
+                chant.maxDistance=20;
+                chant.rolloffMode=AudioRolloffMode.Linear;
+                chant.priority=AudioPriority.NearbyWarning;
+                chant.dopplerLevel=0;
                 AudioBus.Assign(chant,sound?sound.combatBus:null);
-                AudioOcclusion.Register(chant,.51f);
+                AudioOcclusion.Register(chant,.8f);
             }
-            chant.clip=Recalling?recall:Raising?conjure:hex;
-            chant.pitch=Recalling?1f:Raising?.98f:1.02f;
+            chant.clip=Recalling?recall:Raising?conjure:Element==Power.Storm?storm:Element==Power.Frost?rime:hex;
+            chant.pitch=Raising?.98f:1f;
             if(chant.clip){
-                AudioOcclusion.Manager.Begin(chant,Recalling?.68f:.51f,AudioOcclusion.Sample(Origin));
+                if(sound)sound.BeginChant(Duration);
+                AmbientDirector.Telegraph(transform.position);
+                AudioOcclusion.Manager.Begin(chant,.8f,AudioOcclusion.Sample(Origin));
                 chant.Play();
             }
-            return true;
+        }
+
+        void ReleaseAttack(Vector3 feet)
+        {
+            bool bolt=Element==Power.Storm, ice=Element==Power.Frost;
+            nextAttack=bolt?Power.Frost:ice?Power.Siphon:Power.Storm;
+            var hit=Site;
+            if(bolt){
+                // The violet lane is fixed at the first syllable. Stepping
+                // toward the caster stays in it, strafing leaves it.
+                var span=Vector3.ProjectOnPlane(Site-LaneStart,Vector3.up);
+                float u=Mathf.Clamp01(Vector3.Dot(feet-LaneStart,span)/Mathf.Max(.001f,span.sqrMagnitude));
+                hit=Vector3.Lerp(LaneStart,Site,u);
+            }
+            var offset=feet-hit;
+            if(Mathf.Abs(offset.y)<=1.3f && offset.x*offset.x+offset.z*offset.z<=Area*Area &&
+               Clear(feet+Vector3.up) && (bolt || !Physics.Linecast(Site+Vector3.up*.5f,feet+Vector3.up,walls,QueryTriggerInteraction.Ignore))){
+                float before=victim.Current;
+                victim.TakeDamage(new DamageInfo{
+                    amount=bolt?15:ice?12:10,element=Element,spell=true,type=DamageType.Projectile,
+                    affliction=Element==Power.Siphon?Affliction.Curse:Affliction.None,
+                    impulse=bolt?2:ice?3.2f:0,poiseDamage=bolt?16:ice?10:0,
+                    instigator=gameObject,point=feet+Vector3.up,direction=(feet+Vector3.up-Origin).normalized});
+                float loss=before-victim.Current;
+                Drained=Element==Power.Siphon && loss>0;
+                if(Drained)hp.Heal(loss*.7f);
+            }
+            Impact(bolt?thunder:ice?shatter:Drained?extract:dissipate,bolt||ice||Drained?.86f:.73f);
         }
 
         void Update()
@@ -209,12 +285,19 @@ namespace DungeonGen
                 return;
             }
             float phase=Phase;
-            glow.transform.position=Site+Vector3.up*.61f;
-            glow.intensity=(1.4f+phase*3.4f)*Pose;
+            float flash=Mathf.Exp(-Mathf.Max(0,After)*9f);
+            // A second light pulse follows the physical event in each recording.
+            float second=Recalling?.36f:Raising?.14f:Element==Power.Frost?.28f:Element==Power.Storm?.16f:.59f;
+            float echo=Mathf.Exp(-Mathf.Abs(After-second)*23);
+            glow.intensity=(phase<1?2+phase*4:3+39*flash+16*echo)*Pose;
+            glow.transform.position=Site+Vector3.up*(.61f+(phase<1?0:Mathf.Sin(Mathf.PI*Mathf.Clamp01(After/Recovery))*(Raising?.76f:.34f)));
+            handLight.transform.position=Origin+transform.forward*.82f+transform.right*.28f;
+            handLight.intensity=(phase<1?4+phase*6+Mathf.Sin(phase*29):3+12*flash+(Drained?17*echo:0))*Pose;
             body.FaceTowards(Site);
             if(!resolved && phase>=1){
                 resolved=true;
-                ready=Time.time+(Raising?2.1f:4.5f);
+                ready=Time.time+(Raising?1.9f:1.55f);
+                allowSummon=!Raising;
                 if(!Clear(Site+Vector3.up*.5f)){Finish();return;}
                 Vector3 feet=LimestoneGrotto.Feet(victim.transform);
                 if(Raising){
@@ -239,24 +322,12 @@ namespace DungeonGen
                         recalled=true;
                         corpse.gameObject.SetActive(false);
                         Destroy(corpse.gameObject);
-                        Sound(rejoin,Site+Vector3.up*.35f,.58f,.95f);
                     }else spent=true;
+                    Impact(Recalling?rejoin:gravebreak,.85f);
                     rising.Wake();
-                }else{
-                    if((feet-Site).sqrMagnitude>Radius*Radius || !Clear(victim.transform.position)){
-                        Sound(fracture,Site,.32f,.85f);
-                        return;
-                    }
-                    float before=victim.Current;
-                    victim.TakeDamage(new DamageInfo{amount=10,type=DamageType.Projectile,
-                        instigator=gameObject,point=victim.transform.position,direction=(victim.transform.position-Origin).normalized});
-                    float loss=before-victim.Current;
-                    Drained=loss>0;
-                    if(Drained)hp.Heal(loss*.7f);
-                    Sound(Drained?extract:fracture,Site+Vector3.up*.8f,.43f,1);
-                }
+                }else ReleaseAttack(feet);
             }
-            if(Time.time-start>Duration+.54f)Finish();
+            if(After>Recovery)Finish();
         }
     }
 }

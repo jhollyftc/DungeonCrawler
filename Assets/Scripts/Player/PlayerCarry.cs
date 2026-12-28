@@ -102,14 +102,14 @@ namespace DungeonGen
         public AudioSource voiceSource;
         [Tooltip("Mixer group this component's audio routes to. Set it HERE rather than on the AudioSource: the source is created at RUNTIME when the prefab has none, and an Output assigned in the inspector would cover only the authored case. Empty = straight to Master, i.e. today's behaviour.")]
         [SerializeField] private UnityEngine.Audio.AudioMixerGroup mixerGroup;
-        [Tooltip("Grunt on throwing. Several = free variation, so hurling three barrels doesn't sound like a stuck record.")]
+        [Tooltip("Backup throw clips used if a weight-specific breath or grunt is missing.")]
         public AudioClip[] throwClips;
         [Range(0f, 1f)] public float voiceVolume = 0.8f;
         [Tooltip("Random pitch spread on top of the effort pitch below.")]
         public Vector2 voicePitchRange = new Vector2(0.96f, 1.04f);
         [Tooltip("Rigidbody mass that counts as a MAXIMUM-effort throw. Heaving something this heavy pitches the grunt all the way down.")]
         public float heavyMass = 30f;
-        [Tooltip("Grunt pitch for a weightless throw → for a heavyMass one. Heavier pitches DOWN: the same clip reads as strain rather than as a different voice, so one grunt covers the whole weight range.")]
+        [Tooltip("Release pitch at minimum and maximum load. This also affects the accompanying air movement.")]
         public Vector2 effortPitchRange = new Vector2(1.08f, 0.88f);
 
         Carryable held;
@@ -219,6 +219,7 @@ namespace DungeonGen
 
             if(!CoopSession.CanLift(this,target))return false;
             held = target;
+            if (target.TryGetComponent<PropFoley>(out var foley)) foley.Lift();
             heldBody = body;
             heldColliders = target.GetComponentsInChildren<Collider>();
             pickupFrame = Time.frameCount;
@@ -398,24 +399,26 @@ namespace DungeonGen
             if (viewmodel != null && !HandsBusy) viewmodel.SetViewmodelStowed(false);
         }
 
-        /// <summary>
-        /// The grunt. Mass drives its PITCH, which is where the weight of a throw
-        /// is actually sold: launch speed is authored per prop and deliberately
-        /// ignores mass, so without this a barrel and a bucket would leave your
-        /// hands identically. Pitching the same clip down under load reads as
-        /// strain rather than as a different voice — one grunt covers the range.
-        /// </summary>
+        // Keep an airy release on every launch. Exertion grows with load.
+        int lastEffort=-1;
+        AudioClip releaseAir;
+        readonly AudioClip[] effortClips=new AudioClip[4];
         void PlayExertion(float mass)
         {
-            if (voiceSource == null || throwClips == null || throwClips.Length == 0) return;
+            if(!voiceSource)return;
+            float effort=Mathf.Clamp01(mass/Mathf.Max(.01f,heavyMass));
+            voiceSource.pitch=Mathf.Lerp(effortPitchRange.x,effortPitchRange.y,effort)
+                * Random.Range(voicePitchRange.x,voicePitchRange.y);
+            if(!releaseAir)releaseAir=Resources.Load<AudioClip>("Playtest/CastOff");
+            if(releaseAir)CoopSession.PlayLocal(voiceSource,releaseAir,voiceVolume*Mathf.Lerp(.47f,.88f,effort));
 
-            AudioClip clip = throwClips[Random.Range(0, throwClips.Length)];
-            if (clip == null) return;
-
-            float effort = Mathf.Clamp01(mass / Mathf.Max(0.01f, heavyMass));
-            voiceSource.pitch = Mathf.Lerp(effortPitchRange.x, effortPitchRange.y, effort)
-                                * Random.Range(voicePitchRange.x, voicePitchRange.y);
-            CoopSession.PlayLocal(voiceSource,clip, voiceVolume);
+            int index=mass<3?0:mass<12?1:mass<heavyMass?2:3;
+            if(index==lastEffort)index=index==0?1:index-1;
+            lastEffort=index;
+            if(!effortClips[index])effortClips[index]=Resources.Load<AudioClip>("Playtest/Throw/0"+index);
+            var clip=effortClips[index];
+            if(!clip && throwClips!=null && throwClips.Length!=0)clip=throwClips[Random.Range(0,throwClips.Length)];
+            if(clip)CoopSession.PlayLocal(voiceSource,clip,voiceVolume*Mathf.Lerp(.4f,1.12f,Mathf.Sqrt(effort)));
         }
 
         void Release(bool restoreViewmodel = true)

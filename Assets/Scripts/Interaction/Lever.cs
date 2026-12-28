@@ -67,6 +67,26 @@ namespace DungeonGen
             gateBehaviour = target as MonoBehaviour;
         }
 
+        bool latched;
+        internal void SetAvailable(bool available)
+        {
+            latched=!available;
+            target=available?0:1;
+            foreach(var c in GetComponentsInChildren<Collider>())c.enabled=available;
+        }
+
+        internal void Latch(bool immediate)
+        {
+            latched=true;
+            target=1;
+            if(immediate && handle)
+            {
+                t01=1;
+                handle.localRotation=restRot*Quaternion.AngleAxis(throwAngle,handleAxis.normalized);
+            }
+            foreach(var c in GetComponentsInChildren<Collider>())c.enabled=false;
+        }
+
         void Update()
         {
             if (handle == null || Mathf.Approximately(t01, target)) return;
@@ -101,6 +121,7 @@ namespace DungeonGen
 
         public void Interact(Transform interactor)
         {
+            if(latched)return;
             if (!GateAlive)
             {
                 // Not an error worth throwing — a lever whose gate was dropped is harmless — but
@@ -110,6 +131,7 @@ namespace DungeonGen
                 return;
             }
 
+            if(gateBehaviour is DepthCrossing crossing && !crossing.CanPull(this,interactor))return;
             gate.Toggle();
             target = target > 0.5f ? 0f : 1f;   // handle mirrors the gate's state
 

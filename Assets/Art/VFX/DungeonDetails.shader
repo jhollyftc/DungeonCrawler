@@ -43,7 +43,7 @@ Shader "Dungeon/Transient Details"
             }
             half4 Frag(Varyings i) : SV_Target
             {
-                if(i.uv.x < -2)
+                if(i.uv.x < -2 && i.uv.x > -6)
                 {
                     float2 q=i.uv+float2(4,0);
                     float2 p=q*3+float2(i.tint.r,-_Time.y*4);
@@ -53,6 +53,17 @@ Shader "Dungeon/Transient Details"
                     fire=lerp(fire,half3(4,2.45,.47),smoothstep(.42,.67,heat));
                     half opacity=i.tint.a*smoothstep(.04,.18,heat)*saturate((1-dot(q,q))*4);
                     return half4(fire*opacity*2.4,opacity);
+                }
+                // Directional pressure dust shares the transient mesh.
+                if(i.uv.x < -6)
+                {
+                    float2 q=i.uv+float2(8,0);
+                    float2 coord=(i.world.xz+i.world.y*float2(.37,1.13))*5;
+                    float2 flow=coord-float2(.32,1.4)*_Time.y;
+                    float n=ArcNoise(flow)*.7+ArcNoise(flow*2.3)*.3;
+                    float edge=saturate(1-dot(q,q));
+                    half alpha=i.tint.a*edge*edge*smoothstep(.18,.74,n);
+                    return half4(i.tint.rgb*alpha,alpha);
                 }
                 // Swept edge strips carry age along X and blade reach along Y.
                 if(i.uv.x>=16)
@@ -73,6 +84,21 @@ Shader "Dungeon/Transient Details"
                     float fade=(1-age)*(1-age)*i.tint.a;
                     half3 radiance=i.tint.rgb*(.14*body+.46*wisps+.87*ridge);
                     return half4((radiance+ridge*.35)*fade,0);
+                }
+                // Rime facets occupy the unused gap between beams and blade trails.
+                // World-space faults run across adjacent faces of a single shard.
+                if(i.uv.x>13.25)
+                {
+                    float2 uv = i.uv-float2(14.5,0);
+                    float2 plane=(i.world.xz+float2(.52,.27)*i.world.y)*7.3;
+                    float grain=ArcNoise(plane*float2(6,1.5));
+                    float veins=abs(ArcNoise(plane*.76)+.22*ArcNoise(plane*2.4)-.63);
+                    float fracture=(1-smoothstep(.004,.026,veins))*(.3+grain);
+                    float rim=pow(saturate(max(abs(uv.x),abs(uv.y))),12);
+                    float body=.38+.52*grain+.24*uv.y;
+                    half3 ice=i.tint.rgb*body+half3(.18,.6,.92)*(fracture+rim*.48);
+                    half opacity=i.tint.a*(.78+.15*grain);
+                    return half4(ice*opacity,opacity);
                 }
                 // Add HDR radiance before bloom without darkening the lit surface underneath.
                 // Band 12 is a continuous soft edge across a beam, band 8 a core or halo.

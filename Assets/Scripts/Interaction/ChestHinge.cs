@@ -64,7 +64,23 @@ namespace DungeonGen
 
         Quaternion lidRestRotation;
 
-        public string Prompt => Locked ? "Pick chest lock · 1 lockpick" :
+        internal bool Opened=>isOpen;
+        internal bool Breached=>breached;
+        internal void RestoreLid(bool locked,bool open,bool visited)
+        {
+            Locked=locked;
+            breached=visited;
+            isOpen=open;
+            currentAngle=targetAngle=open ? openAngle : 0;
+            ApplyRotation();
+            if(contents && open)contents.Reveal(true);
+        }
+        internal bool Stash;
+        internal void SetStashOpen(bool value)
+        {
+            if(Stash && value!=isOpen) Toggle();
+        }
+        public string Prompt => Stash ? (Campaign.Run.Bound?"Open Sanctuary stash":"Bind at the shrine first") : Locked ? "Pick chest lock · 1 lockpick" :
             isOpen ? "Close" : contents && contents.Empty ? "Open empty chest" : treasure ? "Open chest" : "Open";
 
         void Awake()
@@ -86,6 +102,11 @@ namespace DungeonGen
 
         public void Interact(Transform interactor)
         {
+            if (Stash)
+            {
+                if(interactor)interactor.GetComponentInParent<CampaignInventory>()?.Show(this);
+                return;
+            }
             if (BehindWaterfall && (!interactor || OutOfReach(interactor.position)))return;
             if (Disguised)
             {
@@ -136,7 +157,7 @@ namespace DungeonGen
             currentAngle = Mathf.MoveTowards(
                 currentAngle,
                 targetAngle,
-                rotationSpeed * Time.deltaTime);
+                rotationSpeed * (Stash ? Time.unscaledDeltaTime : Time.deltaTime));
 
             ApplyRotation();
         }
@@ -167,6 +188,7 @@ namespace DungeonGen
                 audioSource.maxDistance = 15f;
             }
 
+            if(Stash)audioSource.ignoreListenerPause=true;
             AudioBus.Route(audioSource, mixerGroup);
             audioSource.PlayOneShot(clip);
         }

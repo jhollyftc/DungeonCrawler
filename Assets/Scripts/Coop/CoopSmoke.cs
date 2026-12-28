@@ -25,6 +25,7 @@ namespace DungeonGen
             Application.runInBackground=true;
             Application.targetFrameRate=40;
         }
+        static bool WearTest=>Array.IndexOf(Environment.GetCommandLineArgs(),"-wearTest")>=0;
         string role;
         float start;
         void Update(){if(Time.realtimeSinceStartup-start>110){Debug.LogError("[Probe] timeout "+CoopSession.Report);Application.Quit(2);}}
@@ -79,7 +80,8 @@ namespace DungeonGen
                     RenderTexture.ReleaseTemporary(rt);
                 }
             }
-            var path=System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath,"../../../AssetReview/Coop"));
+            var path=System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath,
+                WearTest?"../../../AssetReview/Wear":"../../../AssetReview/Coop"));
             System.IO.Directory.CreateDirectory(path);
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(path,name+".png"),image.EncodeToPNG());
             Debug.Log("[Probe] frame "+name);
@@ -145,6 +147,8 @@ namespace DungeonGen
             var p=new Vector3(Mathf.Round(origin.x),Mathf.Round(origin.y),Mathf.Round(origin.z));
             var dummy=new GameObject("Probe target");
             dummy.transform.position=p;
+            // Give the stationary test fixture the critter damage rules without navigation.
+            if(WearTest)dummy.AddComponent<DungeonRat>().enabled=false;
             var target=dummy.AddComponent<Health>();
             target.max=100;target.SyncLife(100);
             var pick=Instantiate(Resources.Load<LockpickPickup>("CombatProps/Lockpick"),p,Quaternion.identity);
@@ -165,15 +169,38 @@ namespace DungeonGen
                     break;
                 }
             }
+            if(WearTest)
+            {
+                // Host confirms that the dynamic target exists before the guest attacks.
+                // This also checks that a periodic tick never invents an injury site.
+                if(host)target.TakePeriodicDamage(new DamageInfo{amount=3,type=DamageType.Burn,point=p});
+                else
+                {
+                    float timeout=Time.realtimeSinceStartup+6;
+                    yield return new WaitUntil(()=>target.Current<=97 || Time.realtimeSinceStartup>=timeout);
+                }
+                Debug.Log($"[Probe] burn hp={target.Current} regions={target.Wear?.Regions}");
+            }
             if(!host)
             {
                 foreach(var type in new[]{DamageType.Melee,DamageType.Projectile,DamageType.Melee})
-                    target.TakeDamage(new DamageInfo{amount=11,point=p,direction=Vector3.forward,type=type,instigator=local.gameObject});
+                    target.TakeDamage(new DamageInfo{amount=11,point=WearTest?p+new Vector3(-.28f,.1f,0):p,direction=Vector3.forward,type=type,instigator=local.gameObject});
                 CoopSession.Intercept(pick);
                 CoopSession.Mark(Vector3Int.one,1,"Danger",null);
                 PlayerMelee.ReplaySpell(WeaponDefinition.Power.Frost,p,p+Vector3.forward*3,2,WeaponDefinition.Edge.None);
             }
+            if(WearTest && host)
+            {
+                float deadline=Time.realtimeSinceStartup+6;
+                yield return new WaitUntil(()=>target.Current<=64 || Time.realtimeSinceStartup>=deadline);
+            }
             yield return new WaitForSecondsRealtime(1.8f);
+            if(WearTest)
+            {
+                bool ok=target.Current==64 && target.Wear && target.Wear.Last==CreatureWear.Zone.LeftLeg &&
+                    target.Wear.Regions==(1<<(int)CreatureWear.Zone.LeftLeg);
+                Debug.Log($"[Probe] wear {ok} hp={target.Current} regions={target.Wear?.Regions} last={target.Wear?.Last}");
+            }
             Debug.Log("[Probe] fixture result hp "+target.Current+" pick exists "+(bool)pick+" gained "+(belt.Lockpicks-initial));
             if(host)
             {

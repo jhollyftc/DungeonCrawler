@@ -52,6 +52,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: cup_pint_p
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
+      propertyPath: m_Layer
+      value: 10
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -71,6 +75,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
       insertIndex: -1
       addedObject: {fileID: -4827483298170647593}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 803874033920522327}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1116928565995096051}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6590186424719621146}
   m_SourcePrefab: {fileID: 100100000, guid: e505d63b2cad74d4181c54110c46282b, type: 3}
 --- !u!1 &452042194511091349 stripped
 GameObject:
@@ -136,6 +149,7 @@ MonoBehaviour:
   maxPushSpeed: 3
   pushAtContactPoint: 1
   maxDepenetrationVelocity: 0.5
+  foley: 2
 --- !u!65 &-7313534295109680361
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -170,7 +184,69 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PropPhysicsSleep
   sleepOnStart: 1
-  wakeNeighbourRadius: 0.75
+  wakeNeighbourMargin: 0.15
   warnIfHovering: 1
   hoverCheckDelay: 1.5
   hoverTolerance: 0.08
+--- !u!114 &803874033920522327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452042194511091349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ee39f98d4389f440958c30e7676ab0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Health
+  max: 5
+  debugDamage: 0
+--- !u!114 &1116928565995096051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452042194511091349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8ea6e79a15e84b4a84f7b400d7b5ed8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.Surface
+  type: 0
+--- !u!114 &6590186424719621146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 452042194511091349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab7050a940fe4a1428777c780a1cf79c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.DestructibleProp
+  fracturedPrefab: {fileID: 1521868823658425708, guid: 58f707dcc5af8e341b7220579fdff119, type: 3}
+  matchSourceScale: 1
+  fractureSpeed: 5.8
+  burstForce: 1.26
+  burstUpBias: 0.35
+  burstTorque: 5
+  debrisRotationOffset: {x: 0, y: 0, z: 0}
+  inheritVelocity: 0.32
+  inheritAngularVelocity: 0.6
+  inheritBlowSpeed: 1.9
+  inheritBlowFadeSpeed: 3
+  debrisLifetime: 3
+  debrisShrinkTime: 1.2
+  damageOnImpact: 1
+  impactDamageAtFullForce: 25
+  impactDamageThreshold: 0.35
+  surfaceLibrary: {fileID: 11400000, guid: 37df9bb4b5dd2cb4d93c00877b2392ad, type: 2}
+  extraBreakBursts: 0
+  breakBurstSpread: 0.35
+  breakLoudness: 0.54
+  maxAudioTail: 3
+  debugDestructible: 0
+  timberVoice: 0

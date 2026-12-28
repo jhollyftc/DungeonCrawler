@@ -701,14 +701,19 @@ MonoBehaviour:
   impactSource: {fileID: 7463535312832722506}
   creakLoop: {fileID: 8300000, guid: 9910e590ba6605f4f81512172fe26644, type: 3}
   closeClips:
-  - {fileID: 8300000, guid: d7ad1e586a52fd340bf3a54334604289, type: 3}
-  slamClips: []
+  - {fileID: 8300000, guid: e3d808c2f0f740c4a2567df4c4d68d55, type: 3}
+  - {fileID: 8300000, guid: feb6eb4007444e35ad28de335430f654, type: 3}
+  - {fileID: 8300000, guid: e1ea2ec31f1b46f5b94610158388e9e5, type: 3}
+  slamClips:
+  - {fileID: 8300000, guid: 574435ea68074ba8bbd67c0930c8d095, type: 3}
+  - {fileID: 8300000, guid: b48e0089f38844e1bf07365faea5533f, type: 3}
+  - {fileID: 8300000, guid: e934148a5fd8451ca6b4266ba158942a, type: 3}
   impactFullSpeed: 1.6
-  impactSilentBelowSpeed: 0.4
-  minimumVolume: 0.15
+  impactSilentBelowSpeed: 0.1
+  minimumVolume: 0.21
   creakFullSpeed: 4.2
   creakSilentBelowSpeed: 0.3
-  creakMaxVolume: 0.7
+  creakMaxVolume: 0.54
   creakFadeSpeed: 4
   creakPitchRange: {x: 0.85, y: 0.85}
   impactPitchRange: {x: 0.95, y: 1.05}
@@ -743,13 +748,14 @@ MonoBehaviour:
   source: {fileID: 6910695766443956629}
   mixerGroup: {fileID: 5146522473124394012, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   openClips:
-  - {fileID: 8300000, guid: 59f94eaaec035b7458ae02f12a95f9f3, type: 3}
+  - {fileID: 8300000, guid: 07bb13b6b299483c9dbf109009c2a474, type: 3}
+  - {fileID: 8300000, guid: d0f66cc4f5ff41f082993e7e9f0b8492, type: 3}
+  - {fileID: 8300000, guid: 59ff1989da9d4b0dba5b973df9c8fbdc, type: 3}
   closeClips: []
   rattleClips:
-  - {fileID: 8300000, guid: 52907e9973af671438f81c92fe4e3486, type: 3}
-  - {fileID: 8300000, guid: e64e5eb0dc747ca40a6c112e4dfc1b23, type: 3}
-  - {fileID: 8300000, guid: 8640c1c65c68efd468ea70f5cf3624eb, type: 3}
-  - {fileID: 8300000, guid: e74f16f059fc54a4cba421d26179157e, type: 3}
+  - {fileID: 8300000, guid: 69d47fb45a8545a19ec19997be02b380, type: 3}
+  - {fileID: 8300000, guid: c51d15af59e446eabde42684e9877814, type: 3}
+  - {fileID: 8300000, guid: 958023bab466442f944c3135ac4ca88c, type: 3}
   maxDistance: 20
   minDistance: 1
   volume: 1

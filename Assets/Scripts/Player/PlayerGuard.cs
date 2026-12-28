@@ -62,6 +62,9 @@ namespace DungeonGen
         public bool IsGuarding { get; private set; }
         /// <summary>Still inside the parry window — for a shield-glint tell.</summary>
         public bool InParryWindow => IsGuarding && parryArmed && Time.time - raisedAt <= parryWindow;
+        bool WeaponOnly => loadout && loadout.WeaponParry;
+        internal bool SwordGuard => WeaponOnly && melee && melee.Equipped &&
+            melee.Equipped.form==WeaponDefinition.Form.Greatsword;
 
         /// <summary>
         /// A blow was blocked: (world direction the blow travelled, damage absorbed). The
@@ -116,6 +119,10 @@ namespace DungeonGen
             if (Hitstop.Paused || CoopSession.Down) return;
             bool wants = Input.GetMouseButton(guardMouseButton)
                          && Cursor.lockState == CursorLockMode.Locked;
+            // Only the halberd drops out of guard after a single beat.
+            if (WeaponOnly && !SwordGuard)
+                wants = Cursor.lockState == CursorLockMode.Locked &&
+                    (IsGuarding ? InParryWindow : Input.GetMouseButtonDown(guardMouseButton) && Time.time>=parryReadyAt);
 
             // Hands full, or mid-attack: you can't raise a shield you're not holding, and an
             // attack owns the arms until it resolves. Checked every frame rather than only on
@@ -148,10 +155,13 @@ namespace DungeonGen
         /// </summary>
         public Mitigation Mitigate(ref DamageInfo info)
         {
-            if (info.type==DamageType.Venom || info.type==DamageType.Burn || !IsGuarding || !isActiveAndEnabled) return Mitigation.None;
+            if (info.type==DamageType.Fall || info.type==DamageType.Venom || info.type==DamageType.Burn || !IsGuarding || !isActiveAndEnabled) return Mitigation.None;
             if (!IsInFront(info)) return Mitigation.None;
 
             bool parried = parryArmed && Time.time - raisedAt <= parryWindow;
+            // A crossguard can catch a weapon, but cannot screen projectiles.
+            // The halberd still requires a timed deflection.
+            if (WeaponOnly && (info.type!=DamageType.Melee || (!parried && !SwordGuard))) return Mitigation.None;
             float before = info.amount;
 
             if (parried)
@@ -173,13 +183,14 @@ namespace DungeonGen
                 return Mitigation.Of(DamageOutcome.Parried, blockSurface);
             }
 
-            info.amount *= 1f - Mathf.Clamp01(blockDamageReduction);
-            info.impulse *= 1f - Mathf.Clamp01(blockImpulseReduction);
+            bool blade = SwordGuard;
+            info.amount *= 1f - Mathf.Clamp01(blockDamageReduction) * (blade ? .625f : 1);
+            info.impulse *= 1f - Mathf.Clamp01(blockImpulseReduction) * (blade ? .5f : 1);
 
             // The cost of blocking. Taken from poise and REMOVED from the blow, so a blocked
             // hit can break your guard but can't also stagger you through the normal poise
             // path twice over.
-            float poiseCost = info.poiseDamage * Mathf.Max(0f, blockPoiseCost);
+            float poiseCost = info.poiseDamage * Mathf.Max(0f, blockPoiseCost) * (blade ? 1.2f : 1);
             info.poiseDamage = 0f;
             if (poise != null && poiseCost > 0f) poise.Chip(poiseCost, info);
 

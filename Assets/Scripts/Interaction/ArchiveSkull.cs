@@ -21,9 +21,15 @@ namespace DungeonGen
 
         internal static void Build(DungeonGenerator gen,RoomStyle style,Transform parent,Vector3 floor,float size)
         {
+            BuildShelf(gen,style,parent,floor,Quaternion.LookRotation(-(Vector3)gen.SecretDoor.Direction),size);
+        }
+
+        // A local passage has its own latch and never advances the generated archive clue.
+        internal static ArchiveSkull BuildShelf(DungeonGenerator gen,RoomStyle style,Transform parent, Vector3 floor,Quaternion facing,float size=3)
+        {
             var frame=new GameObject("Sealed archive").transform;
             frame.SetParent(parent,false);
-            frame.SetPositionAndRotation(floor,Quaternion.LookRotation(-(Vector3)gen.SecretDoor.Direction));
+            frame.SetPositionAndRotation(floor,facing);
             frame.localScale=Vector3.one*(size/3f);
             frame.gameObject.AddComponent<MeshFilter>().sharedMesh=style.archivePocket;
             frame.gameObject.AddComponent<MeshRenderer>().sharedMaterial=style.archiveWood;
@@ -60,14 +66,22 @@ namespace DungeonGen
                 gate.center=wall.center;
                 gate.carving=true;
             }
+            return latch;
         }
 
+        internal void RestorePassage()
+        {
+            GetComponent<Collider>().enabled=false;
+            moving=true;
+            age=3;
+            Update();
+        }
         public void Interact(Transform interactor)
         {
-            if(enabled || dungeon.SecretOpened)return;
+            if(enabled || moving || (dungeon!=null && dungeon.SecretOpened))return;
             GetComponent<Collider>().enabled=false;
             enabled=true;
-            OneShotAudioPool.Play(style.archiveLatch,transform.position,.6f,1,null,AudioSpatial.Default);
+            OneShotAudioPool.Play(style.archiveLatch,transform.position,.34f,1,null,AudioSpatial.Default);
         }
 
         void Update()
@@ -75,9 +89,10 @@ namespace DungeonGen
             age+=Time.deltaTime;
             transform.localRotation=Quaternion.Euler(0,Mathf.SmoothStep(0,87,age/.48f),0);
             if(age<.48f)return;
-            if(!moving){
+            if(age-Time.deltaTime<.48f)WorldCue.Latch.Play(transform.position,.54f,.85f);
+            if(age>=.86f && !moving){
                 moving=true;
-                OneShotAudioPool.Play(style.archiveSlide,transform.position,.86f,.62f,null,AudioSpatial.Default);
+                OneShotAudioPool.Play(style.archiveSlide,panel.position,.58f,1,null,AudioSpatial.Default);
             }
             float back=Mathf.SmoothStep(0,1,(age-.48f)/.42f);
             float slide=Mathf.SmoothStep(0,1,(age-.86f)/1.92f);
@@ -90,7 +105,8 @@ namespace DungeonGen
             wall.size=new Vector3(PanelWidth-hidden,3,.49f);
             if (gate) { gate.center=wall.center; gate.size=wall.size; }
             if(age<2.78f)return;
-            dungeon.SecretOpened=true;
+            if(age<3)WorldCue.Stop.Play(panel.position,.46f,.83f);
+            if(dungeon!=null)dungeon.SecretOpened=true;
             enabled=false;
         }
     }

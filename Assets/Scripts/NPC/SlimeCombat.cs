@@ -4,9 +4,9 @@ using Power = DungeonGen.WeaponDefinition.Power;
 namespace DungeonGen
 {
     [DisallowMultipleComponent, RequireComponent(typeof(Health), typeof(NpcLocomotion))]
-    public sealed class SlimeCombat : MonoBehaviour
+    public sealed partial class SlimeCombat : MonoBehaviour
     {
-        public enum Move { None, Lunge, Lash, Slam }
+        public enum Move { None, Lunge, Lash, Slam, Spit }
         public event System.Action<Move, Vector3, Mitigation> Connected;
         internal static event System.Action<Power,Vector3,Vector3,float,WeaponDefinition.Edge> ElementHit;
         internal WeaponDefinition Infusion { get; private set; }
@@ -31,7 +31,7 @@ namespace DungeonGen
         [Min(0)] public float damage = 6;
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
-        public float ImpactTime => Pose == Move.Slam ? 0.95f : Pose == Move.Lash ? 0.55f : 0.7f;
+        public float ImpactTime => Pose == Move.Spit ? .86f : Pose == Move.Slam ? 0.95f : Pose == Move.Lash ? 0.55f : 0.7f;
         public float Recovery => Pose == Move.Slam ? 1.12f : 0.84f;
         public float Age => (float)(Time.timeAsDouble - started);
         public float DeathAge => health.IsDead ? Time.time - died : -1;
@@ -74,6 +74,7 @@ namespace DungeonGen
 
         void OnDisable()
         {
+            flying=false;
             Current = Move.None;
             EndStagger();
         }
@@ -153,12 +154,14 @@ namespace DungeonGen
             previous = Current;
             started = Time.timeAsDouble;
             resolved = false;
+            if (Current==Move.Spit) PrimeSpit();
             body.Stop();
         }
 
         void Update()
         {
             if (slowed && !Staggered) EndStagger();
+            if (flying) AdvanceGlob(Time.deltaTime);
             if (!Active) return;
             if (body.IsPlowed)
             {
@@ -170,7 +173,8 @@ namespace DungeonGen
             if (!resolved && Age + 0.00001f >= ImpactTime)
             {
                 resolved = true;
-                Resolve();
+                if (Current==Move.Spit) ReleaseGlob();
+                else Resolve();
             }
             if (Age >= ImpactTime + Recovery)
             {
@@ -201,23 +205,27 @@ namespace DungeonGen
             Vector3 to = point - origin;
             if (Physics.Raycast(origin, to.normalized, out var hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore)
                 && !hit.transform.IsChildOf(victim.transform)) return;
-            var move = Current;
-            Power power = Infusion ? Infusion.power : Power.None;
-            float extra = Infusion ? Mathf.Clamp(Infusion.bonus,1,4) : 0;
+            ApplyHit(Current,point,(victim.transform.position-transform.position).normalized,Infusion);
+        }
+
+        void ApplyHit(Move move,Vector3 point,Vector3 incoming,WeaponDefinition imbued)
+        {
+            bool slam=move==Move.Slam, lash=move==Move.Lash, spit=move==Move.Spit;
+            Power power = imbued ? imbued.power : Power.None;
+            float extra = imbued ? Mathf.Clamp(imbued.bonus,1,4) : 0;
             // One guardable hit. Fire and venom pay their bonus over time.
-            bool delayed = power == Power.Flame || (power == Power.Bloom && Infusion.Element != WeaponDefinition.Edge.Thorn);
+            bool delayed = power == Power.Flame || (power == Power.Bloom && imbued.Element != WeaponDefinition.Edge.Thorn);
             victim.TakeDamage(new DamageInfo {
                 amount = damage * (slam ? 1.5f : lash ? 0.75f : 1) + (delayed ? 0 : extra),
                 element = power,
-                instigator = gameObject, type = DamageType.Melee, point = point,
-                direction = (victim.transform.position - transform.position).normalized,
-                impulse = slam ? 3 : 1.5f, poiseDamage = slam ? 20 : 10
+                instigator = gameObject, type = spit ? DamageType.Projectile : DamageType.Melee, point = point,
+                direction = incoming, impulse = slam ? 3 : spit ? .9f : 1.5f, poiseDamage = slam ? 20 : 10
             });
-            if (Infusion && victim.LastOutcome == DamageOutcome.None && victim.LastDamage > 0)
+            if (imbued && victim.LastOutcome == DamageOutcome.None && victim.LastDamage > 0)
             {
-                if (power == Power.Siphon) health.Heal(Mathf.Min(extra,victim.LastDamage));
-                else if (!victim.IsDead) SlimeExposure.Apply(victim,Infusion,extra,gameObject);
-                var edge = power == Power.Frost ? WeaponDefinition.Edge.Rime : Infusion.Element;
+                if (power == Power.Siphon && !health.IsDead) health.Heal(Mathf.Min(extra,victim.LastDamage));
+                else if (power != Power.Siphon && !victim.IsDead) SlimeExposure.Apply(victim,imbued,extra,gameObject);
+                var edge = power == Power.Frost ? WeaponDefinition.Edge.Rime : imbued.Element;
                 ElementHit?.Invoke(power,point,point,0,edge);
             }
             Connected?.Invoke(move, point, victim.LastMitigation);

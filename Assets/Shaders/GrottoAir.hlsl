@@ -1,5 +1,12 @@
 #ifndef GROTTO_AIR_INCLUDED
 #define GROTTO_AIR_INCLUDED
+// Keep the room's extinction across distant openings. Hand over to the
+// grotto's own atmosphere as the camera walks through the entry tunnel.
+float GrottoImmersion(float4 axis, float entry)
+{
+    return smoothstep(-6.0, 1.5, dot(_WorldSpaceCameraPos,axis.xyz)-entry);
+}
+
 // axis.xyz points down the cavern. The fourth component is the mouth elevation.
 // Project using the same smooth descent as LimestoneGrotto.Level.
 float3 GrottoMist(float3 color, float3 world, float4 axis, float entry)

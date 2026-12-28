@@ -273,7 +273,8 @@ namespace DungeonGen
         {
             if(effects)effects.Scree(transform.position-Vector3.up*.18f,impact);
             var sound=owner ? owner.GetComponent<CreatureAudio>() : null;
-            var crack=!impact && sound && sound.stoneBreak ? sound.stoneBreak : Resources.Load<AudioClip>("Feedback/Collapse");
+            AudioClip crack = sound ? (impact ? sound.stoneImpact : sound.stoneBreak) : null;
+            if (!crack) crack = Resources.Load<AudioClip>("Feedback/Collapse");
             OneShotAudioPool.Play(crack,transform.position,
                 impact?.71f:.48f,impact?1.04f:.96f,sound ? sound.combatBus : null,AudioSpatial.Default);
         }

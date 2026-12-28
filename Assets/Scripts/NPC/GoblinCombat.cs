@@ -95,6 +95,11 @@ namespace DungeonGen
             if (CoopSession.Predicting || Active || !melee.CanAttack || move == Move.None) return false;
             CoopSession.Strike(melee,(int)move,wounded,side);
             Current = move;
+            if(move==Move.Dodge)
+            {
+                var skid=Resources.Load<AudioClip>("WorldFoley/Skid"+Random.Range(1,4));
+                OneShotAudioPool.Play(skid,melee.transform.position+Vector3.up*.12f,.48f,1.18f,null,AudioSpatial.Default);
+            }
             interrupted = default;
             start = Time.time;
             dodgeSide = Mathf.Sign(side);

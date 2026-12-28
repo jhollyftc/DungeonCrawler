@@ -9,6 +9,7 @@ Shader "Dungeon/Grotto limestone"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile_fog
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -21,9 +22,10 @@ Shader "Dungeon/Grotto limestone"
             float _CaveStart;
             float4 _Origin;
             CBUFFER_END
-            struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float2 mineral:TEXCOORD2;};
+            struct V {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float2 mineral:TEXCOORD2;half fog:TEXCOORD3;};
             V Vert(float3 p:POSITION,float3 n:NORMAL,float2 mineral:TEXCOORD1){
                 V o;o.world=TransformObjectToWorld(p);o.pos=TransformWorldToHClip(o.world);
+                o.fog=ComputeFogFactor(o.pos.z);
                 o.mineral=mineral;
                 o.n=TransformObjectToWorldNormal(n);return o;
             }
@@ -85,7 +87,8 @@ Shader "Dungeon/Grotto limestone"
                 LIGHT_LOOP_END
                 float rim=saturate(dot(n,view));
                 float3 col=(lit*base+shine)*lerp(.46,1,smoothstep(.03,.28,rim));
-                return half4(GrottoMist(col,i.world,_CaveAxis,_CaveStart),1);
+                return half4(lerp(MixFog(col,i.fog), GrottoMist(col,i.world,_CaveAxis,_CaveStart),
+                    GrottoImmersion(_CaveAxis,_CaveStart)),1);
             }
             ENDHLSL
         }

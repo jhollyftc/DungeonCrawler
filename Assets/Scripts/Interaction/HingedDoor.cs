@@ -42,7 +42,8 @@ namespace DungeonGen
         bool facingCached;
         Vector3 facing;               // world-space normal of the closed door plane
 
-        public string Prompt => locked ? (GetComponentInParent<PrisonDoorMarker>() ? "Pick lock (1 lockpick)" : "Locked")
+        public string Prompt => locked && GetComponentInParent<CampaignWing>() ?
+            (Campaign.Run.stage == Campaign.Stage.Pick ? "Turn lock with finger bone" : "Locked") : locked ? (GetComponentInParent<PrisonDoorMarker>() ? "Pick lock (1 lockpick)" : "Locked")
             : isOpen ? "Close" : "Open";
 
         void Awake()
@@ -69,15 +70,16 @@ namespace DungeonGen
             if (locked)
             {
                 var belt=interactor ? interactor.GetComponentInParent<PotionBelt>() : null;
-                if(!GetComponentInParent<PrisonDoorMarker>() || !belt || belt.Lockpicks==0)
+                var prison = GetComponentInParent<CampaignWing>();
+                if(!GetComponentInParent<PrisonDoorMarker>() || !belt || (prison ? Campaign.Run.stage != Campaign.Stage.Pick : belt.Lockpicks==0))
                 {
                     Play(lockedClip);
-                    if(GetComponentInParent<PrisonDoorMarker>())PlayerMessage.Show("Find a lockpick in a crate");
+                    if(GetComponentInParent<PrisonDoorMarker>())PlayerMessage.Show(GetComponentInParent<CampaignWing>() ? "Search the bones by the wall" : "Find a lockpick in a crate");
                     return;
                 }
                 var marker=GetComponentInParent<PrisonDoorMarker>();
-                var face=(Vector3)marker.direction;
-                var socket=marker.transform.position+Vector3.up*.88f+Vector3.Cross(face,Vector3.up)*.57f+face*.1f;
+                var face=prison ? -(Vector3)marker.direction : marker.Keyway.forward;
+                var socket=prison ? prison.Keyway : marker.Keyway.position;
                 PlayerLockpicking.Begin(belt,this,socket,face);
                 return;
             }
@@ -165,6 +167,14 @@ namespace DungeonGen
             return facing;
         }
 
+        internal float SavedAngle=>targetAngle;
+        internal void RestoreDoor(bool latch,float angle)
+        {
+            locked=latch;
+            isOpen=angle!=0;
+            currentAngle=targetAngle=angle;
+            ApplyAngle();
+        }
         internal void SyncOpen(float angle)
         {
             locked=false;

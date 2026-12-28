@@ -742,7 +742,7 @@ namespace DungeonGen
                 {
                     Vector3Int nb = c + d;
                     Vector3 facePos = center + (Vector3)d * 0.5f;
-                    if(gen.Cavern?.Opens(c,d)==true)
+                    if(gen.OutsidePassage(c,d))
                     {
                         wallFaces?.Record(i,d,false,false,false);
                         wallFaces?.Claim(i,d);
@@ -2479,6 +2479,22 @@ namespace DungeonGen
         [System.NonSerialized] public bool lockRoll;
         public Vector3Int prisonCell; // the cell behind this gate
         public Vector3Int direction;  // prison -> hallway
+        internal Transform Keyway { get; private set; }
+
+        internal void FitLock(Transform leaf)
+        {
+            if (Keyway) return;
+            // The corridor side has a sliding bolt above the original keyhole.
+            // Mount below it, with the back of the escutcheon seated in the plate.
+            Vector3 face = direction;
+            // The gate prefab pivot is halfway up a 3 m wall.
+            var socket = transform.position - Vector3.up*.624f
+                       + Vector3.Cross(face, Vector3.up)*.571f + face*.151f;
+            var art = Resources.Load<CampaignKit>("CampaignKit");
+            Keyway = Instantiate(art["TreasuryLock"], socket, Quaternion.LookRotation(face)).transform;
+            Keyway.localScale = Vector3.one*.76f;
+            Keyway.SetParent(leaf, true);
+        }
     }
 
     /// <summary>

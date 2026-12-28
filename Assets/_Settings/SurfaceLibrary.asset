@@ -37,17 +37,17 @@ MonoBehaviour:
   heavyCutDamage: 14
   guardMixerGroup: {fileID: -5347128251453312461, guid: 1aedd87fda2f4a640a0996f7671fbf59, type: 2}
   blockClips:
-  - {fileID: 8300000, guid: 06aa12d8eb4d584429a0ddcf079c84d5, type: 3}
-  - {fileID: 8300000, guid: 0921fcbec618d4c4cb331fc8e29782b2, type: 3}
-  - {fileID: 8300000, guid: dd962cf80c3a4c240ac2d47b0c5eb126, type: 3}
-  - {fileID: 8300000, guid: 7380d669b0ba69043a3aace45a7a0f60, type: 3}
-  - {fileID: 8300000, guid: fac6953cb338f3d45950e70c87fd879a, type: 3}
+  - {fileID: 8300000, guid: 4b6552359b2d4249889f89ce4e999e7b, type: 3}
+  - {fileID: 8300000, guid: 0c651221d4f94469b292b76081e68f5d, type: 3}
+  - {fileID: 8300000, guid: 25df23c9f8274293b56d72816372ffee, type: 3}
+  - {fileID: 8300000, guid: d7ee7ad3f0d24cbc85320175c5474e3c, type: 3}
   parryClips:
-  - {fileID: 8300000, guid: 1de25222f46f13d479cd5493342a687c, type: 3}
-  - {fileID: 8300000, guid: 7fda7eb360558d0499422290e4c4130c, type: 3}
-  - {fileID: 8300000, guid: 3a62947e6ae19204690474e4abd2b4e0, type: 3}
-  - {fileID: 8300000, guid: 7a80d3a044d2d8d43b495f93317eb095, type: 3}
-  - {fileID: 8300000, guid: 061be92967ecd30449a6c8ff70f4e592, type: 3}
+  - {fileID: 8300000, guid: 87493c7420e2483db289b695a7efd6f6, type: 3}
+  - {fileID: 8300000, guid: 2160f6c1197c4c9f8c8b127cd952a94a, type: 3}
+  - {fileID: 8300000, guid: aed0b24141c644fba306cc2f0622151e, type: 3}
+  breakClips:
+  - {fileID: 8300000, guid: 6f337b85b483473ab5aeefbb376f5924, type: 3}
+  - {fileID: 8300000, guid: 9485934c124445c08b316e78fd31e4a2, type: 3}
   blockVolume: 1
   parryVolume: 1
   impactSpatial:

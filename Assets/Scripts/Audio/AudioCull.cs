@@ -82,6 +82,7 @@ namespace DungeonGen
         /// fire you are standing next to.
         /// </summary>
         public const int AmbientPoint = 48;
+        public const int NearbyWarning = 54;
         /// <summary>The player's own weapon, bow, guard. Feedback on your own input.</summary>
         public const int PlayerAction = 64;
         /// <summary>Impacts and physics - the world reacting to something.</summary>

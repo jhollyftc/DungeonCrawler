@@ -513,7 +513,24 @@ namespace DungeonGen
 
         IEnumerator DeathRoutine()
         {
-            yield return new WaitForSeconds(corpseLinger);
+            float settle = TryGetComponent<GoblinBodyLanguage>(out _) ? Mathf.Min(6, corpseLinger) : 0;
+            if (settle > 0)
+            {
+                yield return new WaitForSeconds(settle);
+                // A resting body needn't simulate a joint chain or snag a patrol
+                // for the full time it is available as evidence.
+                bool resting = true;
+                foreach (var part in bodies)
+                    if (part.linearVelocity.sqrMagnitude > .09f) { resting = false; break; }
+                if (resting)
+                    foreach (var part in bodies)
+                    {
+                        part.isKinematic = true;
+                        part.detectCollisions = false;
+                    }
+            }
+            yield return new WaitForSeconds(corpseLinger - settle);
+            if (TryGetComponent<GoblinRemains>(out var fallen)) yield return fallen.Retire();
             if(TryGetComponent<SkeletonBreakup>(out var remains))
             {
                 // A ritual started before cleanup owns the bones until it

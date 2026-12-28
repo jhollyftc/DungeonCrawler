@@ -32,6 +32,17 @@ namespace DungeonGen
         [Header("Fracture")]
         [Tooltip("Pre-fractured version of this prop — chunk meshes with their own Rigidbodies and colliders. Spawned at this prop's exact pose on death. Left empty, the prop simply vanishes (still fires everything else), so a missing asset degrades instead of erroring.")]
         public GameObject fracturedPrefab;
+        [Tooltip("Debris baked in the intact object's local coordinates.")]
+        public bool matchSourceScale;
+        [Tooltip("Minimum normal collision speed to shatter loose crockery. Zero disables it.")]
+        public float fractureSpeed;
+
+        internal bool BrittleImpact(Vector3 point,float speed)
+        {
+            if(fractureSpeed<=0 || speed<fractureSpeed || !health)return false;
+            if(!broken && !CoopSession.Guest)HandleImpact(point,1);
+            return broken || CoopSession.Guest;
+        }
         [Tooltip("Outward impulse (m/s) given to each chunk, away from the killing blow. Enough to scatter, not enough to fire them across the room.")]
         public float burstForce = 2.5f;
         [Tooltip("Fraction of the burst redirected UP, so debris arcs instead of skidding flat along the floor.")]
@@ -87,6 +98,7 @@ namespace DungeonGen
         Health health;
         ImpactAudio impactAudio;
         Rigidbody body;
+        internal bool Broken => broken;
         bool broken;   // guards a second break from a simultaneous hit
 
         // Velocity as of the last physics step BEFORE any collision was resolved — see
@@ -218,8 +230,11 @@ namespace DungeonGen
             var rb = GetComponent<Rigidbody>();
             if (rb != null)
             {
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
+                if(!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
                 rb.isKinematic = true;
             }
 
@@ -246,28 +261,29 @@ namespace DungeonGen
             Destroy(gameObject);
         }
 
-        /// <summary>
-        /// The shatter, through the shared surface system so it matches every other
-        /// impact in the game (a crate reads as wood whether a sword hits it or it hits
-        /// a wall).
-        ///
-        /// Deliberately passes NO sfxSource: SurfaceImpact then uses PlayClipAtPoint,
-        /// which spawns its own self-destructing object. That's the whole fix for "no
-        /// sound on destruction" — ImpactAudio plays through an AudioSource ON THIS PROP,
-        /// and Break() destroys the prop in the same call stack, cutting the clip off
-        /// mid-note. A non-fatal impact sounds fine; only the killing one went silent,
-        /// which is exactly the one you notice. A detached one-shot outlives the object
-        /// that caused it.
-        /// </summary>
+        enum TimberVoice { Crate, Chair, Table, Barrel }
+        [SerializeField] TimberVoice timberVoice;
+        static readonly WorldCue[] fractures = {
+            new("WoodBreak",4), new("ChairBreak"), new("TableBreak"), new("Staves")
+        };
+
+        // The pooled fracture outlives the mesh. Keep the surface particles on the same contact.
         void SpawnBreakEffect(DamageInfo info)
         {
-            if (surfaceLibrary == null) return;
-
             SurfaceType surface = Surface.Of(GetComponentInChildren<Collider>(), SurfaceType.Stone);
             Vector3 point = info.point.sqrMagnitude > 0.0001f ? info.point : transform.position;
             Vector3 dir = info.direction.sqrMagnitude > 0.0001f ? info.direction : Vector3.up;
 
-            SurfaceImpact.Spawn(surfaceLibrary, surface, point, dir);
+            if(fractureSpeed>0 && surface==SurfaceType.Stone)
+            {
+                OneShotAudioPool.Play(Resources.Load<AudioClip>("Playtest/Pottery"),point,.46f,
+                    .87f+Mathf.Repeat(transform.position.z,.21f),surfaceLibrary?surfaceLibrary.impactMixerGroup:null,AudioSpatial.Default);
+                return;
+            }
+            bool timber = surface == SurfaceType.Wood && !TryGetComponent<PowderBarrel>(out _);
+            if (timber) fractures[(int)timberVoice].Play(point, .59f, 1, surfaceLibrary ? surfaceLibrary.impactMixerGroup : null);
+            if (!surfaceLibrary) return;
+            SurfaceImpact.Spawn(surfaceLibrary, surface, point, dir, playSfx: !timber);
 
             // A few more around the body — one burst at the contact point reads as a
             // localized hit, not as the whole prop failing.
@@ -295,6 +311,7 @@ namespace DungeonGen
             // scale is already correct for its own meshes, and forcing the intact prop's
             // lossyScale onto it double-applies whenever the two share a convention.
             GameObject debris = Instantiate(fracturedPrefab, transform.position, rot);
+            if(matchSourceScale)debris.transform.localScale=transform.lossyScale;
             if (!debris.TryGetComponent<Surface>(out _) && TryGetComponent<Surface>(out var sourceSurface))
                 debris.AddComponent<Surface>().type=sourceSurface.type;
             EnsureConvexColliders(debris);
@@ -357,6 +374,12 @@ namespace DungeonGen
 
                 Vector3 dir = Vector3.Lerp(away, Vector3.up, burstUpBias).normalized;
                 var burst = dir * burstForce;
+                if(matchSourceScale)
+                {
+                    // Separate the legs even when the blow came in horizontally.
+                    var radial=Vector3.ProjectOnPlane(rb.worldCenterOfMass-sourceCom,Vector3.up);
+                    burst+=radial.normalized*(burstForce*.46f)+Vector3.up*(burstForce*.24f);
+                }
                 if (chop>0)
                 {
                     var radial = rb.worldCenterOfMass - sourceCom;

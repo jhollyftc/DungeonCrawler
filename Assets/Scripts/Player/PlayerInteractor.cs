@@ -7,7 +7,7 @@ namespace DungeonGen
     /// ray — forgiving aim, no prompt strobing on thin colliders), shows a
     /// minimal prompt, fires Interact on the E key.
     /// </summary>
-    public class PlayerInteractor : MonoBehaviour
+    public partial class PlayerInteractor : MonoBehaviour
     {
         public Transform cam;
         [Tooltip("Meters from the camera. Remember eye-to-target is longer than feet-to-target.")]
@@ -19,6 +19,19 @@ namespace DungeonGen
         public KeyCode key = KeyCode.E;
         [Tooltip("Log what the cast hits when it ISN'T interactable — names the collider + layer that's blocking the prompt, so you can add it to the exclude mask.")]
         public bool debugInteractor = false;
+
+        // Test Dungeon has no campaign ledger. Keep preview ingredients on
+        // this player only so testing a harvest cannot alter a saved run.
+        MaterialStock testMaterials;
+        internal bool GatherTestGlowcaps(Portion[] reward)
+        {
+            if(Campaign.Active || CoopSession.Live || Hitstop.Paused)return false;
+            testMaterials ??= new MaterialStock();
+            if(!testMaterials.CanAdd(reward))return false;
+            testMaterials.Adjust(reward,1);
+            PlayerMessage.Show("+"+Portion.List(reward)+"   ·   Test dungeon total "+testMaterials[Ingredient.Glowcap]);
+            return true;
+        }
 
         IInteractable current;
         readonly RaycastHit[] nearbyProps = new RaycastHit[64];
@@ -59,6 +72,7 @@ namespace DungeonGen
             {
                 current = hit.collider.GetComponentInParent<IInteractable>();
                 if (current == null) current = PrisonMapClue.At(hit.point);
+                if (current == null) current = PrisonReading.At(hit.point);
 
                 if (debugInteractor && current == null)
                     Debug.Log($"[Interactor] cast BLOCKED by '{hit.collider.name}' " +
@@ -90,7 +104,7 @@ namespace DungeonGen
                 var candidate = nearbyProps[i];
                 if (candidate.distance <= limit && candidate.collider.isTrigger &&
                     candidate.collider.TryGetComponent<IInteractable>(out var loot) &&
-                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is GrottoBloom || loot is SurveyJournal))
+                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is RelicPickup || loot is CampaignAction || loot is SoulWell || loot is GrottoBloom || loot is GlowcapPatch || loot is SurveyJournal))
                 {
                     current = loot;
                     limit = candidate.distance;
@@ -98,6 +112,8 @@ namespace DungeonGen
             }
             // Several prizes fit inside one interaction sphere. Prefer the item
             // directly under the crosshair, respecting solid occluders.
+            if (current is GlowcapPatch && Physics.Raycast(cam.position,cam.forward,out var cap,range,mask,QueryTriggerInteraction.Collide)
+                && cap.collider.TryGetComponent<GlowcapPatch>(out var patch))current=patch;
             if ((current == null || current is WeaponPickup) &&
                 Physics.Raycast(cam.position,cam.forward,out var aimed,range,mask,QueryTriggerInteraction.Collide) &&
                 aimed.collider.TryGetComponent<WeaponPickup>(out var weapon))
@@ -114,26 +130,5 @@ namespace DungeonGen
                 if(!CoopSession.Intercept(current))current.Interact(transform);
         }
 
-        void OnGUI()
-        {
-            if (Hitstop.Paused || CoopSession.Down) return;
-            if (current == null) return;
-            if (current is WeaponPickup || current is ArmoryBook)
-            {
-                var label = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter,
-                    fontSize = Mathf.Clamp(Screen.height / 47, 13, 23), wordWrap = true };
-                label.normal.textColor = new Color(1,.87f,.62f);
-                float width = Mathf.Min(Screen.width*.92f, label.fontSize*40);
-                GUI.Box(new Rect((Screen.width-width)*.5f, Screen.height*.6f, width, label.fontSize*4.7f),
-                    $"[{key}] {current.Prompt}", label);
-                return;
-            }
-            var rect = new Rect(Screen.width * 0.5f - 100f, Screen.height * 0.6f, 200f, 30f);
-            GUI.Label(rect, $"[{key}] {current.Prompt}", new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 20,
-            });
-        }
     }
 }

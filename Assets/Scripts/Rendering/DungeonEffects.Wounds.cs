@@ -14,7 +14,7 @@ namespace DungeonGen
         struct Injury
         {
             public Health owner;
-            public bool goblin;
+            public BloodKind kind;
             public Transform primary, secondary;
             public WoundSurfaces.Sample site;
             public Vector3 cut, previous;
@@ -24,7 +24,7 @@ namespace DungeonGen
                 secondary.TransformPoint(site.b),site.blend);
         }
 
-        void OpenWound(Health owner, Vector3 point, Vector3 cut, DamageInfo hit, bool lethal)
+        void OpenWound(Health owner, Vector3 point, Vector3 cut, DamageInfo hit, bool lethal, BloodKind kind)
         {
             if (!surfaces || surfaces.skins==null ||
                 (hit.type!=DamageType.Melee && hit.type!=DamageType.Projectile && hit.type!=DamageType.Thrown))
@@ -37,7 +37,7 @@ namespace DungeonGen
             if (hit.instigator)
                 front=(hit.instigator.transform.position-owner.transform.position).normalized;
             float best=.65f*.65f;
-            var wound=new Injury{goblin=owner.TryGetComponent<GoblinBodyLanguage>(out _)};
+            var wound=new Injury{kind=kind};
             Vector3 center=default;
             foreach (var renderer in renderers)
             foreach (var skin in surfaces.skins)
@@ -68,6 +68,7 @@ namespace DungeonGen
             }
             renderers.Clear();
             if (!wound.primary) return;
+            if(owner.Wear)owner.Wear.Attach(wound.primary,center);
             // Repeated strikes at one location reopen it. Cap at two per enemy.
             float now=Time.time, oldest=float.MaxValue, ownOldest=float.MaxValue;
             int index=0, own=-1, count=0;
@@ -160,7 +161,7 @@ namespace DungeonGen
                     blood[nextDrop]=new Drop { start=tip,velocity=v,born=now,
                         life=flight,radius=size*1.23f,tail=.037f,shade=.185f };
                     nextDrop=(nextDrop+1)%blood.Length;
-                    Spatter(tip,v,flight,floor,now+flight,size*(2+Sample()*1.5f),w.goblin);
+                    Spatter(tip,v,flight,floor,now+flight,size*(2+Sample()*1.5f),w.kind);
                 }
                 w.last=now;
                 w.offset=Clamp(w.offset+(Sample()-.5f)*.27f,-.6f,.6f);

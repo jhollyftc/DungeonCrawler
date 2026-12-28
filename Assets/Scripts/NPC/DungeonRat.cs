@@ -8,6 +8,7 @@ namespace DungeonGen
     {
         public bool Giant { get; private set; }
         StoneSpiderMotion spider;
+        internal bool IsSpider=>spider!=null;
         SpiderHunt hunt;
         internal enum State { Idle, Run, Threat, Bite, Recover, Hurt, Dead, Web }
         State state;
@@ -23,7 +24,11 @@ namespace DungeonGen
         readonly Vector3[] opticalAxis=new Vector3[2];
         readonly Quaternion[] gaze={Quaternion.identity,Quaternion.identity};
         SkinnedMeshRenderer skin;
-        AudioClip snap, squeal;
+        static readonly CritterCue patter=new("Patter",.85f),scrabble=new("Scrabble",.19f),
+            whiskers=new("Whiskers",2.5f),gnash=new("Gnash"),warn=new("RatWarn",.28f),
+            wound=new("RatWound",.19f),fallSound=new("RatFall");
+        float nextPaw,nextSniff;
+        Vector3 Mouth=>transform.position+Vector3.up*(Giant?.26f:.08f)+transform.forward*(Giant?.27f:.09f);
         float since, next, cooldown, phase, gait, speed, sense, fleeUntil;
         int walls;
         float Range(float a,float b)=>Mathf.Lerp(a,b,(float)rng.NextDouble());
@@ -32,6 +37,17 @@ namespace DungeonGen
         internal static void Populate(DungeonVisualizer vis,DungeonGenerator gen,Transform root,PlayerRoomTracker player,
             int smallLimit,int largeLimit,int crawler,List<PrisonSpec> prisons,float prisonShare,float spiderShare)
         {
+            var stock=vis.GetComponent<DungeonPopulation>();
+            var rats=stock.largeRats;
+            var spidersRule=stock.stoneSpiders;
+            var tiny=stock.smallRats;
+            smallLimit=tiny.Groups(smallLimit);
+            if(rats.overrideDefaults || spidersRule.overrideDefaults)
+            {
+                int crawlerSlots=Mathf.RoundToInt(largeLimit*spiderShare);
+                largeLimit=rats.Groups(largeLimit-crawlerSlots)+spidersRule.Groups(crawlerSlots);
+                spiderShare=largeLimit>0?(float)spidersRule.Groups(crawlerSlots)/largeLimit:0;
+            }
             if (!player || (smallLimit+largeLimit<=0 && prisonShare<=0 && spiderShare<=0)) return;
             var source=Resources.Load<GameObject>("Burrow/Vermin");
             var fur=Resources.Load<Material>("Burrow/BurrowFur");
@@ -60,24 +76,34 @@ namespace DungeonGen
                     (cells[i],cells[j])=(cells[j],cells[i]);
                 }
             }
-            bool TrySpawn(Vector3Int c,bool giant,bool prison=false,SpiderEgg nest=null,Vector3 offset=default,bool overhead=false)
+            bool TrySpawn(Vector3Int c,bool giant,bool prison=false,SpiderEgg nest=null,Vector3 offset=default,bool overhead=false,bool pack=false,bool? forced=null)
             {
                 var filter=new NavMeshQueryFilter{agentTypeID=giant && !prison?crawler:0,areaMask=NavMesh.AllAreas};
                 Vector3 center=vis.transform.position+new Vector3(c.x+.5f,c.y,c.z+.5f)*vis.cellSize;
                 if(!NavMesh.SamplePosition(center+offset,out var hit,.52f,filter))return false;
                 var p=hit.position;
                 if(nest && (Vector3.Distance(p,nest.transform.position)>3.55f || Mathf.Max(Mathf.Abs(p.x-center.x),Mathf.Abs(p.z-center.z))>vis.cellSize*.46f))return false;
-                foreach(var q in occupied)if((q-p).sqrMagnitude<(nest?1.32f:giant?20:32))return false;
+                foreach(var q in occupied)if((q-p).sqrMagnitude<(pack?1.32f:nest?1.32f:giant?20:32))return false;
                 if(Physics.CheckSphere(p+Vector3.up*.36f,nest?.36f:.265f,walls|(1<<LayerMask.NameToLayer("NPC")),QueryTriggerInteraction.Ignore))return false;
+                bool stone=forced ?? (nest || (giant && !prison && spiderModel && shell && Mathf.RoundToInt((tunnelCount+1)*spiderShare)>spiders));
+                if(giant && !prison && !forced.HasValue && !(stone?spidersRule:rats).Available)stone=!stone;
+                var rule=stone?spidersRule:giant?rats:tiny;
+                if(!rule.Available || (stone && (!spiderModel || !shell)))return false;
                 occupied.Add(p);
+                rule.placed++;
                 if(giant && !prison)tunnelCount++;
-                bool stone=nest || (giant && !prison && spiderModel && shell && Mathf.RoundToInt(tunnelCount*spiderShare)>spiders);
                 if(stone && !prison)spiders++;
                 var rat=CreateCritter(root,player,random,p,filter,giant,stone,
                     stone?"Stone Spider":prison?"Prison Rat":giant?"Crawlway Rat":"Hall Rat",
                     stone?spiderModel:giant?brute:source,stone?shell:giant?coat:fur);
                 if(overhead)rat.TryHang(center);
                 rat.gameObject.SetActive(true);
+                if(!pack && !nest && rule.overrideDefaults)
+                {
+                    int total=1;
+                    for(int j=0;j<8 && total<rule.Size && rule.Available;j++)
+                        if(TrySpawn(c,giant,prison,null,Quaternion.Euler(0,j*45,0)*Vector3.forward*1.28f,false,true,stone))total++;
+                }
                 return true;
             }
             int large=0,small=0;
@@ -96,12 +122,12 @@ namespace DungeonGen
             foreach(var c in floor)if(small<smallLimit && TrySpawn(c,false))small++;
             int guards=0;
             var guarded=new HashSet<Vector3Int>();
-            if(spiderModel && shell && spiderShare>0)
+            if(spiderModel && shell && (spiderShare>0 || spidersRule.Need>0))
             {
                 var eggs=vis.GetComponentsInChildren<SpiderEgg>();
                 foreach(var prison in prisons)
                 {
-                    int count=0,desired=random.Next(4)==0?3:2;
+                    int count=0,desired=spidersRule.overrideDefaults?spidersRule.Size:random.Next(4)==0?3:2;
                     foreach(var egg in eggs)
                     {
                         if(egg.Cell!=prison.MouthCell)continue;
@@ -124,7 +150,7 @@ namespace DungeonGen
                     }
                 }
             }
-            int jailed=0,goal=Mathf.RoundToInt(prisons.Count*prisonShare);
+            int jailed=0,goal=rats.Groups(Mathf.RoundToInt(prisons.Count*prisonShare));
             foreach(var prison in prisons)
             {
                 if(jailed>=goal)break;
@@ -132,7 +158,49 @@ namespace DungeonGen
                 foreach(var tile in prison.Interior(gen))
                     if(TrySpawn(tile,true,true)){jailed++;break;}
             }
-            Debug.Log($"[Rats] {small} hallway, {large-spiders} crawlway, {spiders} stone spiders, {jailed} prison rats, {guards} nest spiders in {guarded.Count} cells");
+            // Use the normal walkable mesh for guaranteed landing points. Reserve
+            // these after the old encounters so their random draws are unchanged.
+            if(spiderModel && shell && (spiderShare>0 || spidersRule.overrideDefaults))
+            foreach(var site in gen.Regions.Sites)
+            {
+                if(site.Definition.habitat!=RegionDefinition.Habitat.Infestation)continue;
+                var room=gen.RoomAt(site.Cell);
+                if(room==null)continue;
+                var zone=RoomPropPlacer.ComputeZones(gen,room);
+                var beds=new List<Vector3Int>(zone.Floor);
+                int salt=gen.DecorSalt(65617);
+                beds.Sort((a,b)=>DungeonKitPlacer.Hash(a,salt).CompareTo(DungeonKitPlacer.Hash(b,salt)));
+                int want=spidersRule.overrideDefaults?spidersRule.Size:
+                    Mathf.Clamp(3+beds.Count/8,3,vis.config.depth<=2?5:8);
+                int count=0,patrol=0;
+                foreach(var tile in beds)
+                {
+                    if(count>=want || !spidersRule.Available)break;
+                    if(grid[tile]!=CellType.Room || gen.IsManholeOpening(tile) ||
+                       zone.Reserved.Contains(tile) || PropSnap.NearStair(grid,tile))continue;
+                    var center=vis.transform.position+new Vector3(tile.x+.5f,tile.y,tile.z+.5f)*vis.cellSize;
+                    var filter=new NavMeshQueryFilter{agentTypeID=0,areaMask=NavMesh.AllAreas};
+                    if(!NavMesh.SamplePosition(center,out var hit,.88f,filter))continue;
+                    var p=hit.position;
+                    if(occupied.Exists(q=>(q-p).sqrMagnitude<5) ||
+                        Physics.CheckSphere(p+Vector3.up*.43f,.37f,walls|(1<<LayerMask.NameToLayer("NPC")),QueryTriggerInteraction.Ignore))continue;
+                    var spider=CreateCritter(root,player,random,p,filter,true,true,"Brood Spider",spiderModel,shell);
+                    if(count%3!=2)
+                    {
+                        spider.TryHang(vis.transform.position+((Vector3)site.Cell+new Vector3(.5f,0,.5f))*vis.cellSize,
+                            room.Bounds.size.y*vis.cellSize,patrol%2==0);
+                        if(spider.overhead==Perch.Patrol)patrol++;
+                    }
+                    spider.gameObject.SetActive(true);
+                    occupied.Add(p);
+                    spidersRule.placed++;
+                    count++;
+                }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if(DepthReviewProbe.Active)Debug.Log($"Regional residents Infestation {room.Type}: {count} spiders, {patrol} overhead");
+#endif
+            }
+            Debug.Log($"[Rats] {tiny.placed} hallway, {tunnelCount-spiders} crawlway, {spiders} stone spiders, {jailed} prison rats, {guards} nest spiders in {guarded.Count} cells");
         }
 
         static DungeonRat CreateCritter(Transform root,PlayerRoomTracker player,System.Random random,
@@ -150,6 +218,38 @@ namespace DungeonGen
             rat.walls=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             rat.filter=filter;
             rat.Build(source,coat,stone);
+            return rat;
+        }
+
+        // The first confined fight. Let the rat come into sword reach before it winds up.
+        internal static void PrisonScavengers(Transform parent,PlayerRoomTracker player)
+        {
+            var filter=new NavMeshQueryFilter{agentTypeID=0,areaMask=NavMesh.AllAreas};
+            var source=Resources.Load<GameObject>("Burrow/Vermin");
+            var fur=Resources.Load<Material>("Burrow/BurrowFur");
+            var rng=new System.Random(1283);
+            void Nest(float x,float z)
+            {
+                if(!NavMesh.SamplePosition(parent.TransformPoint(x,.1f,z),out var hit,.6f,filter))return;
+                var rat=CreateCritter(parent,player,rng,hit.position,filter,false,false,"Gaol rat",source,fur);
+                rat.gameObject.SetActive(true);
+            }
+            Nest(3.54f,2.8f);
+            Nest(2.4f,10.6f);
+            Nest(3.53f,19.6f);
+            Nest(7.5f,23.43f);
+            Nest(-5.49f,42.2f);
+            Nest(2.52f,51.1f);
+        }
+
+        bool prisonDrain;
+        internal static DungeonRat Drain(Transform parent,PlayerRoomTracker player,int crawler, Vector3 at)
+        {
+            var filter=new NavMeshQueryFilter{agentTypeID=crawler,areaMask=NavMesh.AllAreas};
+            if(!NavMesh.SamplePosition(at,out var hit,.64f,filter))return null;
+            var rat=CreateCritter(parent,player,new System.Random(2713),hit.position,filter,true,false,"Drain rat",
+                Resources.Load<GameObject>("Burrow/Giant"),Resources.Load<Material>("Burrow/TunnelCoat"));
+            rat.prisonDrain=true;
             return rat;
         }
 
@@ -208,22 +308,48 @@ namespace DungeonGen
                 }
                 previousYaw=transform.eulerAngles.y;
                 phase=Range(0,6);
-                squeal=Resources.Load<AudioClip>("Burrow/Squeal");
-            } else squeal=Resources.Load<AudioClip>("StoneSpider/Chitter");
-            if(!Giant)return;
-            snap=Resources.Load<AudioClip>(stone?"StoneSpider/Bite":"Burrow/Snap");
+                nextSniff=Time.time+4+phase;
+            }
             gameObject.layer=LayerMask.NameToLayer("NPC");
             gameObject.AddComponent<FactionMember>().faction=Faction.Dungeon;
             var box=gameObject.AddComponent<CapsuleCollider>();
             box.direction=2;box.radius=stone?.30f:.24f;box.height=.88f*relative;box.radius*=relative;box.center=new Vector3(0,.24f,.06f)*relative;
             hp=gameObject.AddComponent<Health>();
+            if(!Giant)
+            {
+                // Keep combat queries intact while a swinging leaf passes over a scavenger.
+                box.excludeLayers=LayerMask.GetMask("Doors","DoorBarred","DoorStandoff");
+                box.radius=.099f;
+                box.height=.39f;
+                box.center=new Vector3(0,.095f,.035f);
+                hp.max=1;
+                hp.fragile=true;
+                hp.debugDamage=false;
+                hp.OnDied+=Die;
+                return;
+            }
+            if(stone)spider.vitality=hp;
             hp.max=stone?27:18;hp.debugDamage=false;
             hp.OnDamaged+=Hit;
             hp.OnDied+=Die;
         }
 
-        void Sound(AudioClip clip,float gain,float pitch)=>OneShotAudioPool.Play(clip,transform.position+Vector3.up*.2f,
-            gain,pitch,null,AudioSpatial.Default);
+        void RatMovement(float now,float distance)
+        {
+            if(distance>(Giant?7:3.8f))return;
+            if(state==State.Run && speed>.28f && now>=nextPaw)
+            {
+                bool fleeing=!Giant && now<fleeUntil;
+                nextPaw=now+(Giant?.72f:(fleeing?1.18f:2.25f)+.42f*(1+Mathf.Sin(now+phase)));
+                (Giant?scrabble:patter).Play(transform.position+Vector3.up*.06f,
+                    Giant?.14f:fleeing?.083f:.055f,Mathf.Lerp(.83f,1.13f,speed/2.6f));
+            }
+            if(!Giant && state==State.Idle && now>=nextSniff)
+            {
+                nextSniff=now+12+phase;
+                whiskers.Play(Mouth,.085f);
+            }
+        }
 
         void Stop(State s,float duration)
         {
@@ -234,7 +360,8 @@ namespace DungeonGen
         {
             if(hp.Current<=0)return;
             Push(hit.direction,.28f);
-            Sound(squeal,.24f,Range(.74f,.9f));
+            if(hunt)hunt.Chitter(.21f,.79f);
+            else wound.Play(Mouth,.235f);
         }
         internal bool Push(Vector3 dir,float distance=1.2f)
         {
@@ -248,16 +375,40 @@ namespace DungeonGen
             Stop(State.Dead,1);
             GetComponent<Collider>().enabled=false;
             agent.enabled=false;
+            if(!Giant)
+            {
+                wound.Play(Mouth,.15f,1.46f);
+                StartCoroutine(Tumble(hit.direction));
+                return;
+            }
             if(hunt){
                 spider.Flip=rng.Next(2)==0;
                 if(overhead!=Perch.None)DropDead();
                 else hunt.Collapse();
             }
-            else Sound(squeal,.27f,.63f);
+            else fallSound.Play(Mouth,.32f);
             if(spider==null)Ragdoll(hit);
             if(spider==null)StartCoroutine(SinkRemains());
             else Destroy(gameObject,18);
         }
+        System.Collections.IEnumerator Tumble(Vector3 direction)
+        {
+            var start=model.localPosition;
+            var rest=model.localRotation;
+            var slide=Flat(direction).normalized*.13f;
+            if(Physics.Raycast(transform.position+Vector3.up*.09f,slide,.28f,walls,QueryTriggerInteraction.Ignore))
+                slide=Vector3.zero;
+            for(float t=0;t<1;t=Mathf.Min(1,t+Time.deltaTime*4))
+            {
+                float u=1-(1-t)*(1-t);
+                model.localPosition=start+transform.InverseTransformVector(slide*u+Vector3.up*(.056f*u+.07f*Mathf.Sin(Mathf.PI*t)));
+                model.localRotation=Quaternion.AngleAxis(102*u,Vector3.forward)*rest;
+                yield return null;
+            }
+            patter.Play(transform.position,.11f);
+            yield return SinkRemains();
+        }
+
         System.Collections.IEnumerator SinkRemains()
         {
             yield return new WaitForSeconds(8);
@@ -299,7 +450,7 @@ namespace DungeonGen
             }
             if(goal==here){Stop(State.Idle,.45f);return;}
             baseSpeed=flee?2.55f:Giant?.68f:Range(.7f,1.37f);
-            agent.speed=baseSpeed*ElementSpeed;
+            agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             agent.stoppingDistance=.06f;
             agent.SetDestination(goal);
             state=State.Run;
@@ -311,22 +462,49 @@ namespace DungeonGen
         float routeAt;
         float pursueUntil;
         Vector3 lastSight;
-        float nextListen;
-        NavMeshPath hearingPath;
-        bool HeardMovement(float distance)
+        void OnEnable()
         {
-            if(distance>6.5f || Time.time<nextListen)return false;
-            nextListen=Time.time+.42f;
-            if(!target.TryGetComponent<FirstPersonController>(out var walker) || walker.HorizontalSpeed<1.1f ||
-                !walker.IsGrounded || Mathf.Abs(target.transform.position.y-transform.position.y)>1.65f)return false;
-            return NavMesh.SamplePosition(target.transform.position,out var ground,1.45f,filter) &&
-                agent.CalculatePath(ground.position,hearingPath ??= new NavMeshPath()) && hearingPath.status==NavMeshPathStatus.PathComplete;
+            NoiseBus.OnNoise+=Listen;
+            // A rat at boot height should never act like a stair or a doorstop.
+            if(!Giant && tracker && tracker.player &&
+                tracker.player.TryGetComponent<CharacterController>(out var player) &&
+                TryGetComponent<CapsuleCollider>(out var body))
+                Physics.IgnoreCollision(body,player);
+        }
+        void OnDisable() => NoiseBus.OnNoise-=Listen;
+
+        void Listen(NoiseEvent e)
+        {
+            if (!Giant || !NpcPerception.HearingEnabled || e.faction==Faction.Dungeon ||
+                overhead!=Perch.None || (state!=State.Idle && state!=State.Run) ||
+                !agent || !agent.isOnNavMesh || Time.time<nextListen) return;
+            if (!NoiseBus.Receive(ref e,transform.position,.32f,hunt?7f:5f,out float strength) || strength<.38f) return;
+            if (!hunt && (e.alertTarget-home).sqrMagnitude>64) return;
+            if (!NavMesh.SamplePosition(e.alertTarget,out var ground,1.6f,filter) ||
+                !agent.CalculatePath(ground.position,hearingPath ??= new NavMeshPath()) ||
+                hearingPath.status!=NavMeshPathStatus.PathComplete) return;
+            if (!followingNoise || (lastSight-ground.position).sqrMagnitude>4)
+            {
+                listenUntil=Time.time+(hunt?.32f:.46f);
+                Stop(State.Idle,.12f);
+            }
+            followingNoise=true;
+            sniffUntil=0;
+            lastSight=ground.position;
+            pursueUntil=Time.time+3.6f;
+            nextListen=Time.time+.4f;
+            sense=next=Time.time;
         }
 
+        bool followingNoise;
+        float listenUntil, sniffUntil;
+        Vector3 sniffForward;
+        float nextListen;
+        NavMeshPath hearingPath;
         void Chase(Vector3 goal)
         {
-            baseSpeed=3.85f;
-            agent.speed=baseSpeed*ElementSpeed;
+            baseSpeed=hunt?3.85f:2.25f;
+            agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             agent.acceleration=23;
             agent.stoppingDistance=.72f;
             // A blocked straight line is exactly when we need pathfinding.
@@ -344,7 +522,34 @@ namespace DungeonGen
         {
             float now=Time.time;
             sense=now+(hunt?.11f:.16f);
-            if(hunt && target && !target.IsDead && (visible || HeardMovement(dist)))
+            // Close-range hunters still sense movement well in the dark.
+            // Keep a committed chase and physical hit tests independent of light.
+            if (visible && Giant && target && now>=pursueUntil &&
+                target.TryGetComponent<PlayerExposure>(out var exposure))
+            {
+                float notice=Mathf.Clamp01((hunt?.50f:.57f)+.5f*exposure.Exposure+
+                    .42f*exposure.Motion-(exposure.Low?.13f*(1-exposure.Raised):0));
+                visible=dist<=Mathf.Lerp(1.9f,Detection,notice);
+            }
+            if (visible || now>=pursueUntil) followingNoise=false;
+            if (followingNoise)
+            {
+                if (now<listenUntil) return;
+                if (sniffUntil>0)
+                {
+                    if (now<sniffUntil) return;
+                    followingNoise=false;
+                    pursueUntil=0;
+                }
+                else if (Flat(lastSight-transform.position).sqrMagnitude<1.05f)
+                {
+                    sniffForward=transform.forward;
+                    sniffUntil=now+1.45f;
+                    Stop(State.Idle,1.45f);
+                    return;
+                }
+            }
+            if(hunt && target && !target.IsDead && visible)
             {
                 lastSight=cavernHunter?LimestoneGrotto.Feet(target.transform):target.transform.position;
                 pursueUntil=now+4.2f;
@@ -357,28 +562,29 @@ namespace DungeonGen
                     hunt.Aim(target);
                     Stop(State.Web,StoneSpiderMotion.Cast);
                 }
-                else if(dist<(hunt?1.58f:1.38f) && now>=cooldown && (!cavernHunter || Mathf.Abs(transform.position.y-LimestoneGrotto.Feet(target.transform).y)<.85f))
+                else if(dist<(hunt?1.58f:prisonDrain?1.08f:1.38f) && now>=cooldown && (!cavernHunter || Mathf.Abs(transform.position.y-LimestoneGrotto.Feet(target.transform).y)<.85f))
                 {
-                    Stop(State.Threat,hunt?StoneSpiderMotion.Warning:.51f);
-                    Sound(squeal,.19f,Range(.68f,.82f));
+                    Stop(State.Threat,hunt?StoneSpiderMotion.Warning:prisonDrain?.71f:.51f);
+                    if(hunt)hunt.Chitter(.29f,1);
+                    else warn.Play(Mouth,.235f);
                 }
                 else if(hunt && dist>.86f) Chase(lastSight);
                 else if(dist>.97f && NavMesh.SamplePosition(target.transform.position,out var aim,1.45f,filter) &&
                     !NavMesh.Raycast(transform.position,aim.position,out _,filter))
                 {
                     baseSpeed=2.25f;
-                    agent.speed=baseSpeed*ElementSpeed;agent.stoppingDistance=.9f;
+                    agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);agent.stoppingDistance=.9f;
                     agent.SetDestination(aim.position);state=State.Run;next=now+.21f;
                 }
                 else Stop(State.Idle,.18f);
             }
-            else if(hunt && target && !target.IsDead && now<pursueUntil && Flat(lastSight-transform.position).sqrMagnitude>.64f)
+            else if(Giant && target && !target.IsDead && now<pursueUntil && Flat(lastSight-transform.position).sqrMagnitude>.64f)
                 Chase(lastSight);
             else if(!Giant && dist<2.85f && visible)
             {
                 if(now>=fleeUntil || (!agent.hasPath && !agent.pathPending && now>=next))
                 {
-                    if(now>fleeUntil+2 && rng.Next(4)==0)Sound(squeal,.075f,Range(1,1.23f));
+                    if(now>fleeUntil+2 && rng.Next(4)==0)whiskers.Play(Mouth,.105f,1.12f);
                     Roam(-toward.normalized,true);fleeUntil=now+.73f;
                 }
             }
@@ -404,7 +610,7 @@ namespace DungeonGen
             if(overhead!=Perch.None){Ambush(dt);return;}
             if(!agent.isOnNavMesh)return;
             if(cavernHunter && state==State.Hurt)Move(LimestoneGrotto.CurrentAt(transform.position)*dt);
-            if(Giant && baseSpeed>0)agent.speed=baseSpeed*ElementSpeed;
+            if(Giant && baseSpeed>0)agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             Vector3 here=transform.position;
             var player=CoopSession.Closest(transform.position,tracker.player);
             var delta=player.position-here;
@@ -449,10 +655,12 @@ namespace DungeonGen
                 if(age>=.15f)
                 {
                     Stop(State.Recover,hunt?.46f:.67f);
-                    Sound(snap,.48f,Range(.91f,1.13f));
+                    if(hunt)hunt.Bite();
+                    else gnash.Play(Mouth,.37f);
                     if(target && !target.IsDead && dist<(hunt?1.39f:1.23f) && Vector3.Dot(toward.normalized,strike)>.35f && Visible())
                     {
-                        target.TakeDamage(new DamageInfo{amount=7,poiseDamage=9,point=player.position-Vector3.up*.22f,
+                        target.TakeDamage(new DamageInfo{amount=7,poiseDamage=9,
+                            affliction=Giant && !hunt?Affliction.Disease:Affliction.None,point=player.position-Vector3.up*.22f,
                             type=DamageType.Melee,direction=strike,instigator=gameObject,impulse=1.1f});
                         if(target.LastOutcome==DamageOutcome.Parried)Push(-strike);
                         else if(hunt && target.LastOutcome==DamageOutcome.None && target.LastDamage>0)
@@ -470,11 +678,22 @@ namespace DungeonGen
                 Think(toward,dist,dist<Detection && (Visible() ||
                     (hunt && dist>1.65f && Mathf.Abs(delta.y)<1.65f &&
                      !Physics.Linecast(here+Vector3.up*.41f,player.position+Vector3.up*.55f,walls,QueryTriggerInteraction.Ignore))));
+            if (followingNoise && state==State.Idle)
+            {
+                if (now<listenUntil) face=lastSight-here;
+                else if (now<sniffUntil)
+                {
+                    float t=(now-sniffUntil+1.45f)/1.45f;
+                    float yaw=(hunt?42:58)*Mathf.Sin(2*Mathf.PI*t);
+                    face=Quaternion.AngleAxis(yaw,Vector3.up)*sniffForward;
+                }
+            }
             if(Flat(face).sqrMagnitude>.002f)transform.rotation=Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(Flat(face)),dt*(Giant?585:835));
             speed=Mathf.Lerp(speed,Mathf.Min(3,Flat(here-previous).magnitude/Mathf.Max(.001f,dt)),dt*16);
             previous=here;
             if(hunt)hunt.Scuttle(speed,dist,state);
+            else RatMovement(now,delta.magnitude);
             if(skin.isVisible || dist<8){
                 if(spider!=null)spider.Pose(state,now-since);
                 else Pose(now-since);
@@ -574,18 +793,20 @@ namespace DungeonGen
                 state==State.Recover?Mathf.Cos(Mathf.Min(1,age/.19f)*1.57f):0;
             float hurt=state==State.Hurt?Mathf.Sin(Mathf.Clamp01(age/.5f)*Mathf.PI):0;
             float curious=state==State.Idle?(1-run)*Mathf.SmoothStep(0,1,(Mathf.Sin(time*2.4f)+.43f*Mathf.Sin(time*4.9f)-.24f)*1.6f):0;
+            float injury=hp?hp.Strain*(1-ready)*(1-leap):0;
+            float limp=injury*run*Mathf.Max(0,Mathf.Sin(cycle)*(hp && hp.Wear?Mathf.Sign(hp.Wear.Side):1));
             float sniff=Mathf.Sin(time*26)*curious;
             float sway=run*Mathf.Sin(cycle);
             float lift=run*(.012f-.011f*Mathf.Cos(cycle*2))+leap*.26f;
-            model.localPosition=scale*new Vector3(.018f*sway,lift-.035f*ready,.14f*leap-.13f*ready);
+            model.localPosition=scale*new Vector3(.018f*sway,lift-.035f*ready-.021f*limp,.14f*leap-.13f*ready);
             Bend("Rump",ready*3-leap*8+run*2*Mathf.Cos(2*cycle),4*sway,hurt*14+2*sway);
-            Bend("Chest",1.2f*Mathf.Sin(time*6)-leap*8-8*curious-run*2*Mathf.Cos(2*cycle),-8*sway,-4*sway);
+            Bend("Chest",(1.2f+2.6f*injury)*Mathf.Sin(time*7)-leap*8-8*curious-run*2*Mathf.Cos(2*cycle),-8*sway,-4*sway);
             Bend("Snout",3*sniff-10*curious-(Giant?13:0)-24*ready+hurt*15+run*4,
                 5*sway+Mathf.Sin(time*3.4f)*(4+11*curious)*(1-run),2*sway);
             // Close on contact, then relax into a slightly open pant.
             float gape=state==State.Bite?1-Mathf.SmoothStep(0,1,(age-.08f)/.07f):ready;
             float snapBack=state==State.Recover?1-Mathf.SmoothStep(0,1,age/.2f):0;
-            Bend("Jaw",-21+gape*42-snapBack*8+2*Mathf.Sin(time*9));
+            Bend("Jaw",-21+gape*42-snapBack*8+2*Mathf.Sin(time*9)+injury*(6+4*Mathf.Sin(time*14)));
             void Look(string key,float sign)
             {
                 var eye=joints[key].bone;
@@ -610,10 +831,10 @@ namespace DungeonGen
                 Bend(key,pitch,yaw-side*(track?19:3)+Mathf.Sin(time*6+sign)*2);
             }
             Look("EyeL",-1);Look("EyeR",1);
-            Bend("EarL",Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*4)),20)*19+ready*23);
-            Bend("EarR",Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*3.3f)),18)*17+ready*23);
+            Bend("EarL",Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*4)),20)*19+ready*23+21*injury);
+            Bend("EarR",Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*3.3f)),18)*17+ready*23+23*injury);
             for(int i=0;i<tails.Length;i++)
-                Bend(tails[i],i==0?-12+ready*4-leap*9:i==2?6:i==3?5:0,
+                Bend(tails[i],i==0?-12+ready*4-leap*9-5*injury:i==2?6:i==3?5:0,
                     Mathf.Sin(time*3-i*.72f)*3+run*Mathf.Sin(cycle-i*.83f)*2+tailTurn*(1-i*.14f));
             void Step(string upper,string paw,float offset,bool rear)
             {

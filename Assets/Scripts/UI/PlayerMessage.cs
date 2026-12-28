@@ -2,93 +2,78 @@ using UnityEngine;
 
 namespace DungeonGen
 {
-    /// <summary>
-    /// A transient one-line message — "The door is locked."
-    ///
-    /// THE PROJECT HAD NO CHANNEL FOR THIS. `PlayerInteractor` draws a PROMPT, which is a
-    /// different thing: a prompt describes what pressing a key WOULD do and is shown while you
-    /// look at something. This is feedback about what just happened, and it has to survive you
-    /// looking away.
-    ///
-    /// Deliberately the same shape as the dev overlay — `OnGUI`, no prefab, no canvas, no
-    /// authoring step — because the alternative is a UI dependency for one line of text. When a
-    /// real HUD exists this becomes a thin adapter onto it and every caller stays unchanged.
-    ///
-    /// SELF-INSTALLING via a static accessor, so nothing has to remember to add it to the player
-    /// prefab. That is the `PlayerFov.Ensure` lesson: a missing component that silently swallows
-    /// the effect is the most expensive kind of wiring bug here.
-    /// </summary>
+    /// Action results and discovery text. Controls are owned by PlayerInteractor.
     [DisallowMultipleComponent]
     public class PlayerMessage : MonoBehaviour
     {
-        [Tooltip("Seconds the line stays fully visible before it starts fading.")]
-        public float holdTime = 1.6f;
-        [Tooltip("Seconds the fade takes.")]
-        public float fadeTime = 0.8f;
-        [Tooltip("Font size. Matches the dev overlay's default.")]
-        public int fontSize = 16;
-        [Tooltip("Fraction of screen height above centre to draw at. Kept clear of the interact prompt.")]
-        [Range(0f, 0.5f)] public float heightFraction = 0.28f;
+        [Tooltip("Minimum time in seconds. Longer messages get additional reading time.")]
+        public float holdTime=3.8f;
+        public float fadeTime=.75f;
+        public int fontSize=17;
+        [Range(0,.5f)] public float heightFraction=.21f;
 
         static PlayerMessage instance;
+        string text, next;
+        float shownAt, duration;
 
-        string text;
-        float shownAt;
-
-        /// <summary>Show a line. Creates the holder on first use, so callers need no wiring.</summary>
         public static void Show(string message)
         {
-            if (string.IsNullOrEmpty(message)) return;
-            if (instance == null)
+            if(string.IsNullOrWhiteSpace(message))return;
+            if(!instance)
             {
-                var go = new GameObject("PlayerMessage");
-                instance = go.AddComponent<PlayerMessage>();
-                DontDestroyOnLoad(go);
+                instance=new GameObject("PlayerMessage").AddComponent<PlayerMessage>();
+                DontDestroyOnLoad(instance.gameObject);
             }
-            instance.text = message;
-            instance.shownAt = Time.time;
+            instance.Offer(message);
         }
 
         void Awake()
         {
-            // A scene-authored one wins over the auto-created holder, so tuning is possible.
-            if (instance != null && instance != this) { Destroy(instance.gameObject); }
-            instance = this;
+            if(instance && instance!=this){Destroy(gameObject);return;}
+            instance=this;
+        }
+
+        void Offer(string message)
+        {
+            if(text==message && Time.time-shownAt<duration)return;
+            // Keep just the newest result in a rapid burst. A long discovery gets
+            // its reading time, short pickup messages can make way for the next.
+            float minimum=text!=null && text.Length>37 ? duration : Mathf.Min(duration,2.65f);
+            if(text!=null && Time.time-shownAt<minimum)
+            {
+                next=message;
+                duration=minimum;
+                return;
+            }
+            Present(message);
+        }
+
+        void Present(string value)
+        {
+            text=value;
+            next=null;
+            shownAt=Time.time;
+            duration=Mathf.Max(holdTime,FieldHUD.ReadingTime(value));
         }
 
         internal static void Clear()
         {
-            if (instance) instance.text = null;
+            if(instance)instance.text=instance.next=null;
         }
 
-        void OnGUI()
+        void LateUpdate()
         {
-            if (Hitstop.Paused) return;
-            if (string.IsNullOrEmpty(text)) return;
-
-            float age = Time.time - shownAt;
-            if (age > holdTime + fadeTime) { text = null; return; }
-
-            float alpha = age <= holdTime ? 1f : 1f - (age - holdTime) / Mathf.Max(0.0001f, fadeTime);
-
-            var style = new GUIStyle(GUI.skin.label)
+            if(text==null || FieldHUD.Hidden)return;
+            float age=Time.time-shownAt;
+            float fade=next==null?fadeTime:.22f;
+            if(age>=duration+fade)
             {
-                fontSize = fontSize,
-                alignment = TextAnchor.MiddleCenter,
-            };
-            style.normal.textColor = new Color(1f, 0.92f, 0.75f, alpha);
-
-            Vector2 size = style.CalcSize(new GUIContent(text));
-            var rect = new Rect((Screen.width - size.x) * 0.5f,
-                                Screen.height * (0.5f - heightFraction),
-                                size.x, size.y);
-
-            // A soft shadow, because this draws over dungeon walls of every brightness and plain
-            // text vanishes against a lit one.
-            var shadow = new GUIStyle(style);
-            shadow.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
-            GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), text, shadow);
-            GUI.Label(rect, text, style);
+                if(next!=null)Present(next);
+                else text=null;
+                return;
+            }
+            float opacity=Mathf.SmoothStep(0,1,Mathf.Min(age/.16f,1-(age-duration)/Mathf.Max(.01f,fade)));
+            FieldHUD.Caption(text,opacity,false,Mathf.Max(fontSize,FieldHUD.Size),.5f-heightFraction);
         }
     }
 }

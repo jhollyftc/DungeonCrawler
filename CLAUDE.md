@@ -13,11 +13,13 @@ C#, inspired by vazgriz's dungeon generator and extended well past it. Cosmetic-
 first: the world, its variety, and its atmosphere come before combat. First-
 person, stylized (toon-shaded) fantasy dungeon.
 
-**Long-term vision — the "growing dungeon" roguelite:** a run starts small (~4–5
-rooms); if the player survives they port to a home base to sell/replenish, then
-venture out again into a deeper, larger, more dangerous dungeon with new room
-types and loot. **Depth is the master progression parameter.** Every system that
-scales should scale as a function of run depth.
+**Long-term vision — the growing dungeon roguelite.** The player escapes a
+bottom-level prison cell, binds at Sanctuary inside the dungeon and climbs
+toward the surface. The recall gem opens a two-way route home. Death returns
+the player to Sanctuary without unsecured expedition loot. Increasing depth
+still drives generation and difficulty as the player climbs higher.
+See [PROGRESSION_PLAN.md](PROGRESSION_PLAN.md) for the story, proposed rules,
+first playable expedition and development roadmap. It contains spoilers.
 
 Cell size = **3 meters**. Grid is 3D (multi-story via stairs). Legacy Input
 system ("Both" in project settings).

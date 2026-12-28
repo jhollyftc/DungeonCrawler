@@ -145,7 +145,6 @@ MonoBehaviour:
     allowCenter: 0
   - label: Spalling
     prefabs:
-    - {fileID: 919132149155446097, guid: 07feaea8787cf244c8686998e613cfac, type: 3}
     - {fileID: 919132149155446097, guid: 186bd0098e0ea1a4fb0333b20d1544a8, type: 3}
     varyModels: 1
     wallRun: 0
@@ -179,6 +178,50 @@ MonoBehaviour:
     clearanceRadius: 0
     packingAttempts: 6
     wallGap: 0
+    mountHeight: 2.2
+    mountHeightJitter: 0
+    ceilingLayout: 0
+    gridStride: 2
+    snapToCeilingWall: 0
+    avoidEntranceCell: 1
+    minRoomHeightCells: 0
+    allowCenter: 0
+  - label: Stocks
+    prefabs:
+    - {fileID: 8558442530044040493, guid: 434f5dd415fc12a4c80bd197b7b28230, type: 3}
+    - {fileID: 8875240018798638949, guid: 890a4b2f9572ba34bb3511572d39c38c, type: 3}
+    varyModels: 0
+    wallRun: 0
+    clearAboveFurniture: 0
+    anchor: 3
+    tier: 1
+    featurePositionMode: 0
+    featureWallSide: 0
+    featureSpot: 0
+    featureFacing: 0
+    featureYaw: 0
+    hostLabel: 
+    flankHost: 0
+    chancePerHost: 0.6
+    minSpacing: 0
+    tintToRoomPalette: 0
+    tintMaterial: {fileID: 0}
+    tintIntensity: 1
+    guaranteed: 1
+    count: 1
+    chancePerCell: 0.06
+    maxPerRoom: 1
+    preferredZones: 10
+    facing: 3
+    yawRange: {x: 0, y: 0}
+    subCellJitter: 0
+    snapToWall: 1
+    snapToInsideCorner: 0
+    sharesTile: 0
+    itemsPerCell: {x: 1, y: 1}
+    clearanceRadius: 0
+    packingAttempts: 6
+    wallGap: 1.26
     mountHeight: 2.2
     mountHeightJitter: 0
     ceilingLayout: 0

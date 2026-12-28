@@ -31,7 +31,9 @@ public sealed partial class KoboldBodyLanguage
                 + (i == 0 ? .46f : .14f) * tailSweep;
             float pitch = i == 0 ? -23 + tailLift : i == 1 ? -14 + .36f * tailLift :
                 3 + 8 * u - .17f * tailLift + tailBend * .5f + 2 * Mathf.Sin(motionTime * 2.6f - u * 4);
-            Quaternion desired = Quaternion.Euler(pitch, yaw, 0);
+            float drag=strain*(health && health.Injured(DungeonGen.CreatureWear.Zone.Tail)?1.28f:1);
+            pitch+=drag*(i==0?12:i==1?4:-2);
+            Quaternion desired = Quaternion.Euler(pitch, yaw*(1-.32f*drag), 0);
             tail[i].localRotation = !tailReady ? desired : Quaternion.Slerp(tail[i].localRotation, desired,
                 1 - Mathf.Exp(-dt * Mathf.Lerp(26, 10, u)));
         }

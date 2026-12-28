@@ -4,7 +4,12 @@ namespace DungeonGen
 {
     public sealed class SpiderHunt : MonoBehaviour
     {
-        AudioClip silk,feet,crumble;
+        AudioClip silk;
+        static readonly CritterCue floor=new("Scurry",.16f), ceiling=new("Ceiling",.22f),
+            spool=new("Spinner",.28f), fangs=new("Fangs"), impact=new("Leap"),
+            snare=new("Snare"), crumble=new("Carapace"), bite=new("Pierce");
+        internal void Chitter(float gain,float pitch)=>fangs.Play(transform.position+transform.up*.22f,gain,pitch);
+        internal void Bite()=>bite.Play(transform.position+transform.forward*.29f+transform.up*.21f,.39f);
         DungeonEffects fx;
         Health prey;
         Vector3 aim,bolt,direction;
@@ -14,9 +19,7 @@ namespace DungeonGen
 
         void Awake()
         {
-            feet=Resources.Load<AudioClip>("StoneSpider/Scuttle");
             silk=Resources.Load<AudioClip>("StoneSpider/Silk");
-            crumble=Resources.Load<AudioClip>("StoneSpider/Collapse");
             walls=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             fx=FindAnyObjectByType<DungeonEffects>();
             enabled=false;
@@ -41,8 +44,7 @@ namespace DungeonGen
             var body=player.GetComponent<CharacterController>();
             aim=body ? body.bounds.center : player.transform.position;
             nextWeb=Time.time+7.5f;
-            OneShotAudioPool.Play(Resources.Load<AudioClip>("StoneSpider/Chitter"),
-                transform.position,.23f,1.24f,null,AudioSpatial.Default);
+            Chitter(.28f,1.12f);
         }
 
         internal void Shoot()
@@ -66,6 +68,7 @@ namespace DungeonGen
             if(fx)fx.SilkTrail(transform.position+Vector3.up*.29f+transform.forward*.33f,end,contact);
             bolt=end;
             remaining-=step;
+            if(contact)snare.Play(end,.24f);
             if(contact || remaining<=0)enabled=false;
             if(!contact || hit.collider.GetComponentInParent<Health>()!=prey)return;
             prey.TakeDamage(new DamageInfo{amount=1,point=end,direction=direction,instigator=gameObject,
@@ -79,14 +82,20 @@ namespace DungeonGen
             if(!victim.IsDead)SpiderAffliction.For(victim).Poison(gameObject);
             if(fx)fx.VenomSpray(transform.position+transform.forward*.39f+Vector3.up*.2f,transform.forward);
         }
-        internal void Scuttle(float speed,float dist,DungeonRat.State state)
+        internal void Scuttle(float speed,float dist,DungeonRat.State state,bool overhead=false)
         {
-            if(speed<.26f || dist>8 || state!=DungeonRat.State.Run || Time.time<footAt)return;
-            footAt=Time.time+Mathf.Lerp(.89f,.49f,speed*.44f);
-            OneShotAudioPool.Play(feet,transform.position,.095f,.79f+.11f*speed,null,AudioSpatial.Default);
+            if(speed<.26f || dist>(overhead?11:8) || state!=DungeonRat.State.Run || Time.time<footAt)return;
+            footAt=Time.time+(overhead?.81f:Mathf.Lerp(.87f,.46f,speed*.36f));
+            (overhead?ceiling:floor).Play(transform.position+transform.up*.09f,overhead?.22f:.125f,overhead?.93f: .81f+.1f*speed);
         }
-        internal void Unspool()=>OneShotAudioPool.Play(silk,transform.position,.27f,.76f,null,AudioSpatial.Default);
+        internal void Unspool()=>spool.Play(transform.position,.32f,.89f);
+        internal void Tug(Vector3 point)=>spool.Play(point,.115f,1.16f);
+        internal void Land()
+        {
+            footAt=Time.time+.54f;
+            impact.Play(transform.position+Vector3.up*.12f,.4f);
+        }
         internal void Thread(Vector3 top,Vector3 end){if(fx)fx.Dragline(top,end);}
-        internal void Collapse()=>OneShotAudioPool.Play(crumble,transform.position,.42f,.91f,null,AudioSpatial.Default);
+        internal void Collapse()=>crumble.Play(transform.position,.42f);
     }
 }

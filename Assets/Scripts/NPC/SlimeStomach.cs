@@ -18,7 +18,21 @@ namespace DungeonGen
         Quaternion presentation, rest;
         float shrink, clearance, releaseScale;
         CollisionDetectionMode previousDetection;
-        bool debris;
+        bool debris, hardMeal;
+        float nextRoll;
+        Vector3 lastMealPosition;
+        CreatureAudio foley;
+        void RollLoot()
+        {
+            var p=transform.position;
+            float delta=(p-lastMealPosition).sqrMagnitude;
+            lastMealPosition=p;
+            if (MealAge<1 || Time.time<nextRoll || Time.deltaTime<=0 || delta>1 ||
+                (delta<Time.deltaTime*Time.deltaTime*.36f && !combat.Active) || AudioCull.TooFar(transform,10)) return;
+            nextRoll=Time.time+2.3f+1.3f*(1+Mathf.Sin(Time.time+phase));
+            OneShotAudioPool.Play(Resources.Load<AudioClip>("DungeonAtmosphere/Roll"),core.position,
+                combat.Active?.24f:.14f,.86f+.14f*Mathf.Sin(phase+Time.time),foley ? foley.stepBus : null,AudioSpatial.Default);
+        }
         SlimeCombat combat;
         internal float MealAge => loot && !dropping ? Time.time-swallowed : 10;
         internal Vector3 FoodDirection { get; private set; }
@@ -64,7 +78,7 @@ namespace DungeonGen
             var random = new System.Random(Mathf.RoundToInt(p.x*107) ^ Mathf.RoundToInt(p.z*673));
             phase = (float)random.NextDouble()*6.28f;
             scanAt = Time.time + phase*.04f;
-            if (health.IsDead) return;
+            if (health.IsDead || Campaign.Active && Campaign.Run.memory!=null) return;
             int roll = random.Next(100);
             if (roll >= 10) return;
             Stock(roll,random);
@@ -76,7 +90,8 @@ namespace DungeonGen
             GameObject prefab;
             if (roll == 0)
             {
-                var def = Resources.Load<WeaponDefinition>("Arsenal/"+Relics[random.Next(Relics.Length)]);
+                var def = CampaignArsenal.NewLoot ? CampaignArsenal.FindInWild(transform,random.Next()) :
+                    Resources.Load<WeaponDefinition>("Arsenal/"+Relics[random.Next(Relics.Length)]);
                 prefab = def ? def.worldPrefab : null;
             }
             else if (roll <= 6)
@@ -85,8 +100,13 @@ namespace DungeonGen
                 if (props == null || props.Length == 0) return;
                 prefab = props[random.Next(props.Length)];
             }
-            else prefab = Resources.Load<GameObject>(roll == 7 ? "CombatProps/Lockpick" :
-                roll == 8 ? "CombatProps/HealingFlask" : "CombatProps/ManaFlask");
+            else
+            {
+                var vis=GetComponentInParent<DungeonVisualizer>();
+                bool pick=roll==7 || (roll==9 && vis && CampaignArsenal.LowerCells(vis.config.depth));
+                prefab=Resources.Load<GameObject>(pick ? "CombatProps/Lockpick" :
+                    roll==8 ? "CombatProps/HealingFlask" : "CombatProps/ManaFlask");
+            }
             if (!prefab) return;
             var item = Instantiate(prefab,transform.position,prefab.transform.rotation);
             if (!item.GetComponentInChildren<Collider>())
@@ -139,12 +159,20 @@ namespace DungeonGen
             }
         }
 
+        internal void RestoreMeal(GameObject item)
+        {
+            if(!loot)Take(item,true);
+        }
         void Take(GameObject item,bool stocked)
         {
             loot = item.transform;
             skin = GetComponentInChildren<SkinnedMeshRenderer>();
             properties = new MaterialPropertyBlock();
             pickup = item.GetComponent<IInteractable>() as MonoBehaviour;
+            hardMeal=pickup is LockpickPickup or WeaponPickup || item.GetComponent<DroppedGearImpact>() ||
+                     item.GetComponent<DebrisCleanup>() || (stocked && item.GetComponent<Carryable>());
+            lastMealPosition=transform.position;
+            foley=GetComponent<CreatureAudio>();
             if (pickup) pickup.enabled = false;
             if (item.TryGetComponent<DebrisCleanup>(out var cleanup))
             {
@@ -166,6 +194,8 @@ namespace DungeonGen
 
             // Mesh bounds, not interaction triggers, determine the visual centre and fit.
             var renderers = item.GetComponentsInChildren<MeshRenderer>();
+            var culler=item.GetComponentInParent<DungeonRendererCulling>();
+            if(culler)foreach(var r in renderers)culler.UnpinLoot(r);
             Bounds bounds = default;
             bool first = true;
             foreach (var renderer in renderers)
@@ -289,16 +319,17 @@ namespace DungeonGen
                 return;
             }
 
+            if (hardMeal && !health.IsDead) RollLoot();
             float a = Time.time*1.9f+phase;
             if (MealAge >= .36f && !combat.Infusion && pickup is WeaponPickup weapon)
                 combat.Infuse(weapon.weapon);
             float u = Mathf.SmoothStep(0,1,(MealAge-.10f)/.44f);
             var tilt = transform.rotation*Quaternion.Euler(14*Mathf.Cos(a),0,37+16*Mathf.Sin(a))*presentation;
-            var center = core.position + transform.rotation*new Vector3(.205f+.038f*Mathf.Sin(a),-.20f+.024f*Mathf.Cos(a*1.4f),.215f);
+            var center = core.position + (1-.19f*combat.Wound)*(transform.rotation*new Vector3(.205f+.038f*Mathf.Sin(a),-.20f+.024f*Mathf.Cos(a*1.4f),.215f));
             center.y = Mathf.Max(transform.position.y+.20f,center.y);
             ShowLoot(center,u);
             Pose(Vector3.Lerp(start,center,u)+Vector3.up*(.35f*u*(1-u)),
-                Quaternion.Slerp(initial,tilt,u),Mathf.Lerp(1,shrink,u));
+                Quaternion.Slerp(initial,tilt,u),Mathf.Lerp(1,shrink*(1-.14f*combat.Wound),u));
         }
     }
 }

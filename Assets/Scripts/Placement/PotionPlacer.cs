@@ -14,7 +14,7 @@ namespace DungeonGen
             var root = new GameObject("DungeonPotions").transform;
             root.SetParent(dungeon, false);
             Distribute(gen,dungeon,size,packing,root,false);
-            Distribute(gen,dungeon,size,packing,root,true);
+            if(!CampaignArsenal.LowerCells(gen.Config.depth))Distribute(gen,dungeon,size,packing,root,true);
             // Leave loose picks even on floors without locked treasure.
             bool supply=Distribute(gen,dungeon,size,packing,root,false,true);
             StockTables(gen,dungeon,root);

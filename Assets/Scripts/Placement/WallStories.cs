@@ -121,7 +121,11 @@ namespace DungeonGen
                         rotation, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
                     // Only repeated piles vary in scale. Shrinking keeps the checked footprint conservative.
                     float scale = rule.perFloor > 1 ? .8f + .2f * Stonework.Roll(cell, gen.DecorSalt(11020)) / 99f : 1f;
-                    renderer.AddInstance(rule.prefab, Matrix4x4.TRS(at, rotation, Vector3.one * scale), castShadows: false);
+                    // One roll per arrangement, independent of the furnishing stream and world origin.
+                    int glowcaps = rule.prefab.name == "SporeHarvest"
+                        ? 2 + DungeonKitPlacer.Hash(cell, gen.DecorSalt(11031)) % 3 : 0;
+                    renderer.AddInstance(rule.prefab, Matrix4x4.TRS(at, rotation, Vector3.one * scale),
+                        castShadows: false, glowcapYield: glowcaps);
                     for (int k = -1; k <= 1; k++) packing.Floor.Add(cell, at + k * step, radius);
                     stories?.Reserve(cell);
                     used.Add(cell);

@@ -30,6 +30,7 @@ namespace DungeonGen
         [Tooltip("Max speed (m/s) the physics engine may shove this prop out of an overlapping collider. Unity's PROJECT DEFAULT is ~10 m/s and treats the player's CharacterController as effectively infinite mass — so a stalled capsule sinking into ANY prop, at ANY Rigidbody.mass or pushMultiplier, launches it by raw depenetration, not by Push()/impulse. That is why mass/multiplier/maxPushSpeed tuning (and even disabling this component) had zero effect on a heavy table: none of it is in the path that was actually moving it. Same root cause and same fix as the door topple (see PhysicsDoor.maxDepenetrationVelocity).")]
         [SerializeField] private float maxDepenetrationVelocity = 0.5f;
 
+        [SerializeField] PropFoley.Kind foley;
         private Rigidbody body;
         private PropPhysicsSleep sleeper;
 
@@ -37,6 +38,7 @@ namespace DungeonGen
         {
             body = GetComponent<Rigidbody>();
             sleeper = GetComponent<PropPhysicsSleep>();
+            PropFoley.Attach(body, foley);
             body.maxDepenetrationVelocity = maxDepenetrationVelocity;
         }
 

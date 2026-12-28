@@ -26,6 +26,32 @@ namespace DungeonGen
         public bool Busy => rig.Attacking || rig.Locked;
         internal bool Slipping => rig && rig.Slipping;
 
+        CapsuleCollider skull;
+        SphereCollider muzzle;
+
+        // The head projects well beyond the movement capsule, especially in a crouch.
+        // Use the animated head for projectile contacts and weapon queries only.
+        void FitHead()
+        {
+            if (!rig.skin) return;
+            var bones = rig.skin.bones;
+            if (bones.Length < 4 || !bones[3]) return;
+            var head = new GameObject("Kobold head target") { layer = gameObject.layer };
+            head.transform.SetParent(bones[3], false);
+            head.AddComponent<Hitbox>();
+            int ignore = ~LayerMask.GetMask("Projectile");
+            skull = head.AddComponent<CapsuleCollider>();
+            skull.direction = 2;
+            skull.center = new Vector3(0, .155f, .084f);
+            skull.radius = .176f;
+            skull.height = .45f;
+            skull.excludeLayers = ignore;
+            muzzle = head.AddComponent<SphereCollider>();
+            muzzle.center = new Vector3(0, .09f, .295f);
+            muzzle.radius = .106f;
+            muzzle.excludeLayers = ignore;
+        }
+
         void Awake()
         {
             rig=GetComponent<KoboldBodyLanguage>();
@@ -37,6 +63,7 @@ namespace DungeonGen
             melee=GetComponent<MeleeAttack>();
             health=GetComponent<Health>();
             poise=GetComponent<Poise>();
+            FitHead();
         }
 
         void OnEnable()
@@ -220,6 +247,8 @@ namespace DungeonGen
         {
             Interrupt(hit);
             melee.Suppressed=true;
+            if (skull) skull.enabled = false;
+            if (muzzle) muzzle.enabled = false;
             brain.enabled=false;
             senses.enabled=false;
             agent.enabled=false;

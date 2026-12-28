@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace DungeonGen
 {
+    // Opt-in rules for one furnishing shared by a group of hosts.
+    public enum CompanionLayout { Adjacent, WallStation, WorkTable, Aisle, Stockroom, Runner }
+
     /// <summary>Placement anchor — determines the algorithm that positions a prop.</summary>
     public enum PropAnchor
     {
@@ -152,7 +155,7 @@ namespace DungeonGen
             public string label;
             [Tooltip("Variants — deterministic hash-pick per placement.")]
             public GameObject[] prefabs;
-            [Tooltip("Room floor scatter only. Prefer models used least often in this room before repeating a variant.")]
+            [Tooltip("Floor scatter and wall mounts. Prefer models used least often in this room before repeating a variant.")]
             public bool varyModels;
             [Tooltip("For wall-snapped room furniture, prefer a continuous run on one wall. Falls back to individual spaces in small rooms.")]
             public bool wallRun;
@@ -179,10 +182,14 @@ namespace DungeonGen
             public float featureYaw = 0f;
 
             // ---- Near-prop / spacing ----
-            [Tooltip("NearPropAsset only: attach beside already-placed props whose Label equals this (case-sensitive).")]
+            [Tooltip("Match a floor prop by Label. NearPropAsset fits around it. WallMounted uses the wall directly behind it.")]
             public string hostLabel = "";
             [Tooltip("Try matching pieces on either side of this host, facing the same direction. Leave a side open when it would obstruct a route.")]
             public bool flankHost;
+            [Tooltip("Wall Station finds a nearby wall. Work Table faces the host. Aisle leaves a clear central path. Stockroom fits behind a counter. Runner aligns with the front of a seat.")]
+            public CompanionLayout companionLayout;
+            [Tooltip("Keep torches and wall hangings clear of this tall, wall-aligned floor prop.")]
+            public bool needsClearWall;
             [Tooltip("NearPropAsset / NearWallAsset: chance to place a prop beside each matching host (a labeled prop, or a feature wall).")]
             [Range(0f, 1f)] public float chancePerHost = 0.6f;
             [Tooltip("Keep same-Label props at least this many CELLS apart (0 = off). E.g. two statue entries sharing Label 'Statue' won't clump. Floor/feature props only.\n\nIN CELLS, NOT METRES — Clearance Radius is the metres-based one, and the two answer different questions: this keeps two statues at opposite ends of a room, that stops two pieces of rubble intersecting inside one tile.")]
@@ -241,6 +248,8 @@ namespace DungeonGen
             public float mountHeightJitter = 0f;
             [Tooltip("CeilingHung: Scatter = random cells; Grid = a regular lattice (hanging lights). The chance roll applies either way, so a Grid can have gaps.")]
             public CeilingLayout ceilingLayout = CeilingLayout.Scatter;
+            [Tooltip("Optional 0.75 m suspension section, pivot at the top. Repeats above static fixtures in tall rooms, leaving extra clearance beneath them.")]
+            public GameObject suspension;
             [Tooltip("CeilingHung + Grid: cells between placements. 1 = every tile, 2 = every other tile, 3 = every third. Anchored to the room's corner so it's stable across regens.")]
             public int gridStride = 2;
             [Tooltip("CeilingHung + Scatter: snap flush to the nearest wall at the ceiling plane (the ceiling equivalent of Snap To Wall — one wall, not a corner). Uses Wall Gap and tangent-only jitter. Ignored in Grid layout. For true two-wall corners use Snap To Inside Corner.")]

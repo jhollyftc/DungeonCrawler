@@ -66,6 +66,9 @@ namespace DungeonGen
         {
             if (prefab == null) return;
 
+            // A broken prop must retire its rendered shell with its colliders.
+            if(Application.isPlaying && tier!=PropTier.FullGameObject && prefab.TryGetComponent<DestructibleProp>(out _))
+                tier=PropTier.FullGameObject;
             Quaternion rootRot = prefab.transform.rotation;
 
             foreach (var pl in placements)

@@ -92,10 +92,18 @@ namespace DungeonGen
             return true;
         }
 
+        internal void RestoreSupplies(int healing, int mana, int picks)
+        {
+            Count = healing;
+            ManaCount = mana;
+            Lockpicks = picks;
+        }
+
         internal bool SpendLockpick()
         {
             if(!CanUse || Lockpicks<=0)return false;
             Lockpicks--;
+            Campaign.Spent(this);
             PlayerMessage.Show($"Unlocked   ·   Lockpicks   {Lockpicks}/{LockpickCapacity}");
             return true;
         }
@@ -113,9 +121,10 @@ namespace DungeonGen
             if (flask.isMana) ManaCount++;
             else Count++;
             drinks = flask.drinks;
+            GetComponentInChildren<PlayerInteractor>()?.Remind(flask.isMana?Lesson.Mana:Lesson.Health);
             if (flask.pickup) CoopSession.PlayLocal(sound,flask.pickup,.42f);
-            PlayerMessage.Show(flask.isMana ? $"Mana potion  {ManaCount}/{Capacity}    [J] Drink" :
-                $"Health potion  {Count}/{Capacity}    [H] Drink");
+            PlayerMessage.Show(flask.isMana ? $"Mana potion   ·   {ManaCount}/{Capacity}" :
+                $"Health potion   ·   {Count}/{Capacity}");
             return true;
         }
 
@@ -180,15 +189,19 @@ namespace DungeonGen
                 if (ManaCount == 0 || mana.Current >= PlayerMana.Capacity) return;
                 float restored=mana.Refill();
                 ManaCount--;
+                GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Mana);
+                Campaign.Spent(this);
                 PlayerMessage.Show($"+{restored:0.#} MP    {ManaCount}/{Capacity} mana potions");
             }
             else
             {
                 if (Count == 0 || hp.Current >= hp.max) return;
                 float before = hp.Current;
-                hp.Heal(HealingFlask.Healing);
+                hp.Heal(HealingFlask.Healing + (CampaignInventory.Has(this,GearBook.Heart)?10:0));
                 Count--;
                 LastDrink = Time.time;
+                GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Health);
+                Campaign.Spent(this);
                 PlayerMessage.Show($"+{hp.Current-before:0.#} HP    {Count}/{Capacity} potions");
             }
             consumed=true;

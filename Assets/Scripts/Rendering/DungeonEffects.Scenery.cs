@@ -61,7 +61,7 @@ namespace DungeonGen
                     f.bounce=(f.velocity.y+Sqrt(f.velocity.y*f.velocity.y+19.62f*Max(0,p.y-floor)))/9.81f;
                     f.lifetime=.85f+Sample()*.65f;
                 }
-                Spray(Matter.Dust,p+n*.06f,floor,n,broken ? 17 : 9,.58f+.46f*force,.02f);
+                if(broken || n.y<.62f)Spray(Matter.Dust,p+n*.06f,floor,n,broken ? 17 : 9,.58f+.46f*force,.02f);
                 if (surface==SurfaceType.Stone)
                     Impact(surface,p,-n,DamageOutcome.None,null);
             }

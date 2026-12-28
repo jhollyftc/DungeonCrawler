@@ -29,7 +29,8 @@ Shader "Dungeon/Hall runoff"
             V Vert(float3 p:POSITION){
                 V o;
                 float t=_Time.y+_Site.y,id=p.z,u=p.y;
-                float level=_Site.x>1.5?.108:.065;
+                bool rain=_Site.x==3;
+                float level=rain?.078:_Site.x>1.5?.108:.065;
                 o.uv=float3(p.x,u,id);o.axis=0;
                 if(id<.5){
                     p=float3(p.x*_Site.z,level,3*u-1.5);
@@ -55,6 +56,12 @@ Shader "Dungeon/Hall runoff"
                     float origin=_Site.x==1?-1.56:-1.35;
                     p=float3(side*(.008+.035*f)+.012*flow*u,lerp(_Site.w-(_Site.x==1?0:.125),level-.006,u*u),
                         lerp(origin,-.99+.12*(a-.5)*f,u)+.008*flow*u)+width*normal;
+                    if(rain){
+                        normal=float3(cos(o.uv.x),0,sin(o.uv.x));
+                        o.axis=TransformObjectToWorldDir(normal);
+                        p=float3(side*.081+.009*flow,lerp(_Site.w+.03,level,u*u),
+                            (a-.5)*.25+.012*sin(9*u-5*t)) + normal*width*(.19+.23*frac(_Site.y));
+                    }
                 }else{
                     float a=hash(float2(id,4))*6.283;
                     float h=hash(float2(id,8));
@@ -62,6 +69,7 @@ Shader "Dungeon/Hall runoff"
                     float r=(.004+h*.006)*(1-age*.55);
                     float2 offset=float2(cos(a),sin(a))*(.05+.24*age);
                     p=float3(offset.x+r*p.x,level+.5*h*age*(1-age)+r*(u-.5)*3,-.97+offset.y+r*p.x*.6);
+                    if(rain){p.z+=.97;p.y+=.32*h*age*(1-age);}
                 }
                 o.world=TransformObjectToWorld(p);o.pos=TransformWorldToHClip(o.world);
                 o.fog=ComputeFogFactor(o.pos.z);return o;
@@ -77,20 +85,26 @@ Shader "Dungeon/Hall runoff"
                 float3 view=GetWorldSpaceNormalizeViewDir(i.world);
                 float3 n=float3(0,1,0);
                 float2 offset=0;
-                float collar=0;float foam=0,opacity=.5,edge=1,iron=0,bars=0;
+                float collar=0;float foam=0,opacity=.5,edge=1;
                 if(i.uv.z<.5){
                     float mid=.19*sin(3*p.y+_Site.y)*cos(1.12*p.y);
                     float x=abs(p.x-mid);
                     float dist=.39+.1*sin(p.y*5+_Site.y)-x;
                     if(_Site.x==1)dist=.5*(1-x*x/.56-(p.y+1.17)*(p.y+1.17)/.64);
                     if(_Site.x==2)dist=1-x*x/(_Site.z*_Site.z*.83)-p.y*p.y/2.56;
+                    if(_Site.x==3)
+                    {
+                        // Irregular wet seams with a feathered, broken edge.
+                        float banks=noise(p*3+_Site.y)*.61+noise(p*8)*.21;
+                        dist=.55+banks-x*x/(_Site.z*_Site.z*.72)-p.y*p.y/(.56+.55*frac(_Site.y*3));
+                    }
                     float grain=noise(p*7)*.12+noise(p*22)*.055-.089;
                     dist+=grain;
-                    edge=smoothstep(-.04,.052,dist);
+                    edge=_Site.x==3?smoothstep(-.03,.41,dist):smoothstep(-.04,.052,dist);
                     clip(edge-.01);
                     float2 uv=float2(p.x-mid,p.y-t*(_Site.x==0?.83:.22));
                     float2 ripple=float2(noise(uv*float2(16,6)),noise(uv*float2(7,14)+t*.32))-.5;
-                    float2 impact=p+float2(0,.97);
+                    float2 impact=_Site.x==3?p:p+float2(0,.97);
                     float d=length(impact)+grain*.41;
                     float ring=sin(d*47-t*18)*exp(-max(0,d)*3.6);
                     float foot=wake(p,_WakeA)+wake(p,_WakeB);
@@ -100,14 +114,6 @@ Shader "Dungeon/Hall runoff"
                     foam=.61*(1-smoothstep(.05,.24,d))+.13*saturate(ring)+.16*abs(foot);
                     foam+=smoothstep(.36,.49,ripple.x)*.12;
                     opacity=(_Site.x==2?.44:.32)+.11*ripple.y;
-                    // Iron bars across the outflow on the far side of the channel.
-                    if(_Site.x!=1){
-                        float2 g=abs(p-float2(0,1.18));
-                        float rim=max(g.x-.244,g.y-.142);
-                        iron=1-smoothstep(-.003,.003,rim);
-                        bars=max(smoothstep(-.034,-.03,rim),1-smoothstep(.19,.26,abs(frac(p.x*15+.5)-.5)));
-                        foam+=.19*iron*ripple.y;
-                    }
                 }else{
                     if(i.uv.z>39){
                         clip(abs(_Site.x-1)-.1);
@@ -120,7 +126,12 @@ Shader "Dungeon/Hall runoff"
                         float r=1-saturate(dot(n,view));
 
                         float current=noise(float2(i.uv.z,p.y*10-t*8));
-                        if(_Site.x==1 || i.uv.z!=3)clip(current-.34);
+                        if(_Site.x==3)
+                        {
+                            float flow=noise(float2(i.uv.z+_Site.y,p.y*_Site.w*3-t*9));
+                            clip(flow-(i.uv.z==3?.38:.68));
+                        }
+                        else if(_Site.x==1 || i.uv.z!=3)clip(current-.34);
                         foam=.24*r+.21*current;
                         opacity=.32+current*.28;
                         offset=mul((float3x3)UNITY_MATRIX_V,n).xy*.012;
@@ -139,10 +150,18 @@ Shader "Dungeon/Hall runoff"
                 LIGHT_LOOP_END
                 float fresnel=pow(1-saturate(dot(view,n)),3);
                 float3 bed=SampleSceneColor(saturate(screen+offset));
-                bed=lerp(bed,(.008+bars*float3(.12,.085,.055))*ambient,iron);
                 float3 tint=lerp(float3(.054,.153,.135),float3(.64,.76,.71),foam);
-                float3 col=lerp(bed,ambient*tint,saturate(opacity+foam*.7-iron*.26))+spec*(i.uv.z<.5?.32:.17);
+                float3 col=lerp(bed,ambient*tint,saturate(opacity+foam*.7))+spec*(i.uv.z<.5?.32:.17);
                 col+=fresnel*float3(.045,.085,.098)+foam*.075;
+                if(_Site.x==3)
+                {
+                    // Keep the flagstones visible beneath shallow rainwater.
+                    float3 reflected=min(ambient,1.35)*float3(.018,.038,.047);
+                    float shine=.14+fresnel*.78;
+                    col=bed*.76+reflected*shine+min(spec,1)*.095;
+                    col+=foam*float3(.12,.18,.22);
+                    if(i.uv.z>.5)col+=float3(.018,.046,.06)*(.42+foam);
+                }
                 if(collar>.5){
                     float grain=noise(float2(12*cos(p.x),p.y*23));
                     col=(ambient*float3(.081,.061,.044)*(.6+grain)+spec*.25)*(1-smoothstep(.65,.83,p.y));

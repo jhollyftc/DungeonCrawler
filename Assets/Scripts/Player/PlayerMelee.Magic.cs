@@ -17,8 +17,37 @@ namespace DungeonGen
         readonly Collider[] nearby = new Collider[64];
         readonly System.Collections.Generic.HashSet<Health> struck = new();
         int lastProc = -1;
+        Smithwork forged;
+        bool paidBlood;
+        Smithwork HeldWork()=>Campaign.Active && TryGetComponent<CampaignInventory>(out var bag)
+            ? bag.HeldMark() : default;
 
-        static bool Creature(Health h) => h && (h.TryGetComponent<NpcBrain>(out _) || h.TryGetComponent<DungeonRat>(out _) || h.TryGetComponent<StoneToad>(out _) || h.TryGetComponent<ChestMimic>(out _) || h.TryGetComponent<ShadowSpirit>(out _));
+        // Only confirmed creature hits trigger a rune. One life payment per
+        // attack, including sweeps and Moonstring's three-projectile volley.
+        void RuneHit(Health victim,Vector3 point)
+        {
+            if(forged.rune==Inscription.None || !Creature(victim) || victim.LastDamage<=0 ||
+                victim.LastOutcome!=DamageOutcome.None)return;
+            Power power;
+            WeaponDefinition.Edge edge;
+            switch(forged.rune)
+            {
+                case Inscription.Cinder: power=Power.Flame;edge=WeaponDefinition.Edge.Ember;break;
+                case Inscription.Rime: power=Power.Frost;edge=WeaponDefinition.Edge.Rime;break;
+                case Inscription.Bloodbond:
+                    if(paidBlood || !mana || mana.Current<6 || !TryGetComponent<Health>(out var hp) ||
+                        hp.IsDead || hp.Current>=hp.max || !mana.Spend(6,spell:false))return;
+                    paidBlood=true;
+                    RestoreLife(Mathf.Min(4,victim.LastDamage));
+                    power=Power.Siphon;edge=WeaponDefinition.Edge.Tithe;break;
+                default:return;
+            }
+            CreatureElements.Apply(victim,power,edge,point,gameObject,activeIsHeavy,victim.LastDamage,
+                power==Power.Flame?3:0,power==Power.Siphon);
+            ArcaneBurst?.Invoke(power,point,point,0,edge);
+        }
+
+        internal static bool Creature(Health h) => h && (h.TryGetComponent<NpcBrain>(out _) || h.TryGetComponent<DungeonRat>(out _) || h.TryGetComponent<StoneToad>(out _) || h.TryGetComponent<ChestMimic>(out _) || h.TryGetComponent<ShadowSpirit>(out _));
 
         void EnchantHit(Health victim, DamageInfo blow)
         {
@@ -91,6 +120,7 @@ namespace DungeonGen
             var start = eye.position + eye.forward*.66f + eye.right*.21f - eye.up*.055f;
             struck.Clear();
             bool bow = Equipped.form == Form.SpiritBow;
+            if (!bow) NoiseBus.Emit(start,.93f,transform,Faction.Player,NoiseKind.Combat);
             bool impactPlayed=false;
             Bolt(eye.forward);
             if (bow && activeIsHeavy)
@@ -123,24 +153,24 @@ namespace DungeonGen
                 impactPlayed=true;
                 if(water && power==Power.Storm)return;
                 if(target && target.TryGetComponent<SpiderEgg>(out _)){
-                    target.TakeDamage(new DamageInfo{amount=active.damage+Equipped.bonus,point=point,
-                        direction=dir,type=DamageType.Projectile,instigator=gameObject});
+                    target.TakeDamage(new DamageInfo{amount=active.damage*forged.Multiplier+Equipped.bonus,point=point,
+                        direction=dir,type=DamageType.Projectile,spell=!bow,instigator=gameObject});
                     return;
                 }
                 if (Creature(target) && !target.IsDead && struck.Add(target))
-                    Strike(target,point,dir,active.damage+Equipped.bonus);
+                    Strike(target,point,dir,active.damage*forged.Multiplier+Equipped.bonus);
                 if (bow || (conducted && power==Power.Storm)) return;
                 if (power == Power.Storm)
                 {
                     for(int i=0;i<3;i++)
                     {
-                        var next=Spread(point,4.1f,active.damage*(.84f-.18f*i),1);
+                        var next=Spread(point,4.1f,active.damage*forged.Multiplier*(.84f-.18f*i),1);
                         if (!next) break;
                         point=next.GetComponent<Collider>() is Collider c ? c.bounds.center : next.transform.position;
                         if (i==0) SpellContact?.Invoke(point,true);
                     }
                 }
-                else Spread(point,radius,active.damage*.72f,8);
+                else Spread(point,radius,active.damage*forged.Multiplier*.72f,8);
             }
         }
 
@@ -183,9 +213,10 @@ namespace DungeonGen
 
         void Strike(Health h,Vector3 point,Vector3 dir,float damage)
         {
-            h.TakeDamage(new DamageInfo { amount=damage,point=point,direction=dir,type=DamageType.Projectile,
-                instigator=gameObject,impulse=Equipped.knockback*.7f,poiseDamage=Equipped.poiseDamage*.8f });
+            h.TakeDamage(new DamageInfo { amount=damage,point=point,direction=dir,type=DamageType.Projectile,spell=Equipped.form==Form.Staff,element=Equipped.Element==WeaponDefinition.Edge.Thorn?Power.None:Equipped.power,
+                instigator=gameObject,impulse=Equipped.knockback*.7f,poiseDamage=Equipped.poiseDamage*.8f*forged.Poise });
             if (h.LastOutcome != DamageOutcome.None || h.LastDamage<=0) return;
+            if(RangedSwing)RuneHit(h,point);
             bool drain=false;
             if (Equipped.power==Power.Bloom && healingLeft>0)
             {

@@ -416,6 +416,20 @@ namespace DungeonGen
                     }
                 }
 
+                if(gen.Regions.Any && gen.RoomAt(c)?.Type is not (RoomType.Start or RoomType.Exit))
+                {
+                    var pockets=gen.Regions;
+                    int i=pockets.Strongest(c,out float influence);
+                    if(i>=0)
+                    {
+                        var hue=pockets.Sites[i].Definition.lightTint;
+                        hue*=col.maxColorComponent/Mathf.Max(.01f,hue.maxColorComponent);
+                        hue.a=col.a;
+                        col=Color.Lerp(col,hue,.73f*influence);
+                        intensityScale*=1+.24f*influence;
+                    }
+                }
+
                 // Tint the flame to match. The color-over-life gradient in the
                 // graph supplies the SHAPE (bright core -> smoke); this exposed
                 // property supplies the hue, so a blue-lit room burns blue.
@@ -471,6 +485,9 @@ namespace DungeonGen
                     light.color = RoomStyle.Hue(col);
                     light.intensity = s.intensity * intensityScale;
                     light.range = s.range;
+                    if(flame && s.bakeMode!=TorchSettings.BakeMode.Baked)
+                        light.gameObject.AddComponent<WallEmber>().Bind(light,flame,flicker);
+                    PlayerExposure.Register(light,true);
 
                     // HAND THE INTENSITY TO THE FLICKER, or it discards it. TorchFlicker
                     // captures its base at Awake — which ran inside the Instantiate above,
@@ -601,6 +618,7 @@ namespace DungeonGen
         struct Entry
         {
             public Light Light;
+            public WallEmber Ember;
             public Behaviour Flicker; // may be null
             public TorchFlicker Flick; // same component, typed, for SetBaseIntensity
             /// <summary>The flame, culled WITH the light so the two cannot disagree.</summary>
@@ -645,6 +663,7 @@ namespace DungeonGen
             entries.Add(new Entry
             {
                 Light = light,
+                Ember = light.GetComponent<WallEmber>(),
                 Flicker = flicker,
                 Flick = flicker as TorchFlicker,
                 Flame = flame,
@@ -1009,7 +1028,7 @@ namespace DungeonGen
             Entry e = entries[index];
             if (e.Light == null) return;
 
-            float fade = FadeAt(e, camPos);
+            float fade = e.Ember && e.Ember.Out ? 0 : FadeAt(e, camPos);
             bool on = fade > 0f;
 
             // Written only on a real change: at fade 1, which is nearly every torch in range,

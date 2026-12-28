@@ -55,7 +55,9 @@ namespace DungeonGen
                 case Power.Flame: state.fire.Refresh(bonus,3,.5f,source); break;
                 case Power.Bloom when weapon.Element == WeaponDefinition.Edge.Thorn:
                     state.thornUntil = Time.time+.85f; break;
-                case Power.Bloom: state.venom.Refresh(bonus,4,.75f,source); break;
+                case Power.Bloom:
+                    if(!Alchemy.ResistPoison(victim))state.venom.Refresh(bonus,4,.75f,source);
+                    break;
             }
         }
 

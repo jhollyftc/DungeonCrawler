@@ -108,7 +108,7 @@ namespace DungeonGen
             pupilColor = new Color(0.10f, 0.06f, 0.06f), pupilSize = 0.30f,
             scleraColor = new Color(0.44f, 0.34f, 0.34f), scleraBrightness = 0.42f,
         };
-        [Tooltip("Health fraction at or below which the NPC reads as wounded (1 = from the first scratch, 0.6 = only once properly hurt). This is a THRESHOLD, not a ramp: the wounded face blends in fully once health crosses it (at blendRate, so it eases rather than pops) and does not deepen further as health keeps falling. For a face that degrades gradually across the whole fight instead, make InjuryWeight return a proportional value rather than 1.")]
+        [Tooltip("Start blending into the wounded expression here. The face becomes more strained as health falls.")]
         [Range(0f, 1f)] public float woundedBelowHealth01 = 0.6f;
 
         [Header("Hit reaction (brief shock)")]
@@ -442,8 +442,7 @@ namespace DungeonGen
         {
             if (!Application.isPlaying || health == null || woundedBelowHealth01 <= 0f) return 0f;
             float h = health.Health01;
-            if (h >= woundedBelowHealth01) return 0f;
-            return 1f;
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(woundedBelowHealth01, 0f, h));
             //return Mathf.Clamp01(1f - h / woundedBelowHealth01);
         }
 

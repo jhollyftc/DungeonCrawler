@@ -23,7 +23,7 @@ namespace DungeonGen
         };
         enum Drawing { Days, Beast, Map, Names, Runes, Blood, Stone, Unfinished }
         static readonly int Count=lines.Length+System.Enum.GetNames(typeof(Drawing)).Length;
-        static readonly int Rows=(Count+Columns-1)/Columns;
+        static readonly int Rows=(Count+Columns)/Columns;
 
         // Irregular capitals cut with a point. Each pair is a point on a
         // four by six grid. Spaces lift the tool.
@@ -36,7 +36,7 @@ namespace DungeonGen
             ['Q']="0116364541301001 2240",['R']="00063645433303 2340",
             ['S']="4536160504234241301001",['T']="0646 2620",['U']="060110304146",
             ['V']="062046",['W']="0610233046",['X']="0640 0046",['Y']="062346 2320",
-            ['Z']="06460040",['.']="2021",[',']="2110"
+            ['Z']="06460040",['.']="2021",[',']="2110",['\'']="2625"
         };
 
         static Material Ink(DungeonGenerator plan=null)
@@ -48,7 +48,7 @@ namespace DungeonGen
             int heightPixels=plan==null?H*Rows:H;
             var pix=new Color32[stride*heightPixels];
             int mapRow=lines.Length+(int)Drawing.Map;
-            for(int row=plan==null?0:mapRow;row<(plan==null?Count:mapRow+1);row++){
+            for(int row=plan==null?0:mapRow;row<(plan==null?Count+1:mapRow+1);row++){
                 if(plan==null && row==mapRow)continue;
                 int offset=plan==null?(row/Columns*H)*stride+row%Columns*W:0;
                 void Line(float x,float y,float u,float v,float radius=3.15f,bool blood=false){
@@ -94,6 +94,11 @@ namespace DungeonGen
                             }
                         x+=6*scale;
                     }
+                }
+                if(row==Count){
+                    Text("I'VE FORGOTTEN",144,5.97f,58);
+                    Text("MY NAME",49,6.5f,66);
+                    continue;
                 }
                 if(row<lines.Length){
                     var parts=lines[row].Split('|');
@@ -206,6 +211,25 @@ namespace DungeonGen
             return ink;
         }
 
+        // The last slot is reserved for the opening. Existing spoken indices stay stable.
+        internal static void Cell(Transform root)
+        {
+            var mark=new GameObject("The forgotten name");
+            mark.transform.SetParent(root,false);
+            mark.transform.localPosition=new Vector3(-.13f,1.51f,1.38f);
+            mark.transform.localRotation=Quaternion.Euler(0,0,-3);
+            mark.transform.localScale=new Vector3(2.04f,2.04f*H/W,.6f);
+            if(!cube)cube=Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            mark.AddComponent<MeshFilter>().sharedMesh=cube;
+            var renderer=mark.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=Ink();
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            var block=new MaterialPropertyBlock();
+            block.SetVector("_Strip",new Vector4(1f/Columns,1f/Rows,(float)(Count%Columns)/Columns,(float)(Count/Columns)/Rows));
+            renderer.SetPropertyBlock(block);
+            mark.AddComponent<PrisonReading>().Bind(-1,"I've forgotten my name");
+        }
+
         internal static void Build(DungeonGenerator gen,Transform root,float size,WallFaceRegistry faces)
         {
             var rng=new System.Random(gen.DecorSalt(28119));
@@ -237,7 +261,7 @@ namespace DungeonGen
                     int row=text?message++%lines.Length:lines.Length+drawing++%(Count-lines.Length);
                     int mapRow=lines.Length+(int)Drawing.Map;
                     if(row==mapRow && (gen.SecretDoor==null || copies>=3))row++;
-                    if(gen.SecretDoor!=null && copies==0 && !first)row=mapRow;
+                    if(gen.SecretDoor!=null && copies==0 && (!first || Campaign.Active)) { row=mapRow; text=false; }
                     bool isMap=row==mapRow;
                     first=false;
                     var mark=new GameObject("Etching "+(text?lines[row]:((Drawing)(row-lines.Length)).ToString()));
@@ -248,6 +272,12 @@ namespace DungeonGen
                     if(!cube)cube=Resources.GetBuiltinResource<Mesh>("Cube.fbx");
                     mark.AddComponent<MeshFilter>().sharedMesh=cube;
                     var renderer=mark.AddComponent<MeshRenderer>();
+                    if(text || row==lines.Length+(int)Drawing.Unfinished || row==lines.Length+(int)Drawing.Names)
+                    {
+                        int readingId=text?row:row==lines.Length+(int)Drawing.Unfinished?lines.Length:lines.Length+1;
+                        mark.AddComponent<PrisonReading>().Bind(readingId,text?lines[row].Replace('|',' '):
+                            readingId==lines.Length?"THE KEY IS HIDDEN IN...":"MARA   /   ORIN   /   ELIAS");
+                    }
                     if(isMap){
                         var clue=mark.AddComponent<PrisonMapClue>();
                         clue.dungeon=gen;

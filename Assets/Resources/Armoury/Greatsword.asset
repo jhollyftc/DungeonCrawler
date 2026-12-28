@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: Greatsword
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 11
+  power: 0
+  heavyDamage: 42
+  bonus: 0
+  tempo: 1.3
+  technique: Cleave groups. Hold RMB to block melee. Time it to parry.
+  displayName: Watch Greatsword
+  viewmodelPrefab: {fileID: 5025258971144915390, guid: b32f8cad5facf4545b789c11fb0be9fc, type: 3}
+  worldPrefab: {fileID: 1618609054796995804, guid: 41e0f6af44e5ccb429896c0d183400df, type: 3}
+  damage: 18
+  range: 2.2
+  sweepRadius: 0.15
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 6
+  poiseDamage: 34
+  moveSpeedMultiplier: 0.82
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

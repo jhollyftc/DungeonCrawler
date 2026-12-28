@@ -30,6 +30,7 @@ namespace DungeonGen
         Vector3 gait;
         float moving, movingRate, stride, trailing, watch;
         int leadingFoot;
+        float unseenTravel;
         Transform[] bones;
         Quaternion[] incoming, displayed;
         int displayedFrame = -2;
@@ -185,7 +186,7 @@ namespace DungeonGen
             Restore();
             if (health.IsDead) return;
             bool attacking = combat && combat.Active;
-            wound = Mathf.MoveTowards(wound,attacking ? 0 : 1-Ramp(0.24f,0.55f,health.Health01),
+            wound = Mathf.MoveTowards(wound,attacking ? 0 : 1-Ramp(0.18f,0.75f,health.Health01),
                 Time.deltaTime*(attacking ? 5 : 1.6f));
             bool free = animator.enabled && !health.IsDead && !body.IsPlowed && Time.time >= pauseUntil &&
                 !(combat && combat.Active);
@@ -195,6 +196,19 @@ namespace DungeonGen
             float dt = Time.deltaTime;
             Vector2 velocity = body.LocalVelocity;
             float pace = free ? Ramp(0.11f,0.38f,velocity.magnitude) : 0;
+            // Walk reads animated feet only while the pose is being evaluated.
+            // Keep audible pursuit behind the listener without forcing skinning.
+            if (pace>0 && !skin.isVisible && !skin.updateWhenOffscreen)
+            {
+                unseenTravel+=body.CurrentSpeed*dt;
+                float strideLength=Mathf.Lerp(.64f,1.12f,Mathf.InverseLerp(.7f,3.5f,body.CurrentSpeed));
+                if (unseenTravel>=strideLength)
+                {
+                    unseenTravel=0;
+                    if (TryGetComponent<CreatureAudio>(out var sound)) sound.Step();
+                }
+            }
+            else unseenTravel=0;
             moving = Mathf.SmoothDamp(moving,pace,ref movingRate,0.11f,Mathf.Infinity,dt);
             Vector3 target = Vector3.zero;
             if (brain.IsRepositioning || velocity.y < -0.16f) target.z = 1;
@@ -271,8 +285,10 @@ namespace DungeonGen
                 float reach=caster.Raising ? 30+98*lift : 70+30*lift;
                 Turn(chest,10-22*lift+28*snap,12*(1-snap),0);
                 Turn(skull,-12+20*lift-16*snap,0,7);
-                Aim(right,elbowR,reach-28*snap,.48f-.29f*snap);
-                Aim(elbowR,handR,123+35*lift-65*snap,-.15f);
+                // Hold the seal beyond the shoulder so the chanting skull
+                // stays visible. Whip the wrist inward on the final syllable.
+                Aim(right,elbowR,reach-28*snap,.94f-.73f*snap);
+                Aim(elbowR,handR,123+35*lift-65*snap,.48f-.66f*snap);
                 Aim(left,elbowL,reach-22*snap,-.62f);
                 Aim(elbowL,handL,128+27*lift-42*snap,.14f);
                 Turn(handR,-32+59*snap,0,18);
@@ -343,13 +359,13 @@ namespace DungeonGen
                 switch (combat.Current)
                 {
                     case SkeletonCombat.Move.Sweep:
-                        Torso(2+24*lead,45-71*lead-18*follow,-9+17*lead);
+                        Torso(-5+38*lead,55-84*lead-24*follow,-12+23*lead);
                         upper = Mathf.Lerp(upper,42+32*reach-12*follow,power);
                         lower = Mathf.Lerp(lower,105-24*reach-8*follow,power);
                         outArm = Mathf.Lerp(outArm,1.63f-1.7f*reach-0.22f*follow,power);
                         outHand = Mathf.Lerp(outHand,0.97f-1.15f*reach-0.41f*follow,power);
                         pitch = Mathf.Lerp(pitch,44-43*arc-18*follow,power);
-                        yaw = Mathf.Lerp(yaw,113-124*arc-42*follow,power);
+                        yaw = Mathf.Lerp(yaw,126-137*arc-51*follow,power);
                         break;
                     case SkeletonCombat.Move.Lunge:
                         Torso(7+28*lead-5*follow,24-50*lead,5*lead);
@@ -361,7 +377,7 @@ namespace DungeonGen
                         yaw = Mathf.Lerp(yaw,-14+13*reach,power);
                         break;
                     default:
-                        Torso(-12+53*lead+12*follow,21-37*lead,10-13*lead);
+                        Torso(-18+64*lead+12*follow,27-44*lead,10-15*lead);
                         upper = Mathf.Lerp(upper,139-63*reach-44*follow,power);
                         lower = Mathf.Lerp(lower,158-79*reach-41*follow,power);
                         outArm = Mathf.Lerp(outArm,0.47f-0.48f*reach,power);
@@ -374,11 +390,32 @@ namespace DungeonGen
                 shield = Mathf.Lerp(ready,drawBack,Mathf.Min(1,power*1.65f));
                 weight = 1;
             }
+            float catchBlade=combat.Guard.Blade;
+            float brace=combat.Guard.Block;
+            upper=Mathf.Lerp(upper,47,catchBlade);
+            lower=Mathf.Lerp(lower,99,catchBlade);
+            outArm=Mathf.Lerp(outArm,.17f,catchBlade);
+            outHand=Mathf.Lerp(outHand,-.48f,catchBlade);
+            pitch=Mathf.Lerp(pitch,38,catchBlade);
+            yaw=Mathf.Lerp(yaw,-80,catchBlade);
+            shield=Mathf.Lerp(shield,.38f,catchBlade);
+            shield=Mathf.Lerp(shield,1.42f,brace);
+            if (!attacking && body.DoorBrace>0)
+            {
+                float push=body.DoorBrace;
+                shield=Mathf.Lerp(shield,1.12f,push);
+                upper=Mathf.Lerp(upper,-18,push);
+                lower=Mathf.Lerp(lower,38,push);
+                pitch=Mathf.Lerp(pitch,76,push);
+                yaw=Mathf.Lerp(yaw,40,push);
+                Torso(9*push,13*push,-4*push);
+            }
+            if(health.Wear && health.Wear.Broken)shield*=.19f;
             Aim(right,elbowR,upper,outArm);
             Aim(elbowR,handR,lower,outHand);
             handR.rotation = basis * Quaternion.Euler(-pitch,yaw,0) * Quaternion.Euler(152,0,0);
             Aim(left,elbowL,8+31*shield-6*gaitSwing,-0.55f+0.28f*shield);
-            Aim(elbowL,handL,66+27*shield,0.1f+0.56f*shield);
+            Aim(elbowL,handL,66+27*shield,0.1f+0.56f*shield-.56f*brace);
             handL.rotation = basis * Quaternion.Euler(-7,-43+35*shield,0) * Quaternion.Euler(90,0,0);
         }
 
@@ -386,7 +423,7 @@ namespace DungeonGen
         {
             float t = combat.PoseTime, s = t-combat.Impact, end = combat.ReturnTime;
             bool heavy = combat.Current == SkeletonCombat.Move.Smash;
-            float release = heavy ? 0.25f : 0.19f;
+            float release = heavy ? 0.25f : combat.Current==SkeletonCombat.Move.Pounce ? .22f : 0.19f;
             float drive = Ramp(-release-0.08f,-0.015f,s);
             float arm = Ramp(-release,0,s);
             float follow = Ramp(0,heavy ? 0.21f : 0.15f,s);
@@ -395,9 +432,30 @@ namespace DungeonGen
             if (weight <= 0) return;
             switch (combat.Current)
             {
+                case SkeletonCombat.Move.Pounce:
+                    // Fold low, flare both elbows and throw the ribcage forward.
+                    // The trailing leg pushes off as the opposite knee comes up.
+                    plantedHips=hips.localPosition;
+                    shifting=true;
+                    float stride=Ramp(-.23f,-.06f,s)*(1-Ramp(-.06f,.12f,s));
+                    float plant=Ramp(-.055f,.07f,s)*(1-Ramp(.07f,.32f,s));
+                    hips.position+=basis*new Vector3(0,-.105f+.15f*stride-.032f*plant,
+                        -.105f+.24f*drive-.08f*follow)*weight;
+                    Turn(thighL,-28-10*stride+9*follow,0,-6);
+                    Turn(thighR,-20+42*drive-14*follow,0,5);
+                    Turn(shinL,47-19*stride-24*follow,0,0);
+                    Turn(shinR,41-33*drive+13*follow+9*plant,0,0);
+                    Torso(-12+66*drive+9*plant-14*follow,19-34*drive+8*follow,-6+12*arm);
+                    Aim(left,elbowL,58+28*arm-43*follow,-1.33f+1.12f*arm);
+                    Aim(right,elbowR,72+18*arm-36*follow,1.47f-1.31f*arm);
+                    Aim(elbowL,handL,140-56*arm-30*follow,.38f-.25f*arm+.44f*follow);
+                    Aim(elbowR,handR,152-62*arm-34*follow,-.26f+.19f*arm-.63f*follow);
+                    Turn(handL,-27+47*arm,-18,14);
+                    Turn(handR,-31+49*arm,18,-14);
+                    break;
                 case SkeletonCombat.Move.Rake:
                     // The ribs unwind before the hand sweeps across the centre line.
-                    Torso(4+46*drive-8*follow,43-69*drive-19*follow,-9+19*drive);
+                    Torso(-5+62*drive-10*follow,54-82*drive-24*follow,-12+25*drive);
                     Aim(left,elbowL,45-62*drive,-0.45f);
                     Aim(elbowL,handL,92-60*drive,0.24f-0.32f*drive);
                     Aim(right,elbowR,50+31*arm-37*follow,1.85f-1.90f*arm-0.83f*follow);
@@ -406,7 +464,7 @@ namespace DungeonGen
                     Turn(handL,10,0,8);
                     break;
                 case SkeletonCombat.Move.Thrust:
-                    Torso(7+39*drive-11*follow,-24+52*drive,-4-7*drive);
+                    Torso(-6+60*drive-11*follow,-34+65*drive,-4-7*drive);
                     Aim(left,elbowL,-28+108*arm-18*follow,-0.48f+0.54f*arm);
                     Aim(elbowL,handL,113-25*arm-12*follow,0.6f-0.4f*arm);
                     Aim(right,elbowR,28-62*drive,0.42f);

@@ -21,21 +21,50 @@ namespace DungeonGen
         {
             var chests = dungeon.GetComponentsInChildren<ChestHinge>()
                 .Where(c => c.treasure && !c.GetComponent<TreasureChest>()).ToArray();
-            if (chests.Length == 0) return;
-            Vector3Int Cell(ChestHinge c) =>
-                Vector3Int.FloorToInt((c.transform.position-dungeon.position+Vector3.up*.25f)/size);
-            bool Protected(ChestHinge c) => gen.RoomAt(Cell(c)) is { ApproachVault:true } or { SecretVault:true };
+            var stock=dungeon.GetComponent<DungeonPopulation>();
+            var plan=stock?stock.mimics:null;
+            plan?.Begin(gen.DecorSalt(61015),stock.Revealed(plan,gen.Config.depth));
             var weapons = Resources.LoadAll<WeaponDefinition>("Arsenal")
                 .Where(w => w.worldPrefab && w.worldPrefab.GetComponent<WeaponPickup>())
                 .OrderBy(w => w.Label, System.StringComparer.Ordinal).ToList();
+            var rewards=gen.Loot=CampaignArsenal.NewLoot ? new ExpeditionLoot(gen.Config.depth,weapons) : null;
+            if (chests.Length == 0)
+            {
+                if(stock)stock.Report("mimics",plan);
+                return;
+            }
+            Vector3Int Cell(ChestHinge c) =>
+                Vector3Int.FloorToInt((c.transform.position-dungeon.position+Vector3.up*.25f)/size);
+            bool Protected(ChestHinge c) => gen.RoomAt(Cell(c)) is { ApproachVault:true } or { SecretVault:true };
             var roll = new HashStream(Vector3Int.zero,gen.DecorSalt(33112));
             // One free and one locked on a two-vault floor. Never consume the
             // prison's supply budget, even on floors without breakable crates.
             var eligible = System.Array.FindAll(chests,c=>!Protected(c));
             var secured = eligible.Length > 0 && (chests.Length > 1 || roll.Next01() < .42f) && placePick()
                 ? eligible[roll.Next() % eligible.Length] : null;
+            ChestHinge approach=null;
+            if(rewards!=null)
+            {
+                // Some seeds have no approach vault. Reserve another visible
+                // cache before dealing out any ambushes or optional rewards.
+                approach=chests.FirstOrDefault(c=>gen.RoomAt(Cell(c))?.ApproachVault==true)
+                    ?? eligible.FirstOrDefault(c=>c!=secured && gen.RoomAt(Cell(c))?.Type is RoomType.Armory or RoomType.ChestVault)
+                    ?? eligible.FirstOrDefault(c=>c!=secured) ?? secured;
+                if(secured==approach)secured=null;
+                chests=chests.OrderBy(c=>c==approach ? 0 : Protected(c) ? 1 : c==secured ? 2 : 3)
+                    .ThenBy(c=>Cell(c).x).ThenBy(c=>Cell(c).y).ThenBy(c=>Cell(c).z).ToArray();
+            }
             var ambush = new HashStream(Vector3Int.zero,gen.DecorSalt(33114));
             bool mimic = ambush.Next01() < .09f;
+            bool RollMimic()
+            {
+                if(plan?.Available==false)return false;
+                if(plan?.overrideDefaults==true)return true;
+                if(!DungeonPopulation.CampaignEncounters || plan==null)
+                    return testChance>=0 ? ambush.Next01()<testChance : mimic;
+                bool deep=gen.Config.depth>=3;
+                return plan.placed<(deep?2:1) && ambush.Next01()<(deep?.19f:.10f);
+            }
             for (int i=0; i<chests.Length; i++)
             {
                 var chest = chests[i];
@@ -46,6 +75,20 @@ namespace DungeonGen
                 var rng = new HashStream(cell,gen.DecorSalt(33113));
                 bool locked = chest == secured || (testChance>=0 && secured && !Protected(chest) && rng.Next01()<.22f);
                 bool secret = room?.SecretVault == true;
+                if(rewards!=null)
+                {
+                    bool safe=chest==approach;
+                    bool disguised=!safe && !locked && !Protected(chest) && RollMimic();
+                    chest.gameObject.AddComponent<TreasureChest>().StockCampaign(chest,rewards,rng,roomType,
+                        gen.Config.depth,safe,secret,!safe && locked,disguised);
+                    if(disguised)
+                    {
+                        chest.Disguised=true;
+                        if(plan!=null)plan.placed++;
+                        mimic=false;
+                    }
+                    continue;
+                }
                 WeaponDefinition prize = null;
                 if (weapons.Count > 0 && (secret || locked || rng.Next01() < .62f))
                 {
@@ -63,17 +106,60 @@ namespace DungeonGen
                 bool mana = rng.Next01() < (roomType == RoomType.Reliquary ? .8f : .4f);
                 var loot = chest.gameObject.AddComponent<TreasureChest>();
                 loot.Fill(prize,mana,secret || locked || !prize);
+                if(Campaign.Active && (secret || roomType==RoomType.Reliquary || rng.Next01()<.22f))
+                    RelicPickup.Place(loot.tray,GearBook.Charms[rng.Next()%GearBook.Charms.Length]);
+                if(Campaign.Active && (secret || locked || rng.Next01()<.54f))
+                    loot.Prize(secret ? TradeGoods.Cup : locked || roomType==RoomType.Reliquary ? TradeGoods.Gem : TradeGoods.Vase);
                 chest.Stock(loot,locked);
-                if (!locked && !Protected(chest) && (testChance>=0 ? ambush.Next01()<testChance : mimic))
+                if (!locked && !Protected(chest) && RollMimic())
                 {
                     chest.Disguised = true;
+                    if(plan!=null)plan.placed++;
                     mimic = false;
                 }
             }
+            if(stock)stock.Report("mimics",plan);
         }
 
-        internal static void StockExpedition(ChestHinge chest, System.Random rng,LimestoneGrotto.CavernType layout)
+        void StockCampaign(ChestHinge chest,ExpeditionLoot rewards,HashStream rng,RoomType room,
+            int depth,bool approach,bool secret,bool locked,bool disguised)
         {
+            bool rich=secret || locked || disguised;
+            bool armory=room is RoomType.Armory or RoomType.Barracks;
+            bool gear=approach || rich || rng.Next01()<(armory?.65f:.25f);
+            int roll=gear?rng.Next():0;
+            var weapon=gear ? rewards.Chest(roll,room,approach,secret,locked) : null;
+            bool pair=depth>=2 && (rich || !weapon || weapon.Casts);
+            Fill(weapon,!approach && depth>=2 && rng.Next01()<.38f,pair);
+
+            // Leave a clear target for each pickup. A charm or supply bundle
+            // uses the same space on the tray as a salvageable treasure.
+            if(weapon)rewards.Finish(tray,roll,rich);
+            string extra=secret || disguised ? rewards.Charm(rng.Next(),secret) : null;
+            if(extra==null && !rich && (approach || armory || rng.Next01()<.52f))
+                extra=rng.Next()%2==0 ? FieldMaterials.Supplies : FieldMaterials.Fuel;
+            if(extra!=null)
+            {
+                var point=tray.position+tray.rotation*new Vector3(pair?0:.20f,.625f,-.21f);
+                RelicPickup.Make(point,extra).transform.SetParent(tray,true);
+            }
+            else Prize(!rich || depth==1 ? TradeGoods.Vase : depth==2 ? TradeGoods.Gem : TradeGoods.Cup);
+            chest.Stock(this,locked);
+        }
+
+        internal static void StockExpedition(ChestHinge chest, System.Random rng,LimestoneGrotto.CavernType layout,
+            ExpeditionLoot rewards,bool den=false)
+        {
+            if(rewards!=null)
+            {
+                var cache=chest.gameObject.AddComponent<TreasureChest>();
+                int roll=rng.Next();
+                cache.Fill(rewards.Cavern(roll,layout,den),rng.Next(2)==0,true);
+                rewards.Finish(cache.tray,roll,den);
+                cache.Prize(den || layout==LimestoneGrotto.CavernType.Cathedral ? TradeGoods.Cup : TradeGoods.Gem);
+                chest.Stock(cache,false);
+                return;
+            }
             var prizes=Resources.LoadAll<WeaponDefinition>("Arsenal")
                 .Where(w=>w.worldPrefab && w.worldPrefab.GetComponent<WeaponPickup>())
                 .OrderBy(w=>w.Label,System.StringComparer.Ordinal).ToArray();
@@ -88,7 +174,22 @@ namespace DungeonGen
             if(themed.Length>0)prizes=themed;
             var loot=chest.gameObject.AddComponent<TreasureChest>();
             loot.Fill(prizes.Length>0 ? prizes[rng.Next(prizes.Length)] : null,rng.Next(2)==0,true);
+            if(Campaign.Active)loot.Prize(layout==LimestoneGrotto.CavernType.Cathedral?TradeGoods.Cup:TradeGoods.Gem);
             chest.Stock(loot,false);
+        }
+
+        void Prize(string key)
+        {
+            // Keep pre-existing pickups at their authored positions. Their
+            // coordinates are also save keys in suspended expeditions.
+            bool pair=tray.GetComponentsInChildren<HealingFlask>(true).Length>1;
+            bool relic=tray.GetComponentInChildren<RelicPickup>(true);
+            float x=pair ? 0 : .195f;
+            var pos=tray.position+tray.rotation*new Vector3(x,relic && pair ? .666f : .585f,
+                relic && pair ? -.05f : -.21f);
+            var piece=TradeGoods.Find(pos,key);
+            piece.transform.SetParent(tray,true);
+            piece.transform.localScale*=key==TradeGoods.Gem?.88f:.67f;
         }
 
         void Fill(WeaponDefinition prize, bool mana, bool pair)
@@ -123,7 +224,8 @@ namespace DungeonGen
             }
             var hit = go.GetComponent<Collider>();
             go.layer = gameObject.layer;
-            hit.isTrigger = true;
+            // Long weapons use separate physics shapes for the haft and head.
+            foreach(var shape in go.GetComponents<Collider>())shape.isTrigger=true;
             if (weapon && hit is BoxCollider box)
                 go.transform.localScale *= .74f / Mathf.Max(.01f,Vector3.Scale(box.size,go.transform.lossyScale).magnitude);
             var origin = hit is BoxCollider bounds ? go.transform.TransformPoint(bounds.center) : hit.bounds.center;

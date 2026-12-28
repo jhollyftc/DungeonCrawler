@@ -1,4 +1,5 @@
 using UnityEngine;
+using Form = DungeonGen.WeaponDefinition.Form;
 
 namespace DungeonGen
 {
@@ -9,6 +10,7 @@ namespace DungeonGen
     /// stays about motion, audio is a listener.
     ///
     /// Spell charging and release are local. Contacts use the world audio pool.
+    /// </summary>
     [RequireComponent(typeof(PlayerMelee))]
     [DisallowMultipleComponent]
     public class PlayerMeleeAudio : MonoBehaviour
@@ -27,6 +29,10 @@ namespace DungeonGen
         [SerializeField] private AudioClip[] heavyWhoosh;
         [Tooltip("Shield-bash whooshes (the thrust). Falls back to heavy, then light, if empty.")]
         [SerializeField] private AudioClip[] bashWhoosh;
+        [Header("Weapon accents")]
+        [SerializeField] AudioClip[] steelWhistle,airCut,massSweep,chainTug;
+        AudioSource accent;
+        int lastWhistle=-1,lastAir=-1,lastSweep=-1,lastTug=-1;
 
         [Header("Mix")]
         [Range(0f, 1f)][SerializeField] private float volume = 0.9f;
@@ -35,7 +41,55 @@ namespace DungeonGen
 
         PlayerMelee melee;
         int lastLight = -1, lastHeavy = -1, lastBash = -1;
-        AudioClip shove,ram;
+        AudioClip shove,ram,snap,rush,strap;
+        bool braced, bashConnected;
+        PlayerGuard guard;
+        SurfaceLibrary impacts;
+        AudioSource shield;
+        int lastBlock=-1,lastParry=-1,lastBreak=-1,brokenFrame=-1,guardFrame=-1;
+        internal bool PlayedGuard => guardFrame==Time.frameCount;
+
+        // Direct damage from vines and shades can bypass MeleeHitEffects.
+        void Defend(AudioClip[] clips,ref int last,float gain,float pitch=1)
+        {
+            if(!Has(clips))return;
+            int i=Pick(clips.Length,last);
+            if(!clips[i])return;
+            last=i;
+            guardFrame=Time.frameCount;
+            shield.pitch=pitch*Random.Range(.95f,1.045f);
+            CoopSession.PlayLocal(shield,clips[i],gain);
+        }
+
+        void Block(Vector3 direction,float absorbed)
+        {
+            // Poise breaks synchronously inside Mitigate before OnBlocked.
+            if(guard.SwordGuard && brokenFrame!=Time.frameCount && Has(impacts.parryClips))
+            {
+                Defend(impacts.parryClips,ref lastParry,impacts.parryVolume*.37f,.78f);
+                return;
+            }
+            if(brokenFrame!=Time.frameCount)
+                Defend(impacts.blockClips,ref lastBlock,impacts.blockVolume*Mathf.Lerp(.34f,.51f,Mathf.Clamp01(absorbed/18)));
+        }
+
+        void Parry(Vector3 direction,GameObject attacker) =>
+            Defend(impacts.parryClips,ref lastParry,impacts.parryVolume*.46f);
+
+        void BreakGuard()
+        {
+            if(!Has(impacts.breakClips))return;
+            brokenFrame=Time.frameCount;
+            Defend(impacts.breakClips,ref lastBreak,.59f);
+        }
+
+        static int Pick(int count,int previous)
+        {
+            if(count<=1)return 0;
+            if(previous<0 || previous>=count)return Random.Range(0,count);
+            int n=Random.Range(0,count-1);
+            return n>=previous?n+1:n;
+        }
         sealed class SpellSound
         {
             public readonly AudioClip charge, cast, hit;
@@ -72,7 +126,14 @@ namespace DungeonGen
         internal void IncludeSounds(CoopSession session)
         {
             session.Include(lightWhoosh);session.Include(heavyWhoosh);session.Include(bashWhoosh);
-            session.Include(shove,ram);
+            session.Include(steelWhistle);session.Include(airCut);session.Include(massSweep);session.Include(chainTug);
+            session.Include(shove,ram,snap,rush,strap);
+            if(impacts)
+            {
+                session.Include(impacts.blockClips);
+                session.Include(impacts.parryClips);
+                session.Include(impacts.breakClips);
+            }
             foreach(var pair in edgeSounds)session.Include(pair.swing,pair.hit);
             foreach(var spell in new[]{storm,flame,frost,bloom,spirit})
                 if(spell!=null)session.Include(spell.cast,spell.hit);
@@ -80,6 +141,15 @@ namespace DungeonGen
         void Awake()
         {
             melee = GetComponent<PlayerMelee>();
+            guard=GetComponent<PlayerGuard>();
+            if(guard && TryGetComponent<MeleeHitEffects>(out var hits) && hits.surfaceLibrary)
+            {
+                impacts=hits.surfaceLibrary;
+                shield=gameObject.AddComponent<AudioSource>();
+                shield.playOnAwake=false;
+                shield.spatialBlend=0;
+                AudioBus.Route(shield,impacts.guardMixerGroup ? impacts.guardMixerGroup : mixerGroup);
+            }
             for(int i=1;i<edgeSounds.Length;i++)
             {
                 string path="Feedback/Edges/"+(WeaponDefinition.Edge)i;
@@ -87,6 +157,9 @@ namespace DungeonGen
             }
             shove=Resources.Load<AudioClip>("Feedback/Shove");
             ram=Resources.Load<AudioClip>("Feedback/Ram");
+            snap=Resources.Load<AudioClip>("Feedback/ShieldSnap");
+            rush=Resources.Load<AudioClip>("Feedback/ShieldRush");
+            strap=Resources.Load<AudioClip>("Feedback/ShieldStrap");
             storm=new SpellSound("Stormcall");
             flame=new SpellSound("Sunspire");
             frost=new SpellSound("Winterbell");
@@ -111,18 +184,37 @@ namespace DungeonGen
             // Measured: 186 phantom voices against a real-voice budget of 32.
             source.Stop();
             AudioBus.Route(source, mixerGroup);
+            accent=gameObject.AddComponent<AudioSource>();
+            accent.playOnAwake=false;
+            accent.spatialBlend=0;
+            AudioBus.Route(accent,mixerGroup);
         }
 
         void OnEnable()
         {
+            if(guard && impacts)
+            {
+                guard.OnBlocked+=Block;
+                guard.OnParried+=Parry;
+                guard.OnGuardBroken+=BreakGuard;
+            }
             melee.OnAttackSwung += HandleSwung;
+            melee.OnImpact += BashContact;
             melee.SpellContact += Contact;
             melee.ElementContact += EdgeHit;
         }
 
         void OnDisable()
         {
+            if(guard && impacts)
+            {
+                guard.OnBlocked-=Block;
+                guard.OnParried-=Parry;
+                guard.OnGuardBroken-=BreakGuard;
+            }
             melee.OnAttackSwung -= HandleSwung;
+            melee.OnImpact -= BashContact;
+            braced=false;
             melee.SpellContact -= Contact;
             melee.ElementContact -= EdgeHit;
             hum.Stop();
@@ -131,6 +223,13 @@ namespace DungeonGen
 
         void LateUpdate()
         {
+            bool loading=melee.isActiveAndEnabled && melee.ChargeMeter>=0;
+            if(loading && !braced && strap)
+            {
+                source.pitch=Random.Range(.94f,1.04f);
+                CoopSession.PlayLocal(source,strap,volume*.42f);
+            }
+            braced=loading;
             var sound=melee.isActiveAndEnabled && melee.IsCharging ? Spell : null;
             float focus=sound!=null ? melee.Focus : 0;
             if (focus>0 && sound.charge && (!hum.isPlaying || hum.clip!=sound.charge))
@@ -146,10 +245,23 @@ namespace DungeonGen
             if (hum.volume<=0) hum.Stop();
         }
 
+        // The sweep can catch several targets across successive frames.
+        void BashContact(bool hit)
+        {
+            if(!hit || !melee.IsBashing || bashConnected)return;
+            bashConnected=true;
+            var clip=melee.QuickPush?shove:ram;
+            if(!clip)return;
+            var output=shield?shield:source;
+            output.pitch=Random.Range(.98f,1.04f)*(melee.QuickPush?1.06f:Mathf.Lerp(1.07f,.91f,melee.BashPower));
+            CoopSession.PlayLocal(output,clip,volume*(melee.QuickPush?.56f:.49f+.21f*melee.BashPower));
+        }
+
         void Contact(Vector3 point,bool echo)
         {
             var sound=Spell;
             if (sound==null) return;
+            if (!echo) AmbientDirector.Heavy(point);
             var spatial=AudioSpatial.Default;
             spatial.minDistance=2.85f;
             spatial.maxDistance=22f;
@@ -161,6 +273,7 @@ namespace DungeonGen
 
         void EdgeHit(Vector3 point)
         {
+            if (melee.HeavyBlade) AmbientDirector.Heavy(point);
             var hit=edgeSounds[(int)melee.Equipped.Element].hit;
             CoopSession.Cue(hit,volume*(melee.HeavyBlade?.66f:.48f),1,point);
             OneShotAudioPool.Play(hit,point,volume*(melee.HeavyBlade?.66f:.48f),
@@ -177,6 +290,7 @@ namespace DungeonGen
             }
             if (kind!=PlayerMelee.AttackKind.Bash && melee.Equipped)
             {
+                if(PlayWorkshopSwing(kind==PlayerMelee.AttackKind.Heavy))return;
                 var edge=edgeSounds[(int)melee.Equipped.Element].swing;
                 if (edge)
                 {
@@ -201,11 +315,12 @@ namespace DungeonGen
                     else PlayOneShot(lightWhoosh, ref lastLight);
                     break;
                 case PlayerMelee.AttackKind.Bash:
-                    var launch=melee.QuickPush?shove:ram;
+                    bashConnected=false;
+                    var launch=melee.QuickPush?snap:rush;
                     if(launch)
                     {
-                        source.pitch=Random.Range(.96f,1.04f);
-                        CoopSession.PlayLocal(source,launch,volume*(melee.QuickPush?.69f:.85f));
+                        source.pitch=Random.Range(.96f,1.04f)*(melee.QuickPush?1:1.14f-.22f*melee.BashPower);
+                        CoopSession.PlayLocal(source,launch,volume*(melee.QuickPush?.55f:.65f+.19f*melee.BashPower));
                         break;
                     }
                     if (Has(bashWhoosh)) PlayOneShot(bashWhoosh, ref lastBash);
@@ -215,23 +330,77 @@ namespace DungeonGen
             }
         }
 
+        // Separate sources keep the close steel transient independent of the
+        // lower air movement. Impact sounds still come from the struck surface.
+        bool PlayWorkshopSwing(bool heavy)
+        {
+            var w=melee.Equipped;
+            var form=w.form;
+            if(!Has(airCut) || !Has(massSweep) || !Has(steelWhistle) || !Has(lightWhoosh))return false;
+            bool thrust=form==Form.Spear || (form==Form.Halberd && melee.ComboStroke==0);
+            bool oath=w.name==Craftsmanship.LostBlade;
+            if(!oath && form is not (Form.Spear or Form.Halberd or Form.Greatsword or Form.Sabre
+                or Form.Rapier or Form.BeardedAxe or Form.Flail)) return false;
+            float pitch=Random.Range(.96f,1.04f)*(heavy?.88f:1);
+            void Layer(AudioSource channel,AudioClip[] pool,ref int last,float speed,float gain)
+            {
+                last=Pick(pool.Length,last);
+                channel.pitch=pitch*speed;
+                CoopSession.PlayLocal(channel,pool[last],volume*gain);
+            }
+            if(thrust || form==Form.Rapier || (oath && melee.ComboStroke==2))
+            {
+                Layer(source,airCut,ref lastAir,form==Form.Rapier?1.52f:1.34f/w.tempo,heavy?.76f:.62f);
+                if(form==Form.Rapier)Layer(accent,steelWhistle,ref lastWhistle,1.43f,.083f);
+                else Layer(accent,lightWhoosh,ref lastLight,1.28f,heavy?.47f:.29f);
+            }
+            else if(form==Form.Sabre || oath)
+            {
+                Layer(source,lightWhoosh,ref lastLight,oath?.94f:1.17f,heavy?.72f:.57f);
+                Layer(accent,steelWhistle,ref lastWhistle,oath?.78f:1.12f,oath?.057f:.093f);
+            }
+            else if(form is Form.Greatsword or Form.Halberd or Form.BeardedAxe)
+            {
+                bool sword=form==Form.Greatsword;
+                Layer(source,massSweep,ref lastSweep,sword?.84f:form==Form.Halberd?1.04f:1.31f,sword?.79f:.53f);
+                if(sword && Has(heavyWhoosh))Layer(accent,heavyWhoosh,ref lastHeavy,.94f,heavy?.7f:.51f);
+                else Layer(accent,airCut,ref lastAir,form==Form.Halberd?.84f:1.03f,.63f);
+            }
+            else if(form==Form.Flail && Has(chainTug))
+            {
+                Layer(source,airCut,ref lastAir,.85f,.72f);
+                Layer(accent,chainTug,ref lastTug,1.06f,heavy?.33f:.24f);
+            }
+            else return false;
+            var element=edgeSounds[(int)w.Element].swing;
+            if(element)CoopSession.PlayLocal(source,element,volume*(heavy?.46f:.32f));
+            return true;
+        }
+
         static bool Has(AudioClip[] clips) => clips != null && clips.Length > 0;
 
         void PlayOneShot(AudioClip[] clips, ref int lastIndex)
         {
             if (source == null || !Has(clips)) return;
 
-            int i = 0;
-            if (clips.Length > 1)
-            {
-                do { i = Random.Range(0, clips.Length); }
-                while (i == lastIndex);
-            }
+            // Two takes per stroke on the standard three-stroke combo.
+            int stroke=clips==lightWhoosh ? melee.ComboStroke : -1;
+            int i=stroke>=0 && stroke<3 && clips.Length==6
+                ? stroke*2+Pick(2,lastIndex-stroke*2) : Pick(clips.Length,lastIndex);
             lastIndex = i;
             if (clips[i] == null) return;
 
             source.pitch = Random.Range(pitchRange.x, pitchRange.y);
-            CoopSession.PlayLocal(source,clips[i], volume);
+            if(melee && melee.Equipped)source.pitch*=melee.Equipped.form switch
+            {
+                WeaponDefinition.Form.Rapier=>1.14f,
+                WeaponDefinition.Form.BeardedAxe=>.93f,
+                WeaponDefinition.Form.Flail=>.79f,
+                _=>1
+            };
+            if(melee.Equipped && melee.Equipped.TwoHanded)
+                source.pitch*=melee.Equipped.form==WeaponDefinition.Form.Greatsword?.81f:.91f;
+            CoopSession.PlayLocal(source,clips[i],volume*(clips==lightWhoosh ? .76f : .89f));
         }
     }
 }

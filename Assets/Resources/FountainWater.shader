@@ -26,6 +26,7 @@ Shader "Dungeon/Fountain water"
             TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
             CBUFFER_START(UnityPerMaterial)
             float4 _Flow;
+            float4 _AbbeyBasin;
             float _Cascade;
             CBUFFER_END
             struct Varyings {
@@ -45,6 +46,7 @@ Shader "Dungeon/Fountain water"
                 float t=_Time.y,clock=t+_Flow.y;
                 o.normalWS=float3(0,1,0);
                 o.coord=float3(-p.yx*200,0);
+                if(_AbbeyBasin.y>0)o.coord=float3(p.x,(p.z-_AbbeyBasin.x)/_AbbeyBasin.y,0);
                 if(_Cascade>.5){
                     float pressure=Pressure(t-.3*seed.x);
                     if(seed.z<.5){
@@ -108,6 +110,7 @@ Shader "Dungeon/Fountain water"
                     float2 slope=delta/max(.036,length(delta))*decay*(.36*cos(wave)+.18*sin(wave*1.8))+.29*noise;
                     // Rotation only, independent of the original FBX conversion scale.
                     n=normalize(float3(0,1,0)+SafeNormalize(TransformObjectToWorldDir(float3(-slope.y,-slope.x,0),false))*length(slope));
+                    if(_AbbeyBasin.y>0)n=normalize(float3(0,1,0)+TransformObjectToWorldDir(float3(-slope.x,0,-slope.y),false));
                     distortion=slope*.025;
                     float depth=max(0,LinearEyeDepth(SampleSceneDepth(screen),_ZBufferParams)-LinearEyeDepth(input.positionCS.z,_ZBufferParams));
                     float edge=1-smoothstep(.002,.048,depth);

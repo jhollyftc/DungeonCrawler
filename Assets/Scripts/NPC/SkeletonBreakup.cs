@@ -17,6 +17,13 @@ namespace DungeonGen
         internal Transform Pelvis { get; private set; }
         internal float SettledAt { get; private set; }
 
+        void Awake()
+        {
+            if(!body || !body.sharedMesh)return;
+            CreatureWear.Prepare(body.sharedMesh);
+            if(body.sharedMesh.name=="Skeleton_Wrists")CreatureWear.Prepare(separatedSkin);
+        }
+
         internal void RememberDeath(GameObject killer)
         {
             if(Conjured || !body || !killer || !killer.GetComponentInParent<FirstPersonController>() ||
@@ -39,7 +46,7 @@ namespace DungeonGen
             SettledAt=Time.time+.72f;
             if (released || !body || !separatedSkin || seams == null || seams.Length == 0) return;
             released = true;
-            body.sharedMesh = separatedSkin;
+            body.sharedMesh = TryGetComponent<CreatureWear>(out var wear)?wear.FallenSkin(separatedSkin):separatedSkin;
             // Detached limbs can now roll beyond the original animation bounds.
             body.updateWhenOffscreen = true;
             if (TryGetComponent<SkeletonFingers>(out var fingers) && fingers.hands)

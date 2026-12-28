@@ -17,7 +17,7 @@ namespace DungeonGen
         float nextCheck;
         bool close;
 
-        internal static void Install(GameObject go,int seed,bool entry)
+        internal static void Install(GameObject go,int seed,bool entry,bool abbey=false)
         {
             var model=go.GetComponent<MeshRenderer>();
             if(!model || model.sharedMaterials.Length!=2)return;
@@ -36,6 +36,16 @@ namespace DungeonGen
             var child=flow.water=new GameObject("Falling water");
             child.transform.SetPositionAndRotation(t.position,Quaternion.LookRotation(-t.right,t.forward));
             child.transform.SetParent(t,true);
+            if(abbey)
+            {
+                // Map the cascade's endpoints to the throat and surface of the Abbey basin.
+                const float level=.427f, throatHeight=.98f, throatDepth=.229f, length=1.39f;
+                float height=(throatHeight-level)/.476f;
+                child.transform.localRotation=Quaternion.identity;
+                child.transform.localScale=new Vector3(1,height,length);
+                child.transform.localPosition=new Vector3(0,level-.502f*height,throatDepth-.48f*length);
+                flow.pool.SetVector("_AbbeyBasin",new Vector4(child.transform.localPosition.z,length,0,0));
+            }
             if(!cascade)cascade=BuildCascade();
             child.AddComponent<MeshFilter>().sharedMesh=cascade;
             var mr=child.AddComponent<MeshRenderer>();
@@ -48,7 +58,7 @@ namespace DungeonGen
             source.spatialBlend=1;
             source.rolloffMode=AudioRolloffMode.Linear;
             source.minDistance=.75f;
-            source.maxDistance=7.5f;
+            source.maxDistance=6f;
             source.playOnAwake=false;
             source.loop=true;
             source.dopplerLevel=0;
@@ -75,7 +85,7 @@ namespace DungeonGen
             sound.Stop();
             sound.clip=rate==0?null:Resources.Load<AudioClip>(thin?"FountainTrickle":"FountainCurrent");
             sound.pitch=(state==State.Silt?.82f:1)+.045f*Mathf.Sin(phase);
-            volume=thin?.19f:.32f;
+            volume=thin?.049f:.072f;
             close=false;
             nextCheck=0;
         }

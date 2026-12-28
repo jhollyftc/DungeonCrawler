@@ -103,6 +103,11 @@ namespace DungeonGen
             float age=Time.time-releasedAt;
             draw=target>0 ? target : Mathf.MoveTowards(draw,0,Time.deltaTime*(age<.12f?28:6));
             float ring=age<.32f ? Mathf.Sin(age*82)*Mathf.Exp(-age*16) : 0;
+            Pose(draw,ring);
+        }
+
+        internal void Pose(float draw,float ring)
+        {
             float flex=draw-.16f*ring;
             tint.SetColor(Emission,new Color(.84f,.75f,.63f)+new Color(.65f,2.3f,3.8f)*draw);
             limbs.SetPropertyBlock(tint);

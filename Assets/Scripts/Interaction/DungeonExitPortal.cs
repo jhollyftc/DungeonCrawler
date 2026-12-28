@@ -65,7 +65,8 @@ namespace DungeonGen
 
         public void Interact(Transform interactor)
         {
-            if (FloorTransition.Active) return;
+            // Sandbox only. Campaign players walk back or use the recall gem.
+            if (FloorTransition.Active || Campaign.Active) return;
 
             var vis = FindObjectOfType<DungeonVisualizer>();
             if (vis == null)
@@ -95,7 +96,7 @@ namespace DungeonGen
         /// makes consecutive runs share most of their bits and start producing visibly
         /// similar dungeons.
         /// </summary>
-        static int DeriveSeed(int seed, int depth)
+        internal static int DeriveSeed(int seed, int depth)
         {
             unchecked
             {

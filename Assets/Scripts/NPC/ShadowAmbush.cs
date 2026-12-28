@@ -13,6 +13,8 @@ namespace DungeonGen
         PlayerRoomTracker tracker;
         System.Random rng, roomRandom;
         readonly HashSet<Room> pending=new();
+        readonly HashSet<Room> secondWave=new();
+        float nextWave;
         float hallwayAt;
         bool waitingForClear;
         int remaining, solid, occupied, voiceIndex;
@@ -21,6 +23,38 @@ namespace DungeonGen
         ShadowSpirit active;
         readonly List<Vector3> spent=new();
         readonly Collider[] contacts=new Collider[32];
+
+        [System.Serializable]
+        internal sealed class Memory
+        {
+            public int remaining;
+            public float cooldown;
+            public List<int> pending=new(), repeat=new();
+            public float waveDelay;
+            public List<Vector3> spent;
+        }
+        internal Memory Remember()
+        {
+            var state=new Memory{remaining=remaining,cooldown=Mathf.Max(0,hallwayAt-Time.time),spent=new(spent)};
+            foreach(var room in pending)state.pending.Add(gen.Rooms.IndexOf(room));
+            foreach(var room in secondWave)state.repeat.Add(gen.Rooms.IndexOf(room));
+            state.waveDelay=Mathf.Max(0,nextWave-Time.time);
+            return state;
+        }
+        internal void Restore(Memory state)
+        {
+            if(state.spent==null || state.pending==null)return;
+            remaining=state.remaining;
+            hallwayAt=Time.time+state.cooldown;
+            spent.Clear();spent.AddRange(state.spent);
+            secondWave.Clear();
+            nextWave=Time.time+state.waveDelay;
+            if(state.repeat!=null)foreach(int i in state.repeat)
+                if(i>=0 && i<gen.Rooms.Count)secondWave.Add(gen.Rooms[i]);
+            pending.Clear();
+            foreach(var i in state.pending)
+                if(i>=0 && i<gen.Rooms.Count)pending.Add(gen.Rooms[i]);
+        }
 
         internal void Build(DungeonVisualizer dungeon,PlayerRoomTracker player,int budget,float shrineChance)
         {
@@ -33,9 +67,26 @@ namespace DungeonGen
             solid=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             occupied=solid|LayerMask.GetMask("NPC");
             roomRandom=new System.Random(gen.DecorSalt(91343));
+            bool limited=level.TryGetComponent<DungeonPopulation>(out var stock) && stock.hollowShades.overrideDefaults;
+            foreach(var site in gen.Regions.Sites)
+            {
+                if(site.Definition.habitat!=RegionDefinition.Habitat.Haunted)continue;
+                var room=gen.RoomAt(site.Cell);
+                if(room==null || (limited && pending.Count>=budget))continue;
+                pending.Add(room);
+                if(!limited)secondWave.Add(room);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if(DepthReviewProbe.Active)Debug.Log($"Regional residents Haunted {room.Type}: {(!limited?2:1)} shade encounters");
+#endif
+            }
             foreach(var room in gen.Rooms)
-                if((room.Type is RoomType.Shrine or RoomType.Reliquary) && roomRandom.NextDouble()<shrineChance)
+                if(!gen.Regions.HasResidents(room) && (pending.Count<budget || !limited) && (room.Type is RoomType.Shrine or RoomType.Reliquary) && roomRandom.NextDouble()<shrineChance)
                     pending.Add(room);
+            if(limited)
+            {
+                remaining=Mathf.Max(0,budget-pending.Count);
+                stock.hollowShades.placed+=budget;
+            }
             hallwayAt=Time.time+22;
             checkAt=Time.time+2;
             last=Vector3.positiveInfinity;
@@ -60,7 +111,8 @@ namespace DungeonGen
             var room=other?gen.RoomAt(cell):tracker.CurrentRoom;
             bool shrine=room!=null;
             if(shrine){
-                if(room.Type is not (RoomType.Shrine or RoomType.Reliquary) || pending.Count==0)return;
+                if(pending.Count==0 || (!pending.Contains(room) && room.Type!=RoomType.Shrine))return;
+                if(Time.time<nextWave && gen.Regions.Heart(room)==RegionDefinition.Habitat.Haunted)return;
             }else if(remaining<=0 || Time.time<hallwayAt || gen.IsCrawlwayCell(cell) ||
                 gen.IsChamberCell(cell))return;
             var hero=other?CoopSession.Ally:tracker.player;
@@ -116,7 +168,8 @@ namespace DungeonGen
                     (!own && (site.Type!=RoomType.Reliquary || !pending.Contains(site))))continue;
                 point.y=level.transform.position.y+tile.y*level.cellSize;
                 if(!TryRise(point,cam,target,forward,roomRandom,true))continue;
-                pending.Remove(site);
+                if(secondWave.Remove(site))nextWave=Time.time+14;
+                else pending.Remove(site);
                 return;
             }
         }

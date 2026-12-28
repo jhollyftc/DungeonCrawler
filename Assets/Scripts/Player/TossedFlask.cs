@@ -44,7 +44,9 @@ namespace DungeonGen
             var empty = new MaterialPropertyBlock();
             source.GetComponent<MeshRenderer>().GetPropertyBlock(empty);
             empty.SetFloat("_Drink",1);
-            go.GetComponent<MeshRenderer>().SetPropertyBlock(empty);
+            var glass=go.GetComponent<MeshRenderer>();
+            glass.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.On;
+            glass.SetPropertyBlock(empty);
             var bottle = go.AddComponent<TossedFlask>();
             bottle.impact = impact;
             bottle.tap = tap;

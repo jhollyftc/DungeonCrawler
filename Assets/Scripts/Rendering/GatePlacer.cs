@@ -226,6 +226,7 @@ namespace DungeonGen
             // survives the registry wins and the rest are ignored.
             int levers = 0;
             var nearPlaced = new HashSet<int>();
+            var farPlaced = new HashSet<int>();
             foreach (var g in gen.Gates)
             {
                 bool tookNear = false, tookFar = false;
@@ -296,7 +297,7 @@ namespace DungeonGen
                         wallFaces.Claim(gen.Grid.Index(spec.Cell), wallDir);
                     }
                     if (spec.NearSide) { tookNear = true; nearPlaced.Add(spec.GateIndex); }
-                    else tookFar = true;
+                    else { tookFar = true; farPlaced.Add(spec.GateIndex); }
 
                     // Write back which candidate was actually BUILT, so the gizmo can show the
                     // lever rather than every face that was considered. LeverSpec is a struct,
@@ -324,12 +325,11 @@ namespace DungeonGen
             // rather than merely opened, so nothing can toggle it shut again later.
             for (int i = 0; i < gen.Gates.Count; i++)
             {
-                if (!gates.TryGetValue(i, out var gate) || nearPlaced.Contains(i)) continue;
+                if (!gates.TryGetValue(i, out var gate)) continue;
+                if (nearPlaced.Contains(i) && (!gen.Gates[i].RequiresReturnLever || farPlaced.Contains(i))) continue;
 
-                Debug.LogWarning($"[Gates] {gen.Gates[i].Label} at {gen.Gates[i].Cell} could not place a " +
-                                 "NEAR-side lever on any candidate face — every one is unusable (not solid, " +
-                                 "refuses wall mounts, or already claimed). Leaving the way OPEN rather than " +
-                                 "shipping a gate that can only be opened from the far side.");
+                string side = nearPlaced.Contains(i) ? "return" : "entrance";
+                Debug.LogWarning($"[Gates] Leaving {gen.Gates[i].Label} at {gen.Gates[i].Cell} open. No usable {side} lever.");
 
                 if (gate is Portcullis)
                 {
@@ -357,7 +357,7 @@ namespace DungeonGen
 
             // PER-GATE COUNTS, because the total answers nothing. "2 gates, 3 levers" leaves the
             // only question that matters unanswered — WHICH side is the missing one on. A gate
-            // with near 1 / far 0 is correct and openable; a gate with near 0 is a softlock and
+            // with near 1 / far 0 only works for single-sided entry. An unsafe gate
             // should already have been neutralised above. Reporting the totals alone meant
             // walking the dungeon to find out which had happened.
             var sb = new System.Text.StringBuilder();

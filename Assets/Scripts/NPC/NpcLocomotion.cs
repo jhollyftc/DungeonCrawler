@@ -32,7 +32,7 @@ namespace DungeonGen
     [RequireComponent(typeof(NavMeshAgent))]
     [RequireComponent(typeof(CharacterController))]
     [DisallowMultipleComponent]
-    public class NpcLocomotion : MonoBehaviour
+    public class NpcLocomotion : MonoBehaviour, IMoveIntent
     {
         [Header("Motion")]
         [Tooltip("Degrees per second the body turns to face its travel direction. The agent's own rotation is disabled — we steer the capsule, so we own the turn.")]
@@ -95,6 +95,10 @@ namespace DungeonGen
         /// computed after correction, so it can't lie this way.
         /// </summary>
         public float CurrentSpeed => new Vector3(trueVelocity.x, 0f, trueVelocity.z).magnitude;
+        public float IntendedSpeed { get; private set; }
+        SkeletonGuard shield;
+        int doorMask;
+        internal float DoorBrace { get; private set; }
 
         /// <summary>
         /// trueVelocity expressed in the NPC's own local space (x = right, y = forward).
@@ -133,6 +137,7 @@ namespace DungeonGen
 
         /// <summary>Scales movement speed. Carry load, injury, stagger. 1 = normal.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
+        Health condition;
         internal float ElementSpeed { get; set; } = 1f;
 
         const float arriveSlack = 0.35f;
@@ -221,6 +226,9 @@ namespace DungeonGen
 
         void Awake()
         {
+            condition=GetComponent<Health>();
+            shield=GetComponent<SkeletonGuard>();
+            if (shield) doorMask=LayerMask.GetMask("Doors","DoorBarred");
             Agent = GetComponent<NavMeshAgent>();
             Controller = GetComponent<CharacterController>();
 
@@ -286,6 +294,7 @@ namespace DungeonGen
             // "blocked" or the NPC stutters at the start of every walk.
             Vector3 want = Agent.pathPending ? Vector3.zero : Agent.desiredVelocity * SpeedMultiplier;
             want *= ElementSpeed;
+            if(condition && condition.Wear)want*=condition.Wear.Speed;
 
             if (debugNav) TickNavDebug(want);
 
@@ -332,6 +341,13 @@ namespace DungeonGen
             }
             if(Time.time<unsteadyUntil && Controller.isGrounded)
                 horizontalIntent+=LimestoneGrotto.CurrentAt(transform.position)*dt;
+            IntendedSpeed=want.magnitude;
+            if (shield)
+            {
+                bool pushing=dt>0 && IntendedSpeed>.1f && plowTimer<=0 && impulseTimer<=0 &&
+                    !CoopSession.Predicting && LeadWithShield(ref horizontalIntent,dt);
+                DoorBrace=Mathf.MoveTowards(DoorBrace,pushing ? 1 : 0,dt*(pushing ? 8 : 4));
+            }
             Vector3 motion = horizontalIntent + Vector3.up * verticalVelocity * dt;
 
             Vector3 beforePos = transform.position;
@@ -525,6 +541,24 @@ namespace DungeonGen
                 Agent.nextPosition = transform.position;
         }
 
+        // A shield and drawn sword lead the walking capsule by about half a
+        // metre. Give the actual hinge that lead time, including in a crowd.
+        bool LeadWithShield(ref Vector3 motion, float dt)
+        {
+            Vector3 dir=motion.normalized;
+            if (Vector3.Dot(dir,transform.forward)<.65f) return false;
+            Vector3 chest=transform.position+Vector3.up*1.13f;
+            const float radius=.24f, reach=.82f;
+            if (!Physics.SphereCast(chest,radius,dir,out var hit,reach-radius+motion.magnitude,
+                doorMask,QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal,dir)>-.36f ||
+                !hit.rigidbody || !hit.rigidbody.TryGetComponent<PhysicsDoor>(out var door)) return false;
+            float travel=Mathf.Max(0,hit.distance+radius-.63f);
+            motion=Vector3.ClampMagnitude(motion,travel);
+            if (!door.IsLocked && !hit.rigidbody.isKinematic)
+                door.Push(hit.point,dir,Mathf.Clamp(IntendedSpeed, .65f,1.7f)*dt*48f);
+            return true;
+        }
+
         void FaceMovement(Vector3 want, float dt)
         {
             // A brain that explicitly aimed us owns the facing this frame — don't also
@@ -568,7 +602,9 @@ namespace DungeonGen
         /// <summary>Turn to look at a point, ignoring pitch. For idling, talking, aiming a throw.
         /// Takes ownership of the facing for this frame — FaceMovement stands down so the
         /// two can't rotate the body against each other (see FaceMovement).</summary>
-        public void FaceTowards(Vector3 world)
+        public void FaceTowards(Vector3 world) => FaceTowards(world,turnSpeed);
+
+        internal void FaceTowards(Vector3 world,float speedLimit)
         {
             facingLockedFrame = Time.frameCount;
 
@@ -577,7 +613,7 @@ namespace DungeonGen
             if (flat.sqrMagnitude < 0.0004f) return;
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation, Quaternion.LookRotation(flat.normalized, Vector3.up),
-                turnSpeed * Time.deltaTime);
+                Mathf.Min(speedLimit,turnSpeed) * Time.deltaTime);
         }
 
         /// <summary>

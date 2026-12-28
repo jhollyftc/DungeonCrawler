@@ -10,6 +10,12 @@ namespace DungeonGen
         public Attack CurrentAttack { get; private set; }
         public bool Attacking => CurrentAttack != Attack.None;
         public event System.Action<Attack> Contact;
+        internal static event System.Action<Vector3,float> SlamImpact;
+        internal void HookContact(Vector3 target)
+        {
+            if(CurrentAttack==Attack.Hook)
+                SlamImpact?.Invoke(Vector3.Lerp(target,transform.position,.26f),cavernTroll?.85f:.7f);
+        }
         internal Vector3 GroundContact
         {
             get
@@ -95,6 +101,8 @@ namespace DungeonGen
             if (!Attacking || cancelling || contacted || AttackAge<ContactTime) return;
             contacted=true;
             if(CurrentAttack==Attack.Hurl)return;
+            if(CurrentAttack==Attack.Slam || CurrentAttack==Attack.Stomp)
+                SlamImpact?.Invoke(GroundContact,(cavernTroll?1.42f:1.16f)*(CurrentAttack==Attack.Stomp?.78f:1));
             if (feedback && CurrentAttack!=Attack.Hook)
             {
                 bool stomp=CurrentAttack==Attack.Stomp;

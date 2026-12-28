@@ -34,7 +34,8 @@ namespace DungeonGen
         [Header("Buried Kingdom score")]
         [Range(0,1)] public float musicVolume=.18f;
         readonly DungeonScore score=new();
-        void OnDisable()=>score.Stop();
+        void OnDisable(){ReleaseFocus();score.Stop(); if(distant)distant.Stop();}
+        void OnDestroy(){if(distant)AudioOcclusion.Unregister(distant);}
 
         [Header("Routing")]
         [Tooltip("Mixer group for the always-on drone. Route to Ambient/Base.")]
@@ -66,7 +67,8 @@ namespace DungeonGen
 
         DungeonVisualizer vis;
         PlayerRoomTracker tracker;
-        Layer baseLayer, roomLayer;
+        Layer baseLayer, roomLayer, regionLayer;
+        float regionGain;
         AudioProfile current;
 
         /// <summary>A crossfading pair of sources playing one looping clip.</summary>
@@ -75,6 +77,7 @@ namespace DungeonGen
             AudioSource a, b;
             bool onB;
             AudioClip target;
+            public AudioClip Target=>target;
 
             public Layer(Transform parent, string name, AudioMixerGroup group)
             {
@@ -189,6 +192,8 @@ namespace DungeonGen
             {
                 current = p;
                 currentRoom = room;
+                if (room?.Type is RoomType.Shrine or RoomType.Reliquary && Time.time>=vigilAt)
+                    nextDistant=Mathf.Min(nextDistant,Mathf.Max(distantUntil+9,Time.time+6));
                 if (nextOneShot >= 0) nextOneShot = Mathf.Max(nextOneShot, 1.2f);
                 baseLayer.Play(p != null ? p.ambientBaseLayer : null);
                 roomLayer.Play(RoomAir(space));
@@ -196,12 +201,27 @@ namespace DungeonGen
             }
 
             float dt = Time.deltaTime;
+            Focus(dt);
             TickAtmosphere(space,dt);
             if(tracker && tracker.HasPlayer && level!=null)
-                score.Tick(level,tracker.player,space,musicVolume * GameOptions.Music,Time.time<quietUntil && Time.time>=combatUntil);
+                score.Tick(level,tracker.player,space,musicVolume * GameOptions.Music * Mathf.Pow(10,scoreDb*.05f),Time.time<quietUntil && Time.time>=combatUntil);
             else score.Stop();
             baseLayer.Tick(dt, crossfadeSeconds, volume * airGain);
             roomLayer.Tick(dt, crossfadeSeconds, volume * airGain * roomGain);
+            RegionDefinition habitat=null;
+            float weight=0;
+            if(space.Valid && tracker && tracker.HasPlayer && vis.Generator?.Regions is { Any:true } field &&
+                room?.Type is not (RoomType.Start or RoomType.Exit))
+            {
+                Vector3 point=(tracker.player.position-vis.transform.position)/vis.cellSize;
+                int i=field.Strongest(point-new Vector3(.5f,0,.5f),out weight);
+                if(i>=0)habitat=field.Sites[i].Definition;
+            }
+            var loop=habitat ? habitat.ambience : null;
+            // A few rooms already play the pocket's bed. Avoid two copies of one loop.
+            regionLayer.Play(loop==baseLayer.Target || loop==roomLayer.Target?null:loop);
+            regionGain=Mathf.Lerp(regionGain,habitat?weight*habitat.gain:0,1-Mathf.Exp(-dt*2));
+            regionLayer.Tick(dt,crossfadeSeconds,volume*airGain*roomGain*regionGain);
             if (Time.time >= quietUntil && space.Kind != SpaceKind.Crawlway) TickOneShots(dt);
         }
 
@@ -256,6 +276,7 @@ namespace DungeonGen
             // centrally owned, and a second private pool would be a second budget nobody is
             // tracking — the F7 overlay would show them competing without showing why.
             previous = clip;
+            lastScatter = Time.time;
             OneShotAudioPool.Play(clip, point, oneShotVolume * scatterGain,
                                   Random.Range(oneShotPitchRange.x, oneShotPitchRange.y),
                                   oneShotGroup, p.oneShotSpatial);
@@ -391,7 +412,7 @@ namespace DungeonGen
         ///
         /// Costs at most a dozen casts per one-shot, which fire seconds apart.
         /// </summary>
-        bool Audible(Vector3 worldPoint) => AudioOcclusion.Sample(worldPoint) < 0.5f;
+        bool Audible(Vector3 worldPoint) => AudioOcclusion.Manager.Direct(worldPoint);
 
         /// <summary>
         /// A point in the cell, raised to a random height within the OPEN COLUMN above it.
@@ -430,7 +451,7 @@ namespace DungeonGen
 
         /// <summary>
         /// Created ONCE and deliberately NOT registered in DungeonVisualizer.GeneratedRoots.
-        /// That list is for roots rebuilt on every generate; these four sources are owned by a
+        /// That list is for roots rebuilt on every generate; these sources are owned by a
         /// persistent component and are RETARGETED rather than respawned, so listing them would
         /// destroy the beds on every F1 and restart them from silence. The rule the list
         /// encodes — "anything created per generate must be cleaned per generate" — is
@@ -444,6 +465,7 @@ namespace DungeonGen
             score.Bind(root.transform,baseGroup ? baseGroup : roomGroup);
             baseLayer = new Layer(root.transform, "Base", baseGroup);
             roomLayer = new Layer(root.transform, "Room", roomGroup);
+            regionLayer = new Layer(root.transform, "Region", roomGroup);
         }
 
     }

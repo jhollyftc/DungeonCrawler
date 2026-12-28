@@ -51,7 +51,7 @@ public sealed partial class KoboldBodyLanguage : MonoBehaviour
         AdvanceFeet(Time.deltaTime);
         AdvanceAttack();
         AdvanceReactions();
-        injury = Mathf.MoveTowards(injury, health ? health.WoundSeverity : 0, Time.deltaTime * 3);
+        injury = Mathf.MoveTowards(injury, health ? Mathf.Lerp(health.Strain,health.WoundSeverity,.31f) : 0, Time.deltaTime * 3);
         strain = injury * (1 - weight) * (1 - Mathf.Clamp01(reaction));
         float effort = motionTime * 7.1f + side;
         pant = .5f + .5f * Mathf.Sin(effort + .42f * Mathf.Sin(.56f * effort));
@@ -86,10 +86,11 @@ public sealed partial class KoboldBodyLanguage : MonoBehaviour
             side * (-13 * look + 16 * peek + 9 * watch - 10 * back));
 
         if (walk > 0) MoveTorso();
-        float limp = strain * walk * Mathf.Max(0, side * load);
+        float injurySide=health && health.Wear ? Mathf.Sign(health.Wear.Side) : side;
+        float limp = strain * walk * Mathf.Max(0, injurySide * load);
         float fold = strain * (.73f + .27f * pant) + .45f * limp;
-        bones[0].localPosition += height * new Vector3(.024f*side*strain, -.043f*fold, -.014f*strain);
-        bones[1].localRotation *= Quaternion.Euler(11*fold, 0, -side*9*fold);
+        bones[0].localPosition += height * new Vector3(.024f*injurySide*strain, -.043f*fold, -.014f*strain);
+        bones[1].localRotation *= Quaternion.Euler(11*fold, 0, -injurySide*9*fold);
         bones[2].localRotation *= Quaternion.Euler(9*fold, 5*side*strain, -side*5*limp);
         bones[3].localRotation *= Quaternion.Euler(-10*fold, -5*side*strain, 6*side*strain);
         AnimateFace(t, breath, lean, duck, watch, coil);

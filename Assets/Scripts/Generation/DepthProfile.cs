@@ -264,9 +264,12 @@ namespace DungeonGen
         [Tooltip("The regions that may appear, with their own depth gates and caps.")]
         public List<RegionRule> regions = new List<RegionRule>();
 
-        /// <summary>How many regions a run at this depth gets. 0 below <c>regionMinDepth</c>.</summary>
+        [Tooltip("When assigned, use the atlas region counts and eligible lists instead of the legacy curve.")]
+        public DepthAtlas atlas;
+
         public int RegionCountAt(int depth)
         {
+            if(atlas!=null)return atlas.At(depth)?.count??0;
             if (depth < regionMinDepth || regionMaxCount <= 0) return 0;
             int n = regionBaseCount + Mathf.FloorToInt((depth - regionMinDepth) * regionCountPerDepth);
             return Mathf.Clamp(n, 0, regionMaxCount);
@@ -276,8 +279,9 @@ namespace DungeonGen
         public List<RegionRule> RegionsAt(int depth)
         {
             var legal = new List<RegionRule>();
-            if (regions == null) return legal;
-            foreach (var r in regions)
+            var choices=atlas!=null ? atlas.At(depth)?.regions : regions;
+            if (choices == null) return legal;
+            foreach (var r in choices)
                 if (r.definition != null && depth >= r.minDepth && r.weight > 0f) legal.Add(r);
             return legal;
         }

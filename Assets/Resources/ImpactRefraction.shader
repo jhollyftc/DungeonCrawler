@@ -71,6 +71,13 @@ Shader "Forgotten/Impact Refraction"
                     curl=.72;
                 }
 
+                if(_Wave.y==5)
+                {
+                    float shear=sin(i.xy.x*13+t*7)*cos(i.xy.y*11-t*5);
+                    float front=distance+.025*shear;
+                    force=Front(front,.11)-.5*Front(front+.105,.16);
+                    curl=.15*shear;
+                }
                 float mask=saturate(abs(force)*1.6)*gain*(1-smoothstep(.83,1,r));
                 clip(mask-.008);
                 float2 uv=GetNormalizedScreenSpaceUV(i.pos);

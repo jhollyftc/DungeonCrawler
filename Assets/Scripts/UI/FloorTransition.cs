@@ -11,13 +11,41 @@ namespace DungeonGen
         static FloorTransition current;
         public static bool Active => current != null;
 
+        bool binding;
+        Vector3 shrinePosition;
+        Quaternion shrineRotation;
+        float shrinePitch;
+
+        internal static bool BindAt(CampaignWing hall,FirstPersonController player)
+        {
+            if(!Begin(1,2,Campaign.Run.seed,.46f))return false;
+            current.binding=true;
+            current.shrinePosition=hall.transform.InverseTransformPoint(player.transform.position);
+            current.shrineRotation=Quaternion.Inverse(hall.transform.rotation)*player.transform.rotation;
+            current.shrinePitch=Mathf.DeltaAngle(0,player.cam.localEulerAngles.x);
+            return true;
+        }
+
+        internal static bool RestoreBinding(CampaignWing hall,FirstPersonController player,CharacterController body)
+        {
+            if(!current || !current.binding)return false;
+            body.enabled=false;
+            player.transform.SetPositionAndRotation(hall.transform.TransformPoint(current.shrinePosition),
+                hall.transform.rotation*current.shrineRotation);
+            player.FaceOpening(current.shrinePitch);
+            body.enabled=true;
+            return true;
+        }
+
         float opacity;
         Texture2D emblem;
         GUIStyle title, caption;
         string heading, direction;
 
-        public static bool Begin(int from, int to, int? seed, float fadeSeconds = .35f)
+        public static bool Begin(int from, int to, int? seed, float fadeSeconds = .35f, bool returningHome = false, bool resumeLink = false)
         {
+            if(Campaign.Active && (!DepthAtlas.Current.Playable(to) ||
+                to>from && Campaign.Run.gear?.RouteClear(to)!=true))return false;
             if (Active || !CoopSession.Travel(from,to,ref seed)) return false;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex < 0 && (!Application.isEditor || string.IsNullOrEmpty(scene.path)))
@@ -32,11 +60,19 @@ namespace DungeonGen
             current.heading = $"Depth {to:00}";
             current.direction = to > from ? "D E S C E N D I N G" :
                 to < from ? "A S C E N D I N G" : "R E B U I L D I N G";
+            if (Campaign.Active)
+            {
+                current.heading = resumeLink || !returningHome && to>from ? Campaign.Region(to)+"   ·   "+to :
+                    returningHome || Campaign.Run.stage == Campaign.Stage.Sanctuary ? "Sanctuary" : Campaign.Region(to);
+                current.direction = returningHome && Campaign.Run.trial ? "T H E   W A R D" :
+                    resumeLink ? "T H R O U G H   T H E   V E I L" : returningHome ? "F I N D S   S E C U R E D" : to > from ? "D E S C E N D I N G" :
+                    Campaign.Run.Bound ? "B O U N D   O N C E   M O R E" : "A W A K E N I N G";
+            }
             current.StartCoroutine(current.Reload(scene, to, seed, Mathf.Max(0f, fadeSeconds)));
             return true;
         }
 
-        public static void Enter(string destination, float duration)
+        public static void Enter(string destination, float duration,int previewDepth=0,int? seed=null)
         {
             if (Active) return;
             var root = new GameObject("Dungeon entrance");
@@ -44,7 +80,13 @@ namespace DungeonGen
             current = root.AddComponent<FloorTransition>();
             current.heading = "The Dungeon";
             current.direction = "D E S C E N D I N G";
-            current.StartCoroutine(current.Reload(default, 0, CoopSession.Seed, duration, destination));
+            if (Campaign.Active)
+            {
+                current.heading = Campaign.Run.Place;
+                current.direction = Campaign.Run.stage == Campaign.Stage.Cell ? "A W A K E N I N G" : "R E T U R N I N G";
+            }
+            else if(previewDepth>0)current.heading=$"Depth {previewDepth}   ·   {PrisonAscent.Name(previewDepth)}";
+            current.StartCoroutine(current.Reload(default,previewDepth,seed??CoopSession.Seed,duration,destination));
         }
 
         IEnumerator Reload(Scene scene, int depth, int? seed, float duration, string destination = null)
@@ -56,11 +98,19 @@ namespace DungeonGen
                 // Present the fully opaque frame before scene activation. Generation
                 // and the NavMesh bake still require the main thread.
                 yield return null;
-                DungeonVisualizer.PendingDepth = destination == null ? depth : (int?)null;
+                DungeonVisualizer.PendingDepth = destination == null || depth>0 ? depth : (int?)null;
                 DungeonVisualizer.PendingSeed = seed;
                 AsyncOperation loading;
                 if (destination != null)
-                    loading = SceneManager.LoadSceneAsync(destination);
+                {
+#if UNITY_EDITOR
+                    if (!Application.CanStreamedLevelBeLoaded(destination))
+                        loading = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                            "Assets/Scenes/" + destination + ".unity", new LoadSceneParameters(LoadSceneMode.Single));
+                    else
+#endif
+                        loading = SceneManager.LoadSceneAsync(destination);
+                }
                 else
 #if UNITY_EDITOR
                 if (scene.buildIndex < 0)
@@ -113,6 +163,12 @@ namespace DungeonGen
             float scale = Mathf.Min(w / 1100f, h / 900f);
             GUI.color = new Color(0.025f, 0.042f, 0.063f, opacity);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
+            if(binding)
+            {
+                GUI.color=oldColor;
+                GUI.depth=oldDepth;
+                return;
+            }
             float ink = opacity * opacity;
             GUI.color = new Color(1, 1, 1, ink);
             float size = 344 * scale;

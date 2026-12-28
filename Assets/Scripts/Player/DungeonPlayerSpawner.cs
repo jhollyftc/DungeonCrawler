@@ -116,9 +116,36 @@ namespace DungeonGen
                     "GeneratedMesh mode has a collider built in if you want to verify the controller itself.");
             }
 
+            // A staircase can occupy the start room's nominal centre. A campaign
+            // landing also anchors the return search and the well's route check.
+            if (Campaign.Active && (Mathf.Abs(spawn.y-playerHeight*.5f-floorWorld.y)>.36f ||
+                Physics.CheckCapsule(spawn-Vector3.up*.46f,spawn+Vector3.up*.46f,.37f,~0,QueryTriggerInteraction.Ignore)))
+            {
+                float nearest=float.MaxValue;
+                foreach(var cell in room.Bounds.allPositionsWithin)
+                {
+                    if(cell.y!=fc.y || !room.Contains(cell) || room.Holes.Contains(cell) ||
+                        gen.Grid[cell]!=CellType.Room)continue;
+                    var point=transform.position+((Vector3)cell+new Vector3(.5f,0,.5f))*vis.cellSize;
+                    float distance=(point-floorWorld).sqrMagnitude;
+                    if(distance>=nearest || !Physics.Raycast(point+Vector3.up*.36f,Vector3.down,out var ground,
+                        .58f,1,QueryTriggerInteraction.Ignore) || ground.normal.y<.95f ||
+                        Physics.CheckCapsule(ground.point+Vector3.up*.46f,ground.point+Vector3.up*1.47f,
+                            .4f,~0,QueryTriggerInteraction.Ignore) ||
+                        !UnityEngine.AI.NavMesh.SamplePosition(ground.point,out _,.49f,UnityEngine.AI.NavMesh.AllAreas))continue;
+                    spawn=ground.point+Vector3.up*(playerHeight*.5f+.05f);
+                    nearest=distance;
+                }
+            }
+            var wing = GetComponentInChildren<CampaignWing>();
+            Vector3 landing = spawn;
+            if (wing && Campaign.Run.stage!=Campaign.Stage.Expedition)
+                spawn = wing.WakePoint + Vector3.up * (playerHeight * .5f + .075f);
+
             GameObject player = playerPrefab != null
                 ? SpawnFromPrefab(spawn)
                 : BuildDefaultPlayer(spawn);
+            if (Campaign.Active) player.AddComponent<CampaignPlayer>().Setup(wing, landing);
 
             Debug.Log($"[Spawner] Player spawned in room {gen.Rooms.IndexOf(room)} ({room.Type}) at {spawn}" +
                       (playerPrefab != null ? " (prefab)" : " (default code-built rig)"));

@@ -16,6 +16,7 @@ namespace DungeonGen
             public Vector3 p, axis, normal;
             public float phase;
             public Walker insect;
+            public GlowcapPatch harvest;
             public CrawlwayPortals.Tile portal;
         }
         sealed class Walker
@@ -74,13 +75,25 @@ namespace DungeonGen
             child.transform.SetParent(transform, true);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             output = child.AddComponent<MeshRenderer>();
-            // Keep airborne sparks above ground mist, floor insects beneath it.
-            insects=new Material(material){name="Under ground fog",renderQueue=2988};
+            // Composite the whole insect, including its soft contact shadow, before
+            // both the local mist banks and the transparent ground fog billboards.
+            // Other transient effects (sparks, weapon trails) keep their own queue.
+            var mist = DungeonMist.BankShader;
+            int fogQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            if (mist) fogQueue = Min(fogQueue, mist.renderQueue);
+            insects = new Material(material) { name="Under ground fog", renderQueue=fogQueue-1 };
             output.sharedMaterials=new[]{material,insects};
             output.enabled = false;
             output.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             output.receiveShadows = false;
             output.allowOcclusionWhenDynamic = false;
+        }
+
+        internal void RegisterHarvest(GlowcapPatch patch)
+        {
+            var p=patch.transform.position;
+            sites.Add(new Site {kind=Kind.Spores, p=p, harvest=patch,
+                phase=Stonework.Roll(Vector3Int.RoundToInt(p*10), salt ^ 8791)*.31f});
         }
 
         internal void Register(Mesh source, Material mat, int sub, List<Matrix4x4> poses, List<CrawlwayPortals.Tile> portals)
@@ -138,12 +151,17 @@ namespace DungeonGen
         {
             PlayerMelee.ArcaneBurst += RecordSpell;
             SlimeCombat.ElementHit += RecordSpell;
+            SlimeCombat.Splatter += SplatterGel;
             PlayerMelee.StaffImpact += RefractSpell;
-            HazardFire.Detonated += RefractBlast;
+            HazardFire.Detonated += PowderBlast;
+            WallEmber.Snuffed += Snuff;
             OgreFootfall.GroundStrike += OgreStrike;
             SkeletonAmbush.Gathering += GatherBones;
             KoboldBodyLanguage.ClawSweep += SweepClaws;
             KoboldBodyLanguage.JawSnap += SnapDroplets;
+            CreatureWear.Shed += ShedMatter;
+            MeleeAttack.ShieldContact += ShieldContact;
+            OgreBodyLanguage.SlamImpact += SlamImpact;
             SurfaceImpact.Contact += Impact;
             SurfaceImpact.Scenery += StrikeScenery;
             SurfaceImpact.CreatureDamage += Wound;
@@ -152,8 +170,10 @@ namespace DungeonGen
         {
             PlayerMelee.ArcaneBurst -= RecordSpell;
             SlimeCombat.ElementHit -= RecordSpell;
+            SlimeCombat.Splatter -= SplatterGel;
             PlayerMelee.StaffImpact -= RefractSpell;
-            HazardFire.Detonated -= RefractBlast;
+            HazardFire.Detonated -= PowderBlast;
+            WallEmber.Snuffed -= Snuff;
             waveCount=0;
             puddleCount=0;
             if (spellLight) spellLight.enabled=false;
@@ -162,6 +182,9 @@ namespace DungeonGen
             SkeletonAmbush.Gathering -= GatherBones;
             KoboldBodyLanguage.ClawSweep -= SweepClaws;
             KoboldBodyLanguage.JawSnap -= SnapDroplets;
+            CreatureWear.Shed -= ShedMatter;
+            MeleeAttack.ShieldContact -= ShieldContact;
+            OgreBodyLanguage.SlamImpact -= SlamImpact;
             SurfaceImpact.Contact -= Impact;
             SurfaceImpact.Scenery -= StrikeScenery;
             if (scarRenderer) scarRenderer.enabled=false;
@@ -171,6 +194,7 @@ namespace DungeonGen
         }
         void OnDestroy()
         {
+            if(chipMesh)Destroy(chipMesh);
             if(insects)Destroy(insects);
             if(waveMaterial)Destroy(waveMaterial);
             if(puddleMaterial)Destroy(puddleMaterial);
@@ -199,12 +223,16 @@ namespace DungeonGen
             GeometryUtility.CalculateFrustumPlanes(cam, planes);
             insectIndices.Clear(); vertices.Clear(); indices.Clear(); colors.Clear(); uv.Clear();
             float now = Time.time;
+            chipCount=0;
             DrawWaves(cam,now);
             DrawPuddles(cam,now);
             DrawChestGlints(now);
             Viewmodel(cam, now);
             DrawSpells(now);
+            DrawElementals(now);
             DrawAfflictions(now);
+            DrawPressure(now);
+            DrawCombustion(now);
             DrawHits(now);
             DrawSpiderEffects(now);
             LimestoneGrotto.HazardVisuals(this,now);
@@ -213,6 +241,12 @@ namespace DungeonGen
             DrawBoneLight();
             DrawKoboldStrikes(now);
             DrawScars(now);
+            DrawDraught(now);
+            if(chipCount>0){
+                var draw=new RenderParams(chipSurface){camera=cam,receiveShadows=true,
+                    shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off};
+                Graphics.RenderMeshInstanced(draw,chipMesh,0,chipTransforms,chipCount);
+            }
             foreach (var s in sites)
             {
                 if (s.kind==Kind.Drip && (s.p-eye).sqrMagnitude<12.96f) SoundDrop(s,now);
@@ -236,7 +270,9 @@ namespace DungeonGen
                         drawingRoach=groundLit=false;
                         break;
                     case Kind.Drip: Drip(s.p,t,s.phase); break;
-                    case Kind.Spores: Spores(s.p,t); break;
+                    case Kind.Spores:
+                        if (s.harvest is null || (s.harvest && s.harvest.Remaining!=0)) Spores(s.p,t);
+                        break;
                 }
             }
             output.enabled = vertices.Count > 0;
@@ -631,7 +667,7 @@ namespace DungeonGen
                 {
                     float flash=1-t/.105f;
                     tint.a=flash;
-                    Glow(p,scale*flash*(hit.parry ? .29f : .16f),tint);
+                    Glow(p,scale*flash*(hit.parry ? (overlay ? .29f : .14f) : .16f),tint);
                     if(hit.parry)
                     {
                         var slash=(right+up*.49f)*flash*.39f*scale;

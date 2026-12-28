@@ -11,6 +11,8 @@ namespace DungeonGen
     // arrow is a puncture, not a shove — reusing Thrown launched NPCs skyward when shot
     // from above (real bug).
     public enum DamageType { Melee, Thrown, Fall, Environment, Projectile, Venom, Burn }
+    // Separate from delivery so a diseased bite still blocks like a melee strike.
+    internal enum Affliction { None, Disease, Curse }
 
     /// <summary>
     /// Everything about one instance of harm. Passed by ref (in) — it's a struct
@@ -19,6 +21,9 @@ namespace DungeonGen
     public struct DamageInfo
     {
         public float amount;
+        internal bool openingStrike;
+        internal bool hooked, spell;
+        internal Affliction affliction;
         public WeaponDefinition.Power element; // Delivery (melee, etc.) still determines guard and reaction.
         public Vector3 point;        // world contact
         public Vector3 direction;    // normalized travel of the blow, including across the target

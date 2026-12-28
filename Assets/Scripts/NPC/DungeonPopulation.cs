@@ -1,21 +1,81 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using H = DungeonGen.RegionDefinition.Habitat;
 
 namespace DungeonGen
 {
     /// <summary>Assigns the remaining slots after the ogre and crawler reservations.</summary>
     [DisallowMultipleComponent, RequireComponent(typeof(DungeonNavBaker))]
-    public sealed class DungeonPopulation : MonoBehaviour
+    public sealed partial class DungeonPopulation : MonoBehaviour
     {
         public GameObject slime, skeleton, armedSkeleton;
         [Min(1)] public int skeletonDepth = 2, armedDepth = 3;
         [Min(1)] public int startingPopulation = 8, growthPerDepth = 2;
+        [Tooltip("Scale the ordinary room and patrol budget, up to the Nav Baker NPC cap. Extra residents are placed after the original encounters to preserve campaign saves.")]
+        [Range(1,3)] public float residentDensity = 2f;
         [Range(0,1)] public float companionChance = .55f;
         [Tooltip("Share of residents assigned to corridor patrols, including the opening goblin scout.")]
         [Range(0,.65f)] public float corridorShare = .45f;
         [Range(2,6)] public int maxRoomGroup = 4;
         public bool logAssignments;
+
+        [Header("Creature overrides • per floor")]
+        public CreatureSpawnRule goblins=new(10,3);
+        public CreatureSpawnRule slimes=new(6,2);
+        public CreatureSpawnRule unarmedSkeletons=new(8,3);
+        public CreatureSpawnRule armedSkeletons=new(5,2);
+        public CreatureSpawnRule armoredSkeletons=new(2,2);
+        public CreatureSpawnRule necromancers=new(2,2);
+        public CreatureSpawnRule ogres=new(2,1);
+        public CreatureSpawnRule kobolds=new(4,2);
+        public CreatureSpawnRule smallRats=new(20,2);
+        public CreatureSpawnRule largeRats=new(8,1);
+        public CreatureSpawnRule stoneSpiders=new(6,3);
+        public CreatureSpawnRule stoneToads=new(2,1);
+        public CreatureSpawnRule toadlets=new(5,2);
+        public CreatureSpawnRule cavernTrolls=new(1,1,1);
+        public CreatureSpawnRule hollowShades=new(4,1,1);
+        public CreatureSpawnRule mimics=new(2,1,1);
+        public CreatureSpawnRule vineWalls=new(5,4,4);
+
+        void ReportOverrides()
+        {
+            Report(nameof(goblins),goblins);
+            Report(nameof(slimes),slimes);
+            Report(nameof(unarmedSkeletons),unarmedSkeletons);
+            Report(nameof(armedSkeletons),armedSkeletons);
+            Report(nameof(armoredSkeletons),armoredSkeletons);
+            Report(nameof(necromancers),necromancers);
+            Report(nameof(ogres),ogres);
+            Report(nameof(kobolds),kobolds);
+            Report(nameof(smallRats),smallRats);
+            Report(nameof(largeRats),largeRats);
+            Report(nameof(stoneSpiders),stoneSpiders);
+            Report(nameof(stoneToads),stoneToads);
+            Report(nameof(toadlets),toadlets);
+            Report(nameof(cavernTrolls),cavernTrolls);
+            Report(nameof(hollowShades),hollowShades);
+            Report(nameof(vineWalls),vineWalls);
+        }
+
+        internal void Report(string label,CreatureSpawnRule rule)
+        {
+            if(!rule.overrideDefaults)return;
+            if(rule.Need>0)Debug.LogWarning($"[Population] {label}: placed {rule.placed} of minimum {rule.Min}. Check depth, population budget and available sites.",this);
+            else if(logAssignments)Debug.Log($"[Population] {label}: {rule.placed} placed or reserved.",this);
+        }
+
+        internal int BeginFloor(DungeonGenerator gen,DungeonNavBaker baker,int depth)
+        {
+            var rules=new[]{goblins,slimes,unarmedSkeletons,armedSkeletons,armoredSkeletons,necromancers,ogres,kobolds,smallRats,largeRats,stoneSpiders,stoneToads,toadlets,cavernTrolls,hollowShades,vineWalls};
+            for(int i=0;i<rules.Length;i++)rules[i].Begin(gen.DecorSalt(61000+i),Revealed(rules[i],depth));
+            int cap=Mathf.Min(baker.npcCount,startingPopulation+growthPerDepth*(depth-1));
+            int requested=goblins.Min+slimes.Min+(depth>=skeletonDepth?unarmedSkeletons.Min+necromancers.Min:0)
+                +(depth>=armedDepth?armedSkeletons.Min+armoredSkeletons.Min:0);
+            if(requested==0 && !kobolds.overrideDefaults && !ogres.overrideDefaults)return baker.npcCount;
+            return Mathf.Max(0,cap-requested);
+        }
         [Tooltip("Start on the authored seed, then let F1 reroll. Enable the N encounter tour.")]
         public bool playtest;
 
@@ -25,16 +85,21 @@ namespace DungeonGen
                 DungeonVisualizer.PendingSeed = GetComponent<DungeonVisualizer>().seed;
         }
 
+        internal enum Watch { None, Roam, Landing, Prize }
         internal enum Duty { Guard, Patrol, Forage }
 
         // Only called from the idle state. Sight, hearing and combat always preempt a post.
         internal sealed class Post
         {
             public readonly Duty Role;
+            public readonly Watch Station;
             public readonly Vector3 Home, Facing, End;
-            bool returning;
-            public Post(Duty role, Vector3 home, Vector3 facing, Vector3 end)
+            public readonly Vector3? Bend;
+            bool returning,passedBend;
+            public Post(Duty role, Vector3 home, Vector3 facing, Vector3 end, Watch watch=Watch.None,Vector3? bend=null)
             {
+                Station=watch;
+                Bend=bend;
                 Role = role;
                 Home = home;
                 Facing = facing;
@@ -50,8 +115,14 @@ namespace DungeonGen
                 if (Role == Duty.Guard) return distance > 1 && body.SetDestination(Home);
                 if (Role == Duty.Patrol)
                 {
-                    if (distance < 1) returning = false;
-                    else if ((End-here).sqrMagnitude < 1 || distance > (End-Home).sqrMagnitude+4) returning = true;
+                    if (distance < 1) { returning=false; passedBend=false; }
+                    else if ((End-here).sqrMagnitude < 1 || distance > (End-Home).sqrMagnitude+4)
+                    { returning=true; passedBend=false; }
+                    if(Bend.HasValue && !passedBend)
+                    {
+                        if((Bend.Value-here).sqrMagnitude>1)return body.SetDestination(Bend.Value);
+                        passedBend=true;
+                    }
                     return body.SetDestination(returning ? Home : End);
                 }
                 if (distance > 8) return body.SetDestination(Home);
@@ -70,7 +141,7 @@ namespace DungeonGen
             }
         }
 
-        enum Kind { Goblin, Slime, Skeleton, Sentinel }
+        enum Kind { Goblin, Slime, Skeleton, Sentinel, Warden, Votary }
         sealed class Site
         {
             public Room room;
@@ -81,7 +152,9 @@ namespace DungeonGen
             public Kind family;
             public int occupants;
             public Vector3 leader;
-            public Vector3 approach;
+            public Vector3 approach,focus;
+            public Site owner;
+            public Watch watch;
         }
 
         [Min(0)] public int hallwayRats=20, crawlwayRats=8;
@@ -94,7 +167,7 @@ namespace DungeonGen
         [Tooltip("Fraction of crawlway rat slots occupied by stone spiders.")] [Range(0,1)] public float stoneSpiderShare=.25f;
         [Range(0,.5f)] public float prisonRatShare=.24f;
 
-        internal void Populate(DungeonVisualizer vis, DungeonGenerator gen, DungeonNavBaker baker, Transform root)
+        internal IEnumerable<string> Populate(DungeonVisualizer vis, DungeonGenerator gen, DungeonNavBaker baker, Transform root)
         {
             int depth = vis.config.depth;
             int limit = Mathf.Min(baker.npcCount, startingPopulation + growthPerDepth * (depth-1));
@@ -108,6 +181,7 @@ namespace DungeonGen
             Vector3 Center(Vector3Int c) => transform.position + new Vector3(c.x+.5f,c.y,c.z+.5f)*vis.cellSize;
             Room RoomOf(Vector3 p) => gen.RoomAt(Vector3Int.FloorToInt((p-transform.position+Vector3.up*.25f)/vis.cellSize));
             var sites = new List<Site>();
+            var watch=CampaignEncounters && start!=null ? new WatchPlan(gen,vis,start) : null;
             var path = new NavMeshPath();
             var hops = Distances(gen,gen.Rooms.IndexOf(playerRoom ?? start));
 
@@ -139,20 +213,34 @@ namespace DungeonGen
                 Assign(mob,scout ? Duty.Forage : Duty.Guard,facing,mob.position,room);
             }
 
-            var prefabs = new[] {baker.npcPrefab,slime,skeleton,armedSkeleton};
-            var votary = depth>=skeletonDepth ? Resources.Load<GameObject>("ShrineSkeleton") : null;
-            var warden = depth>=armedDepth ? Resources.Load<GameObject>("ArmoredSkeleton") : null;
+
+            var votary = depth>=skeletonDepth && Revealed(necromancers,depth) ? Resources.Load<GameObject>("ShrineSkeleton") : null;
+            var warden = depth>=armedDepth && Revealed(armoredSkeletons,depth) ? Resources.Load<GameObject>("ArmoredSkeleton") : null;
+            var prefabs=new[]{baker.npcPrefab,slime,skeleton,armedSkeleton,warden,votary};
+            var rules=new[]{goblins,slimes,unarmedSkeletons,armedSkeletons,armoredSkeletons,necromancers};
+            CreatureSpawnRule Rule(GameObject prefab)=>rules[System.Array.IndexOf(prefabs,prefab)];
             int wardens=0;
+            bool reserving=false,reinforcing=false;
             bool Place(Kind kind, bool early=false)
             {
                 var prefab=prefabs[(int)kind];
+                var rule=rules[(int)kind];
+                if(!rule.Available)return false;
                 if (!prefab || root.childCount>=limit || (kind==Kind.Sentinel && depth<armedDepth) ||
                     (kind==Kind.Skeleton && depth<skeletonDepth)) return false;
                 var choices=new List<(Site site,int score)>();
                 foreach (var s in sites)
                 {
                     if(s.taken || (kind==Kind.Sentinel && s.hops==1)) continue;
+                    if(kind==Kind.Votary && s.room.Type is not (RoomType.Shrine or RoomType.Reliquary))continue;
+                    if(kind==Kind.Warden && (s.hops==1 || s.room.Type is not (RoomType.Armory or RoomType.Treasury or RoomType.Barracks) && depth<armedDepth+2))continue;
                     int score=Affinity(kind,s.room.Type)+rng.Next(35);
+                    if(!early && gen.Regions.Any)
+                    {
+                        int i=gen.Regions.Strongest(s.room.InteriorFloorCell,out float weight);
+                        if(i>=0 && Suits(kind,gen.Regions.Sites[i].Definition.habitat))
+                            score+=Mathf.RoundToInt(27*weight);
+                    }
                     if(early) score-=s.hops>0 ? s.hops*150 : 100000;
                     if(s.hops==1 && kind==Kind.Slime) score+=35;
                     choices.Add((s,score));
@@ -164,7 +252,7 @@ namespace DungeonGen
                     Duty duty=kind switch
                     {
                         Kind.Slime => Duty.Forage,
-                        Kind.Sentinel => Duty.Guard,
+                        Kind.Sentinel or Kind.Warden or Kind.Votary => Duty.Guard,
                         Kind.Skeleton => rng.Next(3)==0 ? Duty.Guard : Duty.Patrol,
                         _ => site.room.Type==RoomType.Kitchen || site.room.Type==RoomType.Pantry
                             ? Duty.Forage : Duty.Patrol
@@ -174,7 +262,14 @@ namespace DungeonGen
                     site.family=kind;
                     site.leader=first;
                     site.occupants=1;
-                    if (root.childCount>=limit || site.floor.Count<5 ||
+                    if(rule.overrideDefaults)
+                    {
+                        int size=Mathf.Min(rule.Size,site.floor.Count/2);
+                        while(site.occupants<size && root.childCount<limit && (reserving?rule.Need>0:rule.Available) &&
+                            TryPlace(prefab,site,Duty.Guard,out _,first))site.occupants++;
+                        return true;
+                    }
+                    if (kind is Kind.Warden or Kind.Votary || root.childCount>=limit || site.floor.Count<5 ||
                         rng.NextDouble()>=companionChance || root.childCount+3>limit) return true;
                     GameObject companion=kind==Kind.Sentinel && depth>=skeletonDepth ? skeleton : prefab;
                     if (companion && TryPlace(companion,site,kind==Kind.Slime ? Duty.Forage :
@@ -187,18 +282,28 @@ namespace DungeonGen
             bool TryPlace(GameObject prefab,Site site,Duty duty,out Vector3 placed,Vector3? partner=null)
             {
                 placed=default;
+                if(!Rule(prefab).Available)return false;
                 var agent=prefab.GetComponent<NavMeshAgent>();
                 var capsule=prefab.GetComponent<CharacterController>();
                 if (!agent || !capsule || !prefab.GetComponent<NpcBrain>())return false;
                 var filter=new NavMeshQueryFilter{agentTypeID=agent.agentTypeID,areaMask=NavMesh.AllAreas};
                 bool hall=site.room==null;
-                int first=hall ? 0 : rng.Next(site.floor.Count);
+                bool posted=site.watch!=Watch.None;
+                bool sentry=site.watch is Watch.Landing or Watch.Prize;
+                int first=hall || posted ? 0 : rng.Next(site.floor.Count);
                 for(int i=0;i<(hall ? 1 : site.floor.Count);i++)
                 {
                     var nominal=site.floor[(first+i)%site.floor.Count];
                     if(!NavMesh.SamplePosition(nominal,out var hit,1.05f,filter)) continue;
                     Vector3 p=hit.position;
-                    if(RoomOf(p)!=site.room || !Clear(p,capsule,root)) continue;
+                    if(RoomOf(p)!=site.room || !Clear(p,capsule,root,reinforcing) || watch!=null && !watch.Safe(p)) continue;
+                    if(sentry)
+                    {
+                        if(site.watch==Watch.Landing && (!NavMesh.SamplePosition(site.focus,out var foot,1,filter) ||
+                            NavMesh.Raycast(p,foot.position,out _,filter)))continue;
+                        if(site.watch==Watch.Prize && Physics.Linecast(p+Vector3.up*1.3f,site.focus+Vector3.up*1.15f,
+                            LayerMask.GetMask("Default","Doors","DoorBarred"),QueryTriggerInteraction.Ignore))continue;
+                    }
                     if(partner.HasValue && ((p-partner.Value).sqrMagnitude>49 ||
                         NavMesh.Raycast(p,partner.Value,out _,filter)))continue;
                     // Reject isolated islands and find a second point on this room's
@@ -209,7 +314,8 @@ namespace DungeonGen
                     {
                         float d=(cell-p).sqrMagnitude;
                         if(d<4 || d>81 || d<=span || !NavMesh.SamplePosition(cell,out var b,.7f,filter) ||
-                            RoomOf(b.position)!=site.room || NavMesh.Raycast(p,b.position,out _,filter))continue;
+                            RoomOf(b.position)!=site.room || NavMesh.Raycast(p,b.position,out _,filter) ||
+                            watch!=null && !watch.Safe(b.position))continue;
                         end=b.position;
                         span=d;
                     }
@@ -222,21 +328,24 @@ namespace DungeonGen
                         connected=true;
                         break;
                     }
-                    if(!connected || span==0)continue;
+                    if(!connected || span==0 && !sentry)continue;
                     Vector3 facing=FaceDoor(site,p,(end-p).normalized);
+                    if(sentry && (site.watch==Watch.Landing || facing==Vector3.zero))
+                        facing=Vector3.ProjectOnPlane(site.focus-p,Vector3.up).normalized;
+                    if(facing==Vector3.zero)continue;
                     if(hall && !partner.HasValue && site.approach!=Vector3.zero)
                         facing=site.approach;
                     // Replace room leaders in place. Preserve the encounter budget,
                     // regular escorts, corridor patrols and prison sleepers.
                     var resident=prefab;
-                    if(!hall && !partner.HasValue)
+                    if(!hall && !partner.HasValue && !reserving && !Rule(prefab).overrideDefaults)
                     {
-                        if(votary && prefab==skeleton && site.room.Type is RoomType.Shrine or RoomType.Reliquary)
+                        if(!necromancers.overrideDefaults && votary && prefab==skeleton && site.room.Type is RoomType.Shrine or RoomType.Reliquary)
                         {
                             resident=votary;
                             duty=Duty.Guard;
                         }
-                        else if(warden && prefab==armedSkeleton && wardens<2 &&
+                        else if(!armoredSkeletons.overrideDefaults && warden && prefab==armedSkeleton && wardens<2 &&
                                 (site.room.Type is RoomType.Armory or RoomType.Treasury or RoomType.Barracks ||
                                  (wardens==0 && depth>=armedDepth+2)))
                         {
@@ -244,9 +353,10 @@ namespace DungeonGen
                             wardens++;
                         }
                     }
+                    Rule(resident).placed++;
                     var mob=Instantiate(resident,p,Quaternion.LookRotation(facing),root);
                     mob.name=$"{resident.name}_{root.childCount-1}";
-                    if (resident==skeleton && (sleeping==0 || crypt.NextDouble()<.39))
+                    if (!posted && resident==skeleton && (sleeping==0 || crypt.NextDouble()<.39))
                     {
                         var pose=(SkeletonAmbush.Rest)(sleeping%3);
                         float range=3.2f+1.4f*(float)crypt.NextDouble();
@@ -258,16 +368,106 @@ namespace DungeonGen
                             facing=mob.transform.forward;
                         }
                     }
-                    Assign(mob.transform,duty,facing,end,site.room);
+                    var bend=site.watch==Watch.Roam ? watch.Bend(p,ref end,filter) : null;
+                    Assign(mob.transform,duty,facing,end,site.room,site.watch,bend);
                     placed=p;
                     return true;
                 }
                 return false;
             }
 
+            // Keep the hosts of specialist encounters out of the general lottery.
+            // Respect designer limits and the original per-floor NPC budget.
+            var homes=new List<(Site site,Kind kind,int target)>();
+            foreach(var s in sites)
+            {
+                if(s.taken)continue;
+                var h=gen.Regions.Heart(s.room);
+                if(h==H.Infestation && stoneSpiders.Available && stoneSpiderShare>0 ||
+                   h==H.Haunted && hollowShades.Available && !hollowShades.overrideDefaults)
+                {
+                    s.taken=true;
+                    continue;
+                }
+                if(h==H.Embers && tracker && depth>=3 && root.childCount<limit)
+                {
+                    s.taken=AshElemental.Stock(root,tracker,s.floor,depth);
+                    continue;
+                }
+                Kind kind;
+                int size;
+                if(h==H.Occupation){kind=Kind.Goblin;size=depth<=2?3:4;}
+                else if(h==H.Slime){kind=Kind.Slime;size=depth<=2?4:5;}
+                else if(h==H.Corruption && votary){kind=Kind.Votary;size=2;}
+                else continue;
+                var rule=rules[(int)kind];
+                if(!rule.Available || !prefabs[(int)kind])continue;
+                int goal=Mathf.Min(maxRoomGroup,rule.overrideDefaults?rule.Size:size,Mathf.Max(1,s.floor.Count/3));
+                homes.Add((s,kind,goal));
+                s.taken=true;
+            }
+            void StockHearts(bool leaders)
+            {
+                foreach(var (s,k,goal) in homes)
+                {
+                    if(!leaders && !s.taken)continue;
+                    var prefab=prefabs[(int)k];
+                    var rule=rules[(int)k];
+                    int n=leaders ? 1 : goal;
+                    while(s.occupants<n && root.childCount<limit && rule.Available)
+                    {
+                        var duty=k==Kind.Slime?Duty.Forage:k==Kind.Goblin && s.occupants==2 ? Duty.Patrol : Duty.Guard;
+                        if(!TryPlace(prefab,s,duty,out var at,s.occupants>0?s.leader:null))
+                        {
+                            if(s.occupants==0 || !TryPlace(prefab,s,duty,out at))break;
+                        }
+                        if(s.occupants++==0)s.leader=at;
+                        s.family=k;
+                    }
+                    if(s.occupants==0)s.taken=false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    if(!leaders && DepthReviewProbe.Active)
+                        Debug.Log($"Regional residents {gen.Regions.Heart(s.room)} {s.room.Type}: {s.occupants} {k}");
+#endif
+                }
+            }
+            StockHearts(true);
+
+            // Reserve legal rooms for requested minima before rolling optional patrols.
+            var order=new[]{Kind.Votary,Kind.Warden,Kind.Sentinel,Kind.Skeleton,Kind.Goblin,Kind.Slime};
+            reserving=true;
+            foreach(var family in order)
+                while(rules[(int)family].Need>0 && Place(family)){}
+            reserving=false;
+            StockHearts(false);
+            // Round-robin optional groups so the first override cannot take every room.
+            bool more;
+            do
+            {
+                more=false;
+                foreach(var family in order)
+                    if(rules[(int)family].overrideDefaults && rules[(int)family].Available && Place(family))more=true;
+            }while(more && root.childCount<limit);
+
+            // Keep automatic specialist encounters eligible even if the regular
+            // skeleton family they normally replace is switched off.
+            if(unarmedSkeletons.overrideDefaults && !necromancers.overrideDefaults &&
+               sites.Exists(s=>s.room.Type is RoomType.Shrine or RoomType.Reliquary))Place(Kind.Votary);
+            if(armedSkeletons.overrideDefaults && !armoredSkeletons.overrideDefaults &&
+               sites.Exists(s=>s.room.Type is RoomType.Armory or RoomType.Treasury or RoomType.Barracks))Place(Kind.Warden);
+
             // A long approach can separate the player from even the nearest
             // room. Stock those routes before drawing the room encounters.
-            if(corridorShare>0 && root.childCount<limit && (playerRoom ?? start)!=null)
+            List<Site> lanes=null;
+            var prizeGuards=new List<(Site room,Kind kind,Vector3 home)>();
+            if(watch!=null && corridorShare>0 && root.childCount<limit)
+            {
+                int quota=Mathf.Min(limit-root.childCount,Mathf.Max(1,Mathf.RoundToInt(limit*corridorShare)));
+                quota=Mathf.Min(quota,depth+1);
+                lanes=new List<Site>(Routes(gen,playerRoom ?? start,vis.cellSize,baker.npcPrefab,null,watch));
+                PostWatches(lanes,quota);
+            }
+            else if(corridorShare>0 && root.childCount<limit && (playerRoom ?? start)!=null)
             {
                 int quota=Mathf.Min(limit-root.childCount,Mathf.Max(1,Mathf.RoundToInt(limit*corridorShare)));
                 int before=root.childCount;
@@ -286,6 +486,16 @@ namespace DungeonGen
                         depth>=skeletonDepth && rng.Next(3)!=0 ? Kind.Skeleton : Kind.Slime;
                     var prefab=prefabs[(int)kind];
                     if(!prefab || !TryPlace(prefab,route,Duty.Patrol,out var lead))continue;
+                    var patrol=rules[(int)kind];
+                    if(patrol.overrideDefaults)
+                    {
+                        for(int j=1;j<route.floor.Count && j<patrol.Size && root.childCount-before<quota && patrol.Available;j++)
+                        {
+                            (route.floor[0],route.floor[j])=(route.floor[j],route.floor[0]);
+                            TryPlace(prefabs[(int)kind],route,Duty.Guard,out _,lead);
+                        }
+                        continue;
+                    }
                     // Stagger partners down the passage. Leave the first scout alone.
                     if(used==0 || used+1>=quota || rng.NextDouble()>=companionChance)continue;
                     for(int i=route.floor.Count-1;i>0;i--)
@@ -297,34 +507,73 @@ namespace DungeonGen
             }
 
             // Give goblins a nearby room too, even on maps with short corridors.
+            yield return "encounters";
+            if(watch!=null && votary && !necromancers.overrideDefaults && necromancers.placed==0)
+                Place(Kind.Votary);
             Place(Kind.Goblin,true);
-            var pool=new List<Kind>{Kind.Goblin,Kind.Slime};
-            if(depth>=skeletonDepth)pool.Add(Kind.Skeleton);
-            if(depth>=armedDepth)pool.Add(Kind.Sentinel);
-            for(int i=pool.Count-1;i>=0;i--)Place(pool[i]);
-            pool.Add(Kind.Goblin);
-            if(depth>=skeletonDepth+2)pool.Add(Kind.Skeleton);
-            while(root.childCount<limit && pool.Count>0)
+            void PostWatches(List<Site> lanes,int quota,bool extra=false)
             {
-                int pick=rng.Next(pool.Count);
-                if(!Place(pool[pick]))pool.RemoveAt(pick);
+                int patrols=0;
+                foreach(var site in watch.Posts(lanes,sites,root,depth,quota,extra))
+                {
+                    if(root.childCount>=limit)break;
+                    bool roam=site.watch==Watch.Roam;
+                    Kind kind=site.watch switch
+                    {
+                        Watch.Roam when patrols==0 => Kind.Goblin,
+                        Watch.Prize when votary && site.room.Type==RoomType.Reliquary => Kind.Votary,
+                        Watch.Landing when depth>=armedDepth && patrols>1 => Kind.Skeleton,
+                        _ when depth>=armedDepth => Kind.Sentinel,
+                        _ when depth>=skeletonDepth => Kind.Skeleton,
+                        _ => Kind.Goblin
+                    };
+                    if(!TryPost(kind) && kind!=Kind.Goblin)TryPost(Kind.Goblin);
+                    bool TryPost(Kind candidate)
+                    {
+                        var prefab=prefabs[(int)candidate];
+                        if(!prefab || !TryPlace(prefab,site,roam?Duty.Patrol:Duty.Guard,out var home))return false;
+                        if(site.owner!=null)prizeGuards.Add((site.owner,candidate,home));
+                        if(roam)patrols++;
+                        return true;
+                    }
+                }
             }
-            // Spread reinforcements across rooms one round at a time. The
-            // special encounters have no room leader here and remain exclusive.
-            for(int round=2; round<=maxRoomGroup && root.childCount<limit; round++)
-            foreach(var s in sites)
+            void StockRooms()
             {
-                if(root.childCount>=limit)break;
-                if(s.occupants!=round-1 || s.floor.Count<round*2 || (s.hops==1 && round>3))continue;
-                var kind=s.family==Kind.Sentinel && depth>=skeletonDepth ? Kind.Skeleton : s.family;
-                Duty duty=kind==Kind.Slime ? Duty.Forage : round%2==0 ? Duty.Guard : Duty.Patrol;
-                if(prefabs[(int)kind] && TryPlace(prefabs[(int)kind],s,duty,out _,s.leader))s.occupants++;
+                var pool=new List<Kind>{Kind.Goblin,Kind.Slime};
+                if(depth>=skeletonDepth)pool.Add(Kind.Skeleton);
+                if(depth>=armedDepth)pool.Add(Kind.Sentinel);
+                for(int i=pool.Count-1;i>=0;i--)Place(pool[i]);
+                pool.Add(Kind.Goblin);
+                if(depth>=skeletonDepth+2)pool.Add(Kind.Skeleton);
+                while(root.childCount<limit && pool.Count>0)
+                {
+                    int pick=rng.Next(pool.Count);
+                    if(!Place(pool[pick]))pool.RemoveAt(pick);
+                }
+                // Spread reinforcements across rooms one round at a time. The
+                // special encounters have no room leader here and remain exclusive.
+                for(int round=2; round<=maxRoomGroup && root.childCount<limit; round++)
+                foreach(var s in sites)
+                {
+                    if(root.childCount>=limit)break;
+                    if(s.family is Kind.Warden or Kind.Votary || rules[(int)s.family].overrideDefaults)continue;
+                    if(s.occupants!=round-1 || s.floor.Count<round*2 || (s.hops==1 && round>3))continue;
+                    var kind=s.family==Kind.Sentinel && depth>=skeletonDepth ? Kind.Skeleton : s.family;
+                    Duty duty=kind==Kind.Slime ? Duty.Forage : round%2==0 ? Duty.Guard : Duty.Patrol;
+                    if(prefabs[(int)kind] && TryPlace(prefabs[(int)kind],s,duty,out _,s.leader))s.occupants++;
+                }
             }
-            Debug.Log($"[Population] {root.childCount}/{limit} residents, seed {vis.seed}, depth {depth}.");
+            StockRooms();
+            int residents=root.childCount;
+            yield return "residents";
             var crawler=baker.koboldPrefab ? baker.koboldPrefab.GetComponent<NavMeshAgent>() : null;
-            DungeonRat.Populate(vis,gen,root,tracker,hallwayRats,crawler?crawlwayRats:0,crawler?crawler.agentTypeID:0,
-                PrisonEncounters(),prisonRatShare,stoneSpiderShare);
-            if(tracker && (shadowAmbushes>0 || shrineShadeChance>0))
+            bool introduction=watch!=null && depth==2;
+            int vermin=introduction && !largeRats.overrideDefaults && !stoneSpiders.overrideDefaults
+                ? Mathf.Min(crawlwayRats,5) : crawlwayRats;
+            DungeonRat.Populate(vis,gen,root,tracker,hallwayRats,crawler?vermin:0,crawler?crawler.agentTypeID:0,
+                PrisonEncounters(),prisonRatShare,stoneSpiders.Available ? stoneSpiderShare : 0);
+            if(tracker && hollowShades.Available && !hollowShades.overrideDefaults && (shadowAmbushes>0 || shrineShadeChance>0))
                 root.gameObject.AddComponent<ShadowAmbush>().Build(vis,tracker,shadowAmbushes,shrineShadeChance);
 
             List<PrisonSpec> PrisonEncounters()
@@ -338,10 +587,11 @@ namespace DungeonGen
                 }
                 // Keep egg clutches available for their own ambush instead of a sleeper.
                 var nests=new HashSet<Vector3Int>();
-                if(stoneSpiderShare>0)
+                if(stoneSpiders.Available && (stoneSpiders.overrideDefaults || stoneSpiderShare>0))
                     foreach(var egg in vis.GetComponentsInChildren<SpiderEgg>())nests.Add(egg.Cell);
                 if(!tracker || !skeleton || depth<skeletonDepth || prisonSleeperShare<=0)return cells;
                 int goal=Mathf.Min(cells.Count/2,Mathf.RoundToInt(cells.Count*prisonSleeperShare));
+                if(introduction && !unarmedSkeletons.overrideDefaults)goal=Mathf.Min(2,goal);
                 int firstPose=roll.Next(2),count=0;
                 var capsule=skeleton.GetComponent<CharacterController>();
                 var filter=new NavMeshQueryFilter{agentTypeID=skeleton.GetComponent<NavMeshAgent>().agentTypeID,areaMask=NavMesh.AllAreas};
@@ -354,6 +604,7 @@ namespace DungeonGen
                         var point=Center(tile);
                         if(!NavMesh.SamplePosition(point,out var hit,.64f,filter) || !Clear(hit.position,capsule,root))continue;
                         Vector3 facing=-(Vector3)prison.Direction;
+                        if(!unarmedSkeletons.Available)return cells;
                         var mob=Instantiate(skeleton,hit.position,Quaternion.LookRotation(facing),root);
                         bool sit=(firstPose+count)%2==0;
                         var preferred=sit?SkeletonAmbush.Rest.Seated:SkeletonAmbush.Rest.Fallen;
@@ -366,6 +617,7 @@ namespace DungeonGen
                             Destroy(mob);
                             continue;
                         }
+                        unarmedSkeletons.placed++;
                         mob.name="Prison Sleeper";
                         Assign(mob.transform,Duty.Guard,mob.transform.forward,mob.transform.position,null);
                         cells.RemoveAt(i);
@@ -375,13 +627,50 @@ namespace DungeonGen
                 }
                 return cells;
             }
-            VineBarrier.Populate(vis,gen,root,tracker,vineBarriers);
+            yield return "wildlife";
+            VineBarrier.Populate(vis,gen,root,tracker,vineWalls.Groups(introduction ? Mathf.Min(2,vineBarriers) : vineBarriers));
             // The previous floor is inactive until deferred destruction ends.
             if(gen.Cavern!=null && tracker && vis.GetComponentInChildren<LimestoneGrotto>() is LimestoneGrotto cavern)
                 cavern.Populate(gen,root,tracker,this,baker,depth);
+            if(tracker && hollowShades.overrideDefaults && hollowShades.Available)
+                root.gameObject.AddComponent<ShadowAmbush>().Build(vis,tracker,hollowShades.Left,shrineShadeChance);
+            if(CampaignEncounters && depth>=2)
+                foreach(Transform actor in root)
+                    if(actor.TryGetComponent<DungeonRat>(out var rat) && rat.Giant)Veteran(actor,depth);
+            // ExpeditionIndex identifies existing creatures by name and sibling index.
+            // Append after the prison and cave pass so previously killed enemies stay dead.
+            int target=Mathf.Min(baker.npcCount,Mathf.RoundToInt(limit*residentDensity));
+            if(target>limit)
+            {
+                int wildlife=root.childCount-residents;
+                limit=target+wildlife;
+                reinforcing=true;
+                if(start!=null && corridorShare>0)
+                {
+                    int additional=Mathf.RoundToInt((target-residents)*corridorShare);
+                    if(additional>0)
+                    {
+                        watch??=new WatchPlan(gen,vis,start);
+                        lanes??=new List<Site>(Routes(gen,playerRoom ?? start,vis.cellSize,baker.npcPrefab,null,watch));
+                        PostWatches(lanes,additional,true);
+                    }
+                }
+                // The first guard holds the prize. Additional residents can watch the room's doors.
+                foreach(var guard in prizeGuards)
+                {
+                    guard.room.occupants=1;
+                    guard.room.leader=guard.home;
+                    guard.room.family=guard.kind;
+                }
+                yield return "additional patrols";
+                StockRooms();
+                residents=root.childCount-wildlife;
+            }
+            Debug.Log($"[Population] {residents}/{target} residents, seed {vis.seed}, depth {depth}.");
+            ReportOverrides();
         }
 
-        IEnumerable<Site> Routes(DungeonGenerator gen,Room entry,float size,GameObject goblin,System.Func<bool> scoutPlaced)
+        IEnumerable<Site> Routes(DungeonGenerator gen,Room entry,float size,GameObject goblin,System.Func<bool> scoutPlaced,WatchPlan watch=null)
         {
             var grid=gen.Grid;
             var blocked=new HashSet<Vector3Int>();
@@ -394,7 +683,7 @@ namespace DungeonGen
                     foreach(var step in steps)blocked.Add(d.HallwayCell+step);
             }
             bool Open(Vector3Int c) => grid.InBounds(c) && grid[c]==CellType.Hallway &&
-                !blocked.Contains(c) && !gen.IsCrawlwayCell(c) && !gen.IsChamberCell(c) &&
+                (watch==null || watch.Safe(Center(c))) && !blocked.Contains(c) && !gen.IsCrawlwayCell(c) && !gen.IsChamberCell(c) &&
                 !gen.IsAlcoveCell(c) && !gen.IsManholeOpening(c) && gen.RoomAt(c)==null;
             Vector3 Center(Vector3Int c) => transform.position+new Vector3(c.x+.5f,c.y,c.z+.5f)*size;
             var routes=new List<Site>();
@@ -409,13 +698,17 @@ namespace DungeonGen
                 {
                     if(!Open(cell+step))continue;
                     site.floor.Add(Center(cell+step));
-                    if(Open(cell+step*2))site.floor.Add(Center(cell+step*2));
+                    if(!Open(cell+step*2))continue;
+                    site.floor.Add(Center(cell+step*2));
+                    if(watch!=null && Open(cell+step*3))site.floor.Add(Center(cell+step*3));
                 }
-                if(site.floor.Count>1)routes.Add(site);
+                if(watch!=null)yield return site;
+                else if(site.floor.Count>1)routes.Add(site);
             }
 
             // Rank the opening patrol by actual travel distance. A point
             // directly overhead may be many flights of stairs away.
+            if(watch!=null)yield break;
             var origin=Center(entry.InteriorFloorCell);
             routes.Sort((a,b)=>(origin-a.floor[0]).sqrMagnitude.CompareTo((origin-b.floor[0]).sqrMagnitude));
             var filter=new NavMeshQueryFilter{agentTypeID=goblin.GetComponent<NavMeshAgent>().agentTypeID,areaMask=NavMesh.AllAreas};
@@ -459,17 +752,19 @@ namespace DungeonGen
             }
         }
 
-        void Assign(Transform mob,Duty duty,Vector3 facing,Vector3 end,Room room)
+        void Assign(Transform mob,Duty duty,Vector3 facing,Vector3 end,Room room,Watch watch=Watch.None,Vector3? bend=null)
         {
             mob.rotation=Quaternion.LookRotation(facing);
-            mob.GetComponent<NpcBrain>().post=new Post(duty,mob.position,facing,end);
+            mob.GetComponent<NpcBrain>().post=new Post(duty,mob.position,facing,end,watch,bend);
+            Veteran(mob,GetComponent<DungeonVisualizer>().config.depth);
             if(logAssignments)Debug.Log($"[Post] {mob.name} {duty} in {room?.Type.ToString() ?? "passage"} at {mob.position}");
         }
 
-        static bool Clear(Vector3 p, CharacterController capsule, Transform root)
+        static bool Clear(Vector3 p, CharacterController capsule, Transform root,bool reinforcing=false)
         {
             foreach(Transform other in root)
-                if((other.position-p).sqrMagnitude<5f)return false;
+                if((other.position-p).sqrMagnitude<5f &&
+                    !(reinforcing && other.TryGetComponent<DungeonRat>(out var rat) && !rat.Giant))return false;
             float radius=capsule.radius+.035f;
             return !Physics.CheckCapsule(p+Vector3.up*(radius+.08f),
                 p+Vector3.up*(capsule.height-radius),radius,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
@@ -487,6 +782,16 @@ namespace DungeonGen
             }
             return Vector3.ProjectOnPlane(fallback,Vector3.up).normalized;
         }
+
+        static bool Suits(Kind kind,RegionDefinition.Habitat habitat)=>habitat switch
+        {
+            RegionDefinition.Habitat.Occupation=>kind==Kind.Goblin,
+            RegionDefinition.Habitat.Water or RegionDefinition.Habitat.Slime=>kind==Kind.Slime,
+            RegionDefinition.Habitat.Garrison=>kind is Kind.Sentinel or Kind.Warden,
+            RegionDefinition.Habitat.Desecration=>kind==Kind.Skeleton,
+            RegionDefinition.Habitat.Corruption=>kind==Kind.Votary,
+            _=>false
+        };
 
         static int Affinity(Kind kind, RoomType room) => kind switch
         {

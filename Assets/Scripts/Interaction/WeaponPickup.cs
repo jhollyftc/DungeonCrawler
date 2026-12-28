@@ -24,16 +24,27 @@ namespace DungeonGen
     {
         [Tooltip("Which weapon this is. Required — without it there is nothing to equip, and the pickup refuses rather than silently vanishing.")]
         public WeaponDefinition weapon;
+        [System.NonSerialized] internal string identity;
+        [System.NonSerialized] internal Workmanship make;
+        internal bool Restored => weapon && weapon.name==Craftsmanship.LostBlade &&
+            Campaign.Run?.gear?.Mark(new Possession{id=identity,key=weapon.name}).rank>0;
+
+        internal void Dress(Workmanship quality)
+        {
+            make=quality;
+            Craftsmanship.Finish(GetComponent<Renderer>(),make,Restored);
+        }
 
         [Tooltip("Log pickups and refusals.")]
         public bool debugPickup = false;
 
-        public string Prompt => weapon != null ? weapon.Summary : "Pick up weapon";
+        public string Prompt => !weapon ? "Pick up weapon" : Restored ?
+            "Last Oath   ·   "+Craftsmanship.Oath : Craftsmanship.Prefix(make)+weapon.Summary;
 
         void OnEnable()=>CoopSession.Created(this);
         public void Interact(Transform interactor)
         {
-            if (!isActiveAndEnabled) return;
+            if (!isActiveAndEnabled || Campaign.Prisoner) return;
             if (weapon == null)
             {
                 Debug.LogWarning($"[WeaponPickup] '{name}' has no WeaponDefinition assigned — " +
@@ -56,7 +67,12 @@ namespace DungeonGen
             // rather than deleting it into nothing.
             var hand = slots.melee;
             if (!slots.weaponSocket || (hand && (hand.IsSwinging || hand.IsCharging || hand.IsBashing || hand.WindingBash))) return;
-            slots.Equip(weapon);
+            if(Campaign.Active && !Campaign.Prisoner)
+            {
+                if(!slots.TryGetComponent<CampaignInventory>(out var bag) || !bag.Take(this))return;
+                gameObject.SetActive(false);
+            }
+            else slots.Equip(weapon);
             enabled = false;
             CoopSession.Taken(this);
             Destroy(gameObject);

@@ -19,9 +19,11 @@ namespace DungeonGen
         MeshRenderer renderer;
         static readonly int Strength = Shader.PropertyToID("_Strength");
 
-        public DungeonMist(DungeonGenerator gen, RoomStyle style, float size, Vector3 origin)
+        internal static Shader BankShader => Resources.Load<Shader>("DungeonMist");
+
+        public DungeonMist(DungeonGenerator gen, RoomStyle style, float size, Vector3 origin, CampaignFog wing)
         {
-            var shader = Resources.Load<Shader>("DungeonMist");
+            var shader = BankShader;
             if (!shader || !shader.isSupported) return;
             var positions = new List<Vector3>();
             var centers = new List<Vector3>();
@@ -94,6 +96,7 @@ namespace DungeonGen
                 if (tint.maxColorComponent<=0) tint = RoomStyle.Hue(style.defaultTorchColor);
                 Bank(Center(cell)+Vector3.up*.06f*size,new Vector3(.82f,.19f,.82f)*size,tint,.63f);
             }
+            wing?.AddBanks(origin,Bank);
             if (positions.Count==0) return;
             material = new Material(shader) { name = "Dungeon mist" };
             mesh = new Mesh { name = "Dungeon mist banks" };

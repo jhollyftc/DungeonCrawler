@@ -116,6 +116,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9fe5123c3be6569418668e13e27f9ae5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.PushableProp
+  foley: 4
   pushMultiplier: 1
   maxPushSpeed: 3
   pushAtContactPoint: 1

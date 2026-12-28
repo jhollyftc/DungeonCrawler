@@ -8,7 +8,7 @@ namespace DungeonGen
     {
         static readonly List<HallRunoff> sites = new();
         static readonly int WakeA = Shader.PropertyToID("_WakeA"), WakeB = Shader.PropertyToID("_WakeB");
-        static Mesh geometry;
+        static Mesh geometry, rainGeometry;
         Material water;
         AudioSource loop;
         float phase, next, extent;
@@ -63,20 +63,39 @@ namespace DungeonGen
             }
         }
 
-        void Setup(Shader shader,int kind,float seed,bool wide)
+        // Region bed already carries the sound. Reuse the footprint, spray and
+        // foot wakes without the hallway spout or one audio source per leak.
+        internal static void Rain(Transform parent,Vector3 floor,float height,float seed)
+        {
+            var shader=Resources.Load<Shader>("HallRunoff");
+            if(!shader || !shader.isSupported)return;
+            var go=new GameObject("Ceiling leak");
+            go.transform.SetParent(parent,false);
+            go.transform.SetPositionAndRotation(floor,Quaternion.Euler(0,seed*37,0));
+            go.AddComponent<HallRunoff>().Setup(shader,3,seed,false,height);
+        }
+
+        void Setup(Shader shader,int kind,float seed,bool wide,float height=0)
         {
             Kind=kind;
             phase=seed;
-            extent=wide?4.25f:1.43f;
+            extent=kind==3?.79f+.24f*Mathf.Repeat(seed,1):wide?4.25f:1.43f;
             water=new Material(shader){name="Limestone runoff"};
-            water.SetVector("_Site",new Vector4(kind,seed,extent,kind==1?.71f:1.31f));
+            water.SetVector("_Site",new Vector4(kind,seed,extent,kind==3?height:kind==1?.71f:1.31f));
             water.SetVector(WakeA,new Vector4(0,0,-10,0));
             water.SetVector(WakeB,new Vector4(0,0,-10,0));
-            if(!geometry)geometry=BuildMesh();
-            gameObject.AddComponent<MeshFilter>().sharedMesh=geometry;
+            if(kind==3){if(!rainGeometry)rainGeometry=BuildMesh(true);}
+            else if(!geometry)geometry=BuildMesh(false);
+            gameObject.AddComponent<MeshFilter>().sharedMesh=kind==3?rainGeometry:geometry;
             var render=gameObject.AddComponent<MeshRenderer>();
             render.sharedMaterial=water;
             render.shadowCastingMode=ShadowCastingMode.Off;
+            sites.Add(this);
+            if(kind==3)
+            {
+                render.localBounds=new Bounds(Vector3.up*(height*.5f),new Vector3(2.6f,height+.3f,2.6f));
+                return;
+            }
             var outlet=new GameObject("Seep");
             outlet.transform.SetParent(transform,false);
             outlet.transform.localPosition=new Vector3(0,.39f,-1.12f);
@@ -93,12 +112,11 @@ namespace DungeonGen
             loop.priority=192;
             loop.volume=kind==2?.16f:kind==1?.075f:.125f;
             AudioOcclusion.Register(loop,loop.volume);
-            sites.Add(this);
         }
 
         void Update()
         {
-            if(Time.time<next)return;
+            if(!loop || Time.time<next)return;
             next=Time.time+.35f;
             var cam=Camera.main;
             bool near=cam && (cam.transform.position-loop.transform.position).sqrMagnitude<(loop.isPlaying?56:40);
@@ -124,7 +142,8 @@ namespace DungeonGen
                 if(Mathf.Abs(p.y)>.22f||Mathf.Abs(p.z)>1.5f)continue;
                 float mid=.19f*Mathf.Sin(3*p.z+site.phase)*Mathf.Cos(1.12f*p.z);
                 float x=Mathf.Abs(p.x-mid);
-                if(site.Kind==1 ? x*x/.56f+(p.z+1.17f)*(p.z+1.17f)/.64f>1 :
+                if(site.Kind==3 ? x*x/(site.extent*site.extent*.72f)+p.z*p.z/(.56f+.55f*Mathf.Repeat(site.phase*3,1))>1 :
+                   site.Kind==1 ? x*x/.56f+(p.z+1.17f)*(p.z+1.17f)/.64f>1 :
                    site.Kind==2 ? x*x/(site.extent*site.extent*.83f)+p.z*p.z/2.56f>1 : x>.39f+.1f*Mathf.Sin(p.z*5+site.phase))continue;
                 site.alternate=!site.alternate;
                 site.water.SetVector(site.alternate?WakeA:WakeB,new Vector4(p.x,p.z,Time.time,0));
@@ -134,7 +153,7 @@ namespace DungeonGen
         }
 
         // Single draw for the surface, divided rivulets and ballistic spray.
-        static Mesh BuildMesh()
+        static Mesh BuildMesh(bool rain)
         {
             var vertices=new List<Vector3>();
             var indices=new List<int>();
@@ -162,7 +181,7 @@ namespace DungeonGen
                     }
                 }
             }
-            Tube(6,12,40);
+            if(!rain)Tube(6,12,40);
             for(int i=1;i<=5;i++)Tube(24,i==3?10:5,i);
             for(int i=6;i<39;i++)Strip(1,i);
             var mesh=new Mesh{name="Runoff and spray"};

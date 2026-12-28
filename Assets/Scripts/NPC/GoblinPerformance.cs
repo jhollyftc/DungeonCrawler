@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace DungeonGen
 {
@@ -28,7 +28,10 @@ namespace DungeonGen
             Quaternion.Euler(69,0,0), Quaternion.Euler(63,0,0), Quaternion.Euler(45,0,0)
         };
         readonly Vector3 fingerAxis;
+        readonly Transform[] leftFingers;
         readonly GoblinGait gait;
+        readonly PatrolGuard defense;
+        readonly Health vitality;
         Vector3 freePath, clubPath, freeVelocity, clubVelocity;
         int lastArmFrame = -2;
         public bool Valid { get; }
@@ -36,6 +39,8 @@ namespace DungeonGen
         public GoblinPerformance(Animator animator, Transform owner)
         {
             root = owner;
+            defense=owner.GetComponent<PatrolGuard>();
+            vitality=owner.GetComponent<Health>();
             gait = new GoblinGait(root);
             Transform Bone(HumanBodyBones id) => animator.GetBoneTransform(id);
             hips = Bone(HumanBodyBones.Hips);
@@ -51,7 +56,12 @@ namespace DungeonGen
             Valid = hips && spine && chest && neck && head && left.Valid && right.Valid && legL.Valid && legR.Valid;
             Transform knuckle = Bone(HumanBodyBones.LeftMiddleProximal);
             if (Valid && knuckle)
+            {
                 fingerAxis = left.tip.InverseTransformDirection(knuckle.position - left.tip.position).normalized;
+                leftFingers = new Transform[12];
+                for (int i = 0; i < leftFingers.Length; i++)
+                    leftFingers[i] = Bone((HumanBodyBones)((int)HumanBodyBones.LeftIndexProximal + i));
+            }
             // All three meshes share a socket. Its local -Z is the prop axis.
             // The vector from wrist to bounds center includes the palm offset.
             if (Valid && owner.TryGetComponent<RandomMeshSelector>(out var selector) &&
@@ -82,30 +92,35 @@ namespace DungeonGen
 
         public void Play(float dt, float weight, float phase, float alert, float listen, float guard,
             float glance, float startle, float bank, Vector2 velocity, float lean, float tilt,
-            bool expressiveMovement, NpcFootsteps footsteps, float upperWeight, GoblinCombat.Pose action, float fatigue)
+            bool expressiveMovement, NpcFootsteps footsteps, float upperWeight, GoblinCombat.Pose action, float fatigue,
+            GoblinDialogue talk)
         {
             scale = Mathf.Abs(root.lossyScale.y);
             gait.Tick(dt, velocity, expressiveMovement, scale, listen, guard, footsteps);
             float moving = gait.blend;
             float tired = fatigue * (1 - action.amount);
-            float limp = tired * moving * Mathf.Max(0, gait.load);
+            float hurtSide=vitality && vitality.Wear && vitality.Wear.Side<0?-1:1;
+            float limp = tired * moving * Mathf.Max(0, hurtSide*gait.load);
             still = expressiveMovement ? 1f - moving :
                 Mathf.MoveTowards(still, 1f - Ease(0.05f, 0.65f, velocity.magnitude), 6f * dt);
             float idle = (1f - Mathf.Max(alert, Mathf.Max(listen, guard))) * still;
-            idleTime = idle > 0.4f ? (idleTime + dt) % 6.4f : 0f;
+            glance *= 1 - talk.focus;
+            // Don't restart the same nose wipe on both partners as they part.
+            idleTime = talk.focus == 1 ? 3.8f + Mathf.Sin(phase) :
+                idle > .4f ? (idleTime + dt) % 6.4f : 0f;
             listenTime = listen > 0.1f ? listenTime + dt : 0f;
             float inhale = Mathf.Sin(phase);
             float wince = tired * tired * Ease(.48f,.98f,inhale);
             float shift = Mathf.Sin(phase * 0.61f);
             // Raise the free hand, wipe the nose twice, then drop it with a lag.
-            float wipe = idle * Ease(0.62f, 1.04f, idleTime) * (1f - Ease(1.72f, 2.24f, idleTime));
+            float wipe = idle * (1-talk.focus) * Ease(0.62f, 1.04f, idleTime) * (1f - Ease(1.72f, 2.24f, idleTime));
             float rub = wipe * Mathf.Sin((idleTime - 1.04f) * 16f);
             float cock = listen * (1f - 1.65f * Ease(1.4f, 1.95f, listenTime));
             // Quick recoil, held apex, then a slower fall into the fighting pose.
             float surprise = Ease(0f, 0.55f, startle) * (1f - Ease(0.7f, 1f, startle));
             float fight = alert * (1f - surprise) * (1f - guard);
             float breath = inhale * (1f + guard * 0.65f);
-            float sway = (shift * idle + 0.6f * glance) * (1f - wipe);
+            float sway = (shift * idle * (1-.67f*talk.focus) + 0.6f * glance) * (1f - wipe);
             float bend = 0.024f + 0.012f * breath + 0.045f * listen + 0.065f * fight
                        + 0.086f * guard - 0.06f * surprise;
             Vector3 pelvis = new Vector3(0.058f * sway - 0.045f * cock + 0.042f * fight,
@@ -159,19 +174,22 @@ namespace DungeonGen
             pitch += moving * (4f + 6f * gait.run - 9f * gait.backward);
             twist += -drive * (14f + 7f * gait.run) + moving * gait.turn * 11f;
             roll += moving * (-gait.turn * 8f + gait.load * 3f);
+            pitch += talk.torso.x;
+            twist += talk.turn + talk.torso.y;
+            roll += talk.torso.z;
             pitch = Mathf.Lerp(pitch, action.pitch, action.amount) + tired * (13f + 4f * breath) + 9f * limp + 6f * wince;
             twist = Mathf.Lerp(twist, action.twist, action.amount);
-            roll = Mathf.Lerp(roll, action.roll, action.amount) + 6f * tired + 7f * limp;
+            roll = Mathf.Lerp(roll, action.roll, action.amount) + hurtSide*(6f*tired+7f*limp);
             Rotate(spine, pitch * 0.42f, twist * 0.42f, roll * 0.45f, weight);
             Rotate(chest, pitch * 0.58f, twist * 0.58f, roll * 0.55f, weight);
-            Rotate(neck, -pitch * 0.85f + 13f * guard + 3f * rub - 4f * wipe, -twist * 0.8f + 14f * glance + 5f * wipe,
+            Rotate(neck, -pitch * 0.85f + 13f * guard + 3f * rub - 4f * wipe, -twist * 0.8f * (1-talk.focus) + 14f * glance + 5f * wipe,
                 tilt * cock + 8f * wipe - roll * 0.4f, weight);
             Rotate(head, action.headPitch + tired * (8f + 4f * breath), action.headYaw, action.headRoll, weight);
 
             // Independent wrist paths make each intention readable in silhouette.
             // Advance the clavicle first. The wrist alone cannot clear the
             // projecting chin without exceeding the lengths of the arm bones.
-            if (shoulder) Rotate(shoulder, 0f, 35f * wipe + 15f * guard, -9f * wipe, weight);
+            if (shoulder) Rotate(shoulder, 0f, 35f * wipe + 15f * guard + 9f*talk.arm, -9f * wipe - 11f*talk.lift, weight);
             Vector3 free = new Vector3(-0.17f, -0.305f, 0.125f + 0.04f * shift);
             free.z -= drive * 0.14f;
             free.x -= moving * 0.035f;
@@ -206,6 +224,21 @@ namespace DungeonGen
             club = Vector3.Lerp(club, new Vector3(0.34f, 0.025f, 0.08f), surprise);
             club = Vector3.Lerp(club, new Vector3(0.09f, -0.11f, 0.28f), guard);
             club = Vector3.Lerp(club, new Vector3(0.268f, -0.145f + 0.022f * breath - .034f*wince, 0.115f), tired);
+            club.y+=.014f*tired*tired*Mathf.Sin(Time.time*36);
+            bool shield = defense && defense.Shield;
+            if(shield)free.y-=.081f*tired;
+            float gesture = talk.arm * (1-action.amount);
+            Quaternion facing = gesture > 0 ? Quaternion.AngleAxis(Mathf.Clamp(talk.turn*1.7f,-46,46), Vector3.up)
+                                            : Quaternion.identity;
+            if (talk.focus > 0)
+            {
+                // Keep the prop low. A shield carrier can shrug or beat time
+                // with the haft, but must never open the hand around the grip.
+                Vector3 gestureTarget = shield ? new Vector3(-.18f,-.16f+.05f*talk.lift,.24f) : talk.wrist;
+                free = Vector3.Lerp(free, facing * gestureTarget, gesture);
+                club += new Vector3(.07f, shield ? .135f : .036f, .055f) * gesture;
+                club += new Vector3(.087f,.10f,0)*talk.lift;
+            }
             // Filter wrist paths before solving the elbows. Reversals keep a
             // continuous velocity without delaying planted feet.
             if (lastArmFrame != Time.frameCount - 1 || moving < 0.001f || upperWeight < 1f)
@@ -223,11 +256,20 @@ namespace DungeonGen
             lastArmFrame = Time.frameCount;
             float arms = Mathf.Clamp01(weight * Mathf.Max(still + moving, Mathf.Max(alert, Mathf.Max(listen, Mathf.Max(guard, surprise)))));
             free = Vector3.Lerp(free, action.offHand, action.amount);
+            if(shield)
+            {
+                var target=free;
+                free.x=Mathf.Min(free.x,-.095f);
+                free.y=Mathf.Clamp(free.y,-.32f,-.09f);
+                free.z=Mathf.Max(free.z,.21f);
+                if(defense.Defending)free=Vector3.Lerp(free,target,action.amount);
+            }
             float gripWeight = action.amount + action.armLag;
             club = Vector3.Lerp(club, action.wrist, gripWeight);
             Vector3 pole = Vector3.Lerp(new Vector3(-1f, -1f, -0.34f),
                 new Vector3(-1.25f, -0.8f, 0.6f), Mathf.Max(guard, listen));
             pole = Vector3.Lerp(pole, new Vector3(-1f, -0.22f, 0.35f), wipe);
+            pole = Vector3.Lerp(pole, facing * new Vector3(-.75f,-1f,-.28f), gesture);
             left.Reach(World(free), World(pole), arms);
             if (fingerAxis != Vector3.zero)
             {
@@ -240,6 +282,20 @@ namespace DungeonGen
                     Quaternion aim = Quaternion.FromToRotation(left.tip.TransformDirection(fingerAxis), World(fingers));
                     left.tip.rotation = Quaternion.RotateTowards(Quaternion.identity, aim, 82f * influence) * left.tip.rotation;
                 }
+                if (!shield && gesture > .001f)
+                {
+                    Vector3 along = World(facing * talk.fingers);
+                    Vector3 normal = Vector3.ProjectOnPlane(World(facing * talk.palm),along);
+                    Quaternion pose = Quaternion.LookRotation(normal,along);
+                    left.tip.rotation = Quaternion.Slerp(left.tip.rotation,pose,gesture*arms);
+                    for (int i=0; i<leftFingers.Length; i++)
+                    {
+                        var finger = leftFingers[i];
+                        if (!finger) continue;
+                        float curl = Mathf.Lerp(9f + 2f*(i/3),i<3 ? 2f : (i%3==2 ? 37f : 65f),talk.point);
+                        finger.localRotation = Quaternion.Slerp(finger.localRotation,Quaternion.Euler(curl,0,0),gesture*arms);
+                    }
+                }
             }
             right.Reach(World(club), World(new Vector3(1f, -1f, -0.6f)), arms);
             if (gripAxis != Vector3.zero && arms > 0f)
@@ -247,6 +303,7 @@ namespace DungeonGen
                 Vector3 shaft = new Vector3(0.32f, -0.15f, 1f);
                 shaft = Vector3.Lerp(shaft, new Vector3(0.45f, 0.8f, 0.55f), Mathf.Max(fight, surprise));
                 shaft = Vector3.Lerp(shaft, new Vector3(0.82f, 0.55f, 0.42f), guard);
+                shaft.y += (shield ? .52f : .15f)*gesture + .29f*talk.lift;
                 shaft = Vector3.Slerp(shaft, action.shaft, gripWeight);
                 Quaternion adjust = Quaternion.FromToRotation(right.tip.TransformDirection(gripAxis), World(shaft));
                 float limit = (65f + 90f * gripWeight) * arms;

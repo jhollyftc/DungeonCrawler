@@ -11,6 +11,15 @@ namespace DungeonGen
         [Header("Depth / progression")]
         [Tooltip("Run depth. When a DepthProfile is assigned, it derives room count and grid size from this and gates room types. Without a profile, the explicit values below are used.")]
         public int depth = 1;
+        internal bool legacyAscent, recipeRooms, legacyRegions;
+        internal bool ApothecaryRooms=>recipeRooms && depth is 2 or 3;
+        internal DungeonConfig Next(int d)
+        {
+            var copy=(DungeonConfig)MemberwiseClone();
+            copy.depth=d;
+            copy.legacyAscent=copy.legacyRegions=false;
+            return copy;
+        }
         public DepthProfile depthProfile;
 
         public Vector3Int gridSize = new Vector3Int(40, 4, 40);
@@ -63,7 +72,7 @@ namespace DungeonGen
         public Vector2Int satelliteDepthRange = new Vector2Int(2, 3);
 
         [Header("Room pits")]
-        [Tooltip("Cut chasms across room floors, carve the space below, span them with a bridge and mount a climb-out ladder. Rooms only — a corridor cell must have solid rock above AND below it, so open-under-open cannot exist in a hallway.")]
+        [Tooltip("Cut chasms across room floors, carve the space below, span them with a bridge and mount ladders on opposite banks. Rooms only — a corridor cell must have solid rock above AND below it, so open-under-open cannot exist in a hallway.")]
         public bool placePits = true;
         [Tooltip("Chance per eligible ROOM. Start, Exit and Merchant are never eligible.")]
         [Range(0f, 1f)] public float pitChance = 0.25f;
@@ -253,6 +262,13 @@ namespace DungeonGen
     {
         public Grid3D<CellType> Grid { get; private set; }
         public CavernBranch Cavern {get; internal set;}
+        internal ExpeditionLoot Loot {get;set;}
+        internal SanctuaryLink Refuge {get;set;}
+        internal LimestoneGrotto PreparedCave {get;set;}
+        internal DescentPort Passage {get;set;}
+        internal SanctuaryRoad Road {get;set;}
+        internal bool OutsidePassage(Vector3Int c,Vector3Int d) =>
+            Passage?.Opens(c,d)==true || Cavern?.Opens(c,d)==true || Refuge?.Opens(c,d)==true || Road!=null && Road.cell==c && Road.direction==d;
         public List<Room> Rooms { get; } = new List<Room>();
         public List<DEdge> DelaunayEdges { get; private set; } = new List<DEdge>();
         public List<DEdge> MstEdges { get; private set; } = new List<DEdge>();
@@ -391,7 +407,9 @@ namespace DungeonGen
         /// built to preserve.
         /// </summary>
         public RegionField Regions { get; } = new RegionField();
+        readonly DepthProfile regionalProfile;
 
+        internal DungeonConfig Config => cfg;
         readonly DungeonConfig cfg;
         readonly Random rng;
         readonly int dungeonSeed;
@@ -402,6 +420,20 @@ namespace DungeonGen
         public DungeonGenerator(DungeonConfig config, int seed)
         {
             cfg = config;
+            regionalProfile=config.depthProfile;
+            if(!config.legacyRegions && config.depthProfile!=null && config.depthProfile.atlas!=null)
+            {
+                var atlas=config.depthProfile.atlas;
+                var entry=atlas.At(config.depth);
+                Regions.Chapter=atlas.For(entry);
+                var layout=entry?.generation ?? Regions.Chapter?.generation;
+                if(layout!=null && layout!=config.depthProfile)
+                {
+                    cfg=config.Next(config.depth);
+                    cfg.legacyAscent=config.legacyAscent;
+                    cfg.depthProfile=layout;
+                }
+            }
             rng = new Random(seed);
             dungeonSeed = seed;
 
@@ -419,22 +451,101 @@ namespace DungeonGen
 
         public void Generate()
         {
-            PlaceRooms();
-            Triangulate();
-            BuildGraph();
-            CarveHallways();
-            AllocateInteriorStairs();
-            AllocateLadders();
-            PlacePrisons();
-            AssignRoomTypes();
-            PlaceSatelliteRooms();
-            PlacePits();
-            PlanInteriorColumns();
-            WidenJunctions();
-            PlaceAlcoves();
-            PlaceCrawlways();
+            foreach(var step in GenerateSteps()) { }
+        }
+
+        // Same RNG and pass order for an initial build and a stair prefetch.
+        internal IEnumerable<string> GenerateSteps(bool preparePassages=false)
+        {
+            PlaceRooms(); yield return nameof(PlaceRooms);
+            Triangulate(); yield return nameof(Triangulate);
+            BuildGraph(); yield return nameof(BuildGraph);
+            // The stair owns a private generator. Search its corridor graph on
+            // a worker, then resume the other passes in their original order.
+            if(preparePassages)
+            {
+                var corridors=System.Threading.Tasks.Task.Run(CarveHallways);
+                while(!corridors.IsCompleted)yield return nameof(CarveHallways);
+                corridors.GetAwaiter().GetResult();
+            }
+            else CarveHallways();
+            yield return nameof(CarveHallways);
+            AllocateInteriorStairs(); yield return nameof(AllocateInteriorStairs);
+            AllocateLadders(); yield return nameof(AllocateLadders);
+            PlacePrisons(); yield return nameof(PlacePrisons);
+            AssignRoomTypes(); yield return nameof(AssignRoomTypes);
+            PlaceSatelliteRooms(); yield return nameof(PlaceSatelliteRooms);
+            PlacePits(); yield return nameof(PlacePits);
+            PlanInteriorColumns(); yield return nameof(PlanInteriorColumns);
+            WidenJunctions(); yield return nameof(WidenJunctions);
+            PlaceAlcoves(); yield return nameof(PlaceAlcoves);
+            PlaceCrawlways(); yield return nameof(PlaceCrawlways);
             PlaceGates();
-            PlaceRegions();
+            // Give isolated starter exits a push door. Do this after the gate
+            // rolls so reopening a save cannot add a lock or move its levers.
+            foreach (var door in Doors)
+                if (!door.HasDoor && !door.IsElevated && Rooms[door.RoomIndex].Type == RoomType.Start &&
+                    !HasAdjacentOpening(door))
+                    door.HasDoor = true;
+            yield return nameof(PlaceGates);
+            PlaceRegions(); yield return nameof(PlaceRegions);
+        }
+
+        // The campaign joins the grid *after* the ordinary gate pass. A valid
+        // cut from Start can strand someone arriving through a different wall.
+        internal void ProtectArrivals()
+        {
+            if(Gates.Count==0 || Refuge==null && Passage==null && Road==null)return;
+            var entry=Refuge?.cell ?? (Passage?.Upper==false ? Passage.cell : (Vector3Int?)null);
+            var distances=entry.HasValue?OpenDistancesFrom(entry.Value):null;
+            bool Crowds(Vector3Int c)=>distances!=null && distances.TryGetValue(c,out var steps) && steps<=3 ||
+                Passage!=null && (c-Passage.cell).sqrMagnitude<=1 ||
+                Road!=null && (c-Road.cell).sqrMagnitude<=1;
+            var start=Rooms.Find(r=>r.Type==RoomType.Start);
+            bool Unsafe(GateSpec gate)
+            {
+                if(Crowds(gate.Cell) || gate.Kind==GateKind.LockedDoor && Crowds(gate.Cell+gate.Axis))return true;
+                if(!entry.HasValue)return false;
+                if(!gate.NearCells.Contains(entry.Value))return true;
+                if(start!=null && (start.Contains(gate.Cell) || start.Contains(gate.Cell+gate.Axis) ||
+                   start.Contains(gate.Cell-gate.Axis)))return true;
+                return false;
+            }
+            Gates.RemoveAll(Unsafe);
+            if(entry.HasValue && Gates.Count!=0)
+            {
+                // Check the final set of gates together. An earlier candidate's
+                // lever may have ended up behind a later gate or a new arch.
+                var cells=new HashSet<Vector3Int>();
+                var edges=new HashSet<(Vector3Int,Vector3Int)>();
+                foreach(var gate in Gates)Block(gate,cells,edges);
+                var reachable=Reachable(entry.Value,cells,edges);
+                var returning=Passage?.Upper==true && !reachable.Contains(Passage.cell)
+                    ? Reachable(Passage.cell,cells,edges) : null;
+                foreach(var gate in Gates)
+                {
+                    gate.RequiresReturnLever=returning!=null && !gate.NearCells.Contains(Passage.cell);
+                    gate.Levers.RemoveAll(l=>OutsidePassage(l.Cell,l.WallDir) ||
+                        (l.NearSide ? !reachable.Contains(l.Cell) : gate.RequiresReturnLever && !returning.Contains(l.Cell)));
+                }
+                Gates.RemoveAll(g=>!g.Levers.Exists(l=>l.NearSide) ||
+                    g.RequiresReturnLever && !g.Levers.Exists(l=>!l.NearSide));
+            }
+            portcullisJambs.Clear();
+            for(int i=0;i<Gates.Count;i++)
+            {
+                var gate=Gates[i];
+                for(int j=0;j<gate.Levers.Count;j++)
+                {
+                    var lever=gate.Levers[j];
+                    lever.GateIndex=i;
+                    gate.Levers[j]=lever;
+                }
+                if(gate.Kind!=GateKind.Portcullis)continue;
+                var side=new Vector3Int(gate.Axis.z,0,gate.Axis.x);
+                portcullisJambs.Add((gate.Cell,side));
+                portcullisJambs.Add((gate.Cell,-side));
+            }
         }
 
         // ---------------- Gates: locked doors and portcullises ----------------
@@ -712,8 +823,8 @@ namespace DungeonGen
         void PlaceRegions()
         {
             Regions.Sites.Clear();
-            var profile = cfg.depthProfile;
-            if (profile == null) return;
+            var profile = regionalProfile;
+            if (profile == null || cfg.legacyRegions) return;
 
             Regions.YScale = Mathf.Max(0.01f, profile.regionYScale);
 
@@ -731,10 +842,23 @@ namespace DungeonGen
             }
 
             var regionRng = new Random(dungeonSeed ^ RegionField.SeedSalt);
+            var chosen=DrawRegions(count,legal,regionRng);
+            bool exhausted=chosen.Count<count;
+            // Keep the entrance, objective and small satellites free of focal effects.
+            var hosts=Rooms.FindAll(r=>RegionField.CanHost(r.Type));
+            Regions.Place(chosen, hosts, regionRng);
+            if(cfg.debugRegions || exhausted || Regions.Sites.Count<count)
+            {
+                string msg=$"[Regions] depth {cfg.depth}: {count} wanted, {Regions.Sites.Count} placed from {legal.Count} legal definitions. {Regions.Describe()}";
+                if(Regions.Sites.Count<count)Debug.LogWarning(msg);else Debug.Log(msg);
+            }
+        }
+
+        internal static List<RegionSite> DrawRegions(int count,List<RegionRule> legal,Random regionRng)
+        {
             var used = new Dictionary<RegionDefinition, int>();
             var chosen = new List<RegionSite>();
             var avail = new List<RegionRule>();
-            bool exhausted = false;
 
             for (int i = 0; i < count; i++)
             {
@@ -753,7 +877,7 @@ namespace DungeonGen
                     used.TryGetValue(r.definition, out int n);
                     if (r.maxPerRun <= 0 || n < r.maxPerRun) avail.Add(r);
                 }
-                if (avail.Count == 0) { exhausted = true; break; }
+                if (avail.Count == 0) break;
 
                 float total = 0f;
                 foreach (var r in avail) total += r.weight;
@@ -778,20 +902,7 @@ namespace DungeonGen
                 });
             }
 
-            Regions.Place(chosen, Rooms, regionRng);
-
-            // SAY WHAT WAS WANTED AS WELL AS WHAT LANDED. "2 wanted, 1 placed" is answerable;
-            // a list of what happened to survive is not, and every way of coming up short here
-            // is an authoring problem with a different fix.
-            if (cfg.debugRegions || exhausted)
-            {
-                string why = !exhausted ? ""
-                    : $" — ran out of eligible definitions: every region legal at this depth hit its " +
-                      $"maxPerRun. Raise maxPerRun, add more RegionDefinitions, or lower their minDepth.";
-                string msg = $"[Regions] depth {cfg.depth}: {count} wanted, {Regions.Sites.Count} placed " +
-                             $"from {legal.Count} legal definition(s). {Regions.Describe()}{why}";
-                if (exhausted) Debug.LogWarning(msg); else Debug.Log(msg);
-            }
+            return chosen;
         }
 
         // ---------------- Stage 4: hallway carving ----------------
@@ -858,14 +969,8 @@ namespace DungeonGen
             // joke — demote it to an arch. The record survives (HasDoor=false),
             // so future systems still know it's a real entrance.
             foreach (var door in Doors)
-            {
-                if (!door.HasDoor) continue;
-                Vector3Int perp = new Vector3Int(
-                    Mathf.Abs(door.Direction.z), 0, Mathf.Abs(door.Direction.x));
-                if (IsRoomOpening(door.HallwayCell + perp, door.Direction) ||
-                    IsRoomOpening(door.HallwayCell - perp, door.Direction))
+                if (door.HasDoor && HasAdjacentOpening(door))
                     door.HasDoor = false;
-            }
 
             // Single-entrance upgrade: if a room's only opening — counting
             // colonnade arches and every level, not just recorded doorways —
@@ -899,6 +1004,13 @@ namespace DungeonGen
                             }
             }
             return counts;
+        }
+
+        bool HasAdjacentOpening(DungeonDoor door)
+        {
+            var perp = new Vector3Int(Mathf.Abs(door.Direction.z), 0, Mathf.Abs(door.Direction.x));
+            return IsRoomOpening(door.HallwayCell + perp, door.Direction) ||
+                   IsRoomOpening(door.HallwayCell - perp, door.Direction);
         }
 
         bool IsRoomOpening(Vector3Int hallwayCell, Vector3Int d)
@@ -1520,9 +1632,7 @@ namespace DungeonGen
             for (int i = 0; i < n; i++) adj[i] = new List<int>();
             foreach (var e in MstEdges) { adj[e.A].Add(e.B); adj[e.B].Add(e.A); }
 
-            // --- Start & Exit: a CLIMB. The player is dropped in at the bottom and
-            // works their way out, so Start sits on the lowest occupied floor and Exit
-            // on the highest.
+            // Start in the upper prison. Keep the low exit far away by room hops.
             //
             // But choosing them by height ALONE would throw away what the old
             // graph-diameter choice silently guaranteed: a LONG critical path. Nothing
@@ -1613,6 +1723,9 @@ namespace DungeonGen
                 return c != 0 ? c : a.CompareTo(b);
             });
 
+            // Bring one library into the playable campaign before the deeper library biome.
+            if(cfg.ApothecaryRooms && !budget.Exists(b=>b.type==RoomType.Library))
+                budget.Insert(0,(RoomType.Library,1));
             int fr = 0;
             foreach (var (type, count) in budget)
             {
@@ -1623,7 +1736,7 @@ namespace DungeonGen
         }
 
         /// <summary>
-        /// Picks Start on the lowest occupied floor and Exit on the highest, choosing the
+        /// Picks Start on the highest occupied floor and Exit on the lowest, choosing the
         /// PAIR that maximizes MST hop distance so the critical path stays long (see the
         /// call site for why that matters to Merchant/Throne). Also returns hop distances
         /// from Start, which the merchant's mid-path scoring needs.
@@ -1643,7 +1756,7 @@ namespace DungeonGen
             }
 
             // Every room on one floor (possible at low depth / a short gridHeight):
-            // there's no climb to express, so fall back to the graph diameter — exactly
+            // there's no descent to express, so fall back to the graph diameter — exactly
             // the original behaviour.
             if (lowY == highY)
             {
@@ -1656,22 +1769,20 @@ namespace DungeonGen
             int bestDist = -1;
             for (int a = 0; a < n; a++)
             {
-                if (Rooms[a].Bounds.yMin != lowY) continue;
+                if (Rooms[a].Bounds.yMin != (cfg.legacyAscent ? lowY : highY)) continue;
 
-                // One BFS per bottom-floor candidate. Rooms cap at 40 (DepthProfile
-                // maxRoomCount) and only the bottom floor's rooms qualify, so this stays
-                // trivially small — no need for anything cleverer.
+                // Score from the actual entrance so lock and merchant distances follow the descent.
                 BfsFarthest(adj, a, out int[] dist);
                 for (int b = 0; b < n; b++)
                 {
-                    if (b == a || Rooms[b].Bounds.yMin != highY) continue;
+                    if (b == a || Rooms[b].Bounds.yMin != (cfg.legacyAscent ? highY : lowY)) continue;
                     if (dist[b] <= bestDist) continue;
                     bestDist = dist[b];
                     start = a; exit = b; distFromStart = dist;
                 }
             }
 
-            // Safety net: no reachable bottom→top pair. The MST spans every room so this
+            // Safety net: no reachable pair between extremes. The MST spans every room so this
             // shouldn't happen, but Start/Exit must never come back unassigned — the
             // spawner and the exit portal both key off them.
             if (start == -1 || exit == -1)
@@ -1739,6 +1850,11 @@ namespace DungeonGen
                     host.Type == RoomType.Merchant || IsSatelliteType(host.Type))
                     continue;
 
+                if(cfg.ApothecaryRooms && host.Type==RoomType.Library)
+                {
+                    TryAttachSatellite(host,RoomType.Study);
+                    continue;
+                }
                 var rule = cfg.depthProfile.SatelliteFor(host.Type, cfg.depth);
                 if (rule == null) continue;
                 if (!rule.Value.guaranteed && rng.NextDouble() >= rule.Value.chance) continue;
@@ -1746,6 +1862,12 @@ namespace DungeonGen
                 TryAttachSatellite(host, rule.Value.satellite);
             }
 
+            if(cfg.ApothecaryRooms && !Rooms.Exists(r=>r.Type==RoomType.Study))
+            {
+                // Solid rock occasionally leaves no space for an adjoining study.
+                var spare=Rooms.Find(r=>r.Type==RoomType.Generic);
+                if(spare!=null)spare.Type=RoomType.Study;
+            }
             var vault = cfg.depthProfile.SatelliteFor(RoomType.Generic, cfg.depth);
             if (vault.HasValue && vault.Value.satellite == RoomType.ChestVault && vault.Value.chance > 0)
             {
@@ -1782,6 +1904,11 @@ namespace DungeonGen
         {
             int start = Rooms.FindIndex(r => r.Type == RoomType.Start);
             if (start < 0) return;
+            int lastRoom=Rooms.FindIndex(r=>r.Type==RoomType.Exit);
+            // Corridors may detour over a room. Keep this late-added treasure
+            // closet between the two landings as well as the primary rooms.
+            int ceiling=cfg.legacyAscent?int.MaxValue:Rooms[start].Bounds.yMin;
+            int floor=cfg.legacyAscent || lastRoom<0?int.MinValue:Rooms[lastRoom].Bounds.yMin;
             var seen = new HashSet<Vector3Int>();
             var queue = new Queue<(Vector3Int cell, int steps)>();
             foreach (var door in Doors)
@@ -1792,7 +1919,7 @@ namespace DungeonGen
             while (queue.Count > 0)
             {
                 var (cell, steps) = queue.Dequeue();
-                if (steps >= 3 && !Doors.Exists(d => d.HallwayCell == cell))
+                if (steps >= 3 && cell.y<=ceiling && cell.y>=floor && !Doors.Exists(d => d.HallwayCell == cell))
                 {
                     var host = new Room { Bounds = new BoundsInt(cell, Vector3Int.one) };
                     foreach (var dir in HorizontalDirs)
@@ -2224,7 +2351,7 @@ namespace DungeonGen
 
         /// <summary>
         /// Cut a chasm across a room's floor, carve the space beneath it, span it with a
-        /// bridge and mount a ladder to climb out.
+        /// bridge and keep a clear ladder on each bank.
         ///
         /// PITS ARE A ROOMS-ONLY FEATURE and that is structural: HallwayPathfinder's
         /// SurroundingsOk requires solid rock above AND below every corridor cell, so
@@ -2365,6 +2492,10 @@ namespace DungeonGen
                 DepthCells = depth,
                 CrossDirection = alongX ? new Vector3Int(0, 0, 1) : new Vector3Int(1, 0, 0),
             };
+            // Commit the cut only when both banks have a climbable face and a walkable lip.
+            var near = PitLadder(pit, openings, bridge, doorCells, -pit.CrossDirection);
+            var far = PitLadder(pit, openings, bridge, doorCells, pit.CrossDirection);
+            if (near == null || far == null) return;
             foreach (var c in bridge) pit.BridgeCells.Add(c);
 
             foreach (var c in openings)
@@ -2395,7 +2526,8 @@ namespace DungeonGen
 
             // Escape ladder, reusing the existing LadderSpec + LadderClimbZone machinery
             // verbatim: a pit floor cell against a pit wall, climbing back to the room floor.
-            AddPitLadder(pit, alongX);
+            Ladders.Add(near);
+            Ladders.Add(far);
         }
 
         /// <summary>Every cell for `depth` levels beneath the openings must be solid rock, or
@@ -2454,38 +2586,31 @@ namespace DungeonGen
             return true;
         }
 
-        /// <summary>
-        /// Mount a climb-out ladder on a pit wall. Reuses LadderSpec unchanged, so the kit's
-        /// existing ladder segments and LadderClimbZone handle it with no new machinery.
-        ///
-        /// NB NPCs cannot use it — ladders are invisible to NavMeshAgent (§10) — so a goblin
-        /// knocked into a pit is stuck there until NpcLocomotion.CheckFall warps it back. That
-        /// is a known limitation of ladders generally, not something pits introduce.
-        /// </summary>
-        void AddPitLadder(PitSpec pit, bool alongX)
+        LadderSpec PitLadder(PitSpec pit, List<Vector3Int> openings, HashSet<Vector3Int> bridge,
+                             HashSet<Vector3Int> doors, Vector3Int dir)
         {
-            // A pit-floor cell whose neighbour ACROSS the chasm's width is solid: that wall runs
-            // the length of the pit, so the ladder always has something to mount on.
-            Vector3Int wallDir = alongX ? new Vector3Int(0, 0, 1) : new Vector3Int(1, 0, 0);
-
-            foreach (var c in pit.Cells)
+            LadderSpec best = null;
+            float bestScore = float.PositiveInfinity;
+            foreach (var hole in openings)
             {
-                if (c.y != pit.BottomY) continue;                 // stand on the pit floor
-                foreach (var sign in new[] { 1, -1 })
-                {
-                    Vector3Int wd = wallDir * sign;
-                    Vector3Int against = c + wd;
-                    if (Grid.InBounds(against) && Grid[against] != CellType.Empty) continue;
+                var lip = hole + dir;
+                if (bridge.Contains(hole) || openings.Contains(lip) || !pit.Owner.Contains(lip) ||
+                    Grid[lip] != CellType.Room || pit.Owner.Holes.Contains(lip)) continue;
 
-                    Ladders.Add(new LadderSpec
-                    {
-                        BaseCell = c,
-                        WallDir = wd,
-                        HeightCells = pit.DepthCells,
-                    });
-                    return;
-                }
+                bool solid = true;
+                for (int d = 1; d <= pit.DepthCells; d++)
+                    if (Grid[lip - Vector3Int.up * d] != CellType.Empty) { solid = false; break; }
+                if (!solid) continue;
+
+                // Prefer the middle. Keep door thresholds free where the room allows it.
+                float score = Vector3.Distance(pit.Owner.Bounds.center, (Vector3)lip + Vector3.one * .5f);
+                if (doors.Contains(lip)) score += 1000f;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = new LadderSpec { BaseCell = hole - Vector3Int.up * pit.DepthCells,
+                                        WallDir = dir, HeightCells = pit.DepthCells };
             }
+            return best;
         }
 
         // ---------------- Stage 11: junction plazas ----------------
@@ -4061,7 +4186,7 @@ namespace DungeonGen
         /// Start/Exit rule (§4) makes stair-heavy paths the long ones a sewer most wants to
         /// short-circuit.
         /// </summary>
-        Dictionary<Vector3Int, int> OpenDistancesFrom(Vector3Int start)
+        internal Dictionary<Vector3Int, int> OpenDistancesFrom(Vector3Int start)
         {
             var dist = new Dictionary<Vector3Int, int> { [start] = 0 };
             var q = new Queue<Vector3Int>();

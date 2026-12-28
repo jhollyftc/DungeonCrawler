@@ -46,14 +46,15 @@ namespace DungeonGen
                 else crates.Add(prop);
             }
             // Reserve a share of actual crates even on barrel-heavy floors.
-            Stock(crates, Mathf.CeilToInt(crates.Count / 4f));
-            Stock(ordinaryBarrels, Mathf.RoundToInt(ordinaryBarrels.Count / 8f));
+            bool mana=!CampaignArsenal.LowerCells(dungeon.GetComponent<DungeonVisualizer>().config.depth);
+            Stock(crates, Mathf.CeilToInt(crates.Count / 4f),mana);
+            Stock(ordinaryBarrels, Mathf.RoundToInt(ordinaryBarrels.Count / 8f),mana);
         }
 
-        static void Stock(List<DestructibleProp> eligible, int count)
+        static void Stock(List<DestructibleProp> eligible, int count,bool includeMana)
         {
             // Keep the health rolls intact. Stock a separate group with mana.
-            int total=Mathf.Min(eligible.Count, count+Mathf.CeilToInt(count*.75f));
+            int total=includeMana ? Mathf.Min(eligible.Count, count+Mathf.CeilToInt(count*.75f)) : count;
             for (int i=0;i<total;i++)
             {
                 var prop = eligible[i];
@@ -94,6 +95,7 @@ namespace DungeonGen
             int stocked=0, lockpicks=0;
             var rewards=new HashSet<PrisonSpec>();
             int offset=rng.Next(3);
+            bool cells=CampaignArsenal.LowerCells(gen.Config.depth);
             float size=vis.cellSize;
             Physics.SyncTransforms();
             while(prisons.Count>0 && stocked<wanted)
@@ -131,12 +133,14 @@ namespace DungeonGen
                     if(panel.IsLocked)continue;
                     panel.gameObject.AddComponent<DoorLock>().lockedMessage="Locked   ·   Requires a lockpick";
                     panel.gameObject.AddComponent<PrisonLock>();
+                    door.FitLock(panel.transform);
                 }
                 else
                 {
                     var hinged=door.GetComponentInChildren<HingedDoor>();
                     if(!hinged)continue;
                     hinged.locked=true;
+                    door.FitLock(hinged.hinge ? hinged.hinge : hinged.transform);
                 }
                 budget--;
             }
@@ -161,6 +165,7 @@ namespace DungeonGen
                     int loot=(offset+stocked)%3;
                     crate.GetComponent<DestructibleProp>().OnDestroyed+=_=>{
                         if(loot==0)LockpickPickup.Drop(crate);
+                        else if(cells && loot==2)FieldMaterials.Drop(crate.transform.position,FieldMaterials.Fuel);
                         else HealingFlask.Drop(crate,loot==2);
                     };
                     packing.Floor.Add(tile,p,.61f);

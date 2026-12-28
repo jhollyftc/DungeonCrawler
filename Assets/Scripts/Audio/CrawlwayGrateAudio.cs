@@ -77,7 +77,9 @@ namespace DungeonGen
             if (grate.IsOpen && !wasOpen)
             {
                 wasOpen = true;
-                if (breakClip != null) oneShotSource.PlayOneShot(breakClip, breakVolume);
+                var release = WorldCue.Gate.Pick();
+                if (!release) release = breakClip;
+                if (release) oneShotSource.PlayOneShot(release, breakVolume);
             }
 
             // DERIVED FROM STATE EVERY FRAME, never toggled at transitions. `IsGripped` going

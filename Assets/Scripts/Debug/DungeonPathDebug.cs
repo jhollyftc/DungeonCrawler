@@ -10,7 +10,7 @@ namespace DungeonGen
     /// Deliberately pathed with NavMesh.CalculatePath rather than walking the room graph,
     /// because the room graph only says which rooms CONNECT; this says whether you can
     /// actually WALK there, through the real stairs and doorways. That distinction is the
-    /// point of the tool: with Start on the lowest floor and Exit on the highest, the
+    /// point of the tool: with Start on the highest floor and Exit on the lowest, the
     /// critical path is now the maximum vertical span on every seed, which is the hardest
     /// case for the stair-aware A* (roughly one staircase per level, each needing its
     /// 13-cell sealed envelope). A PARTIAL or INVALID path here means the exit is not
@@ -362,8 +362,8 @@ namespace DungeonGen
 
             warnedThisDungeon = true;
             Debug.LogWarning(
-                $"[PathDebug] EXIT NOT REACHABLE ({mode}) — {detail}. With Start on the lowest floor " +
-                $"and Exit on the highest, the critical path is the full vertical span, which is the " +
+                $"[PathDebug] EXIT NOT REACHABLE ({mode}) — {detail}. With Start on the highest floor " +
+                $"and Exit on the lowest, the critical path is the full vertical span, which is the " +
                 $"hardest case for the stair-aware pathfinder. Seed {vis.seed}, depth {vis.config.depth}.", this);
         }
 

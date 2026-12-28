@@ -167,6 +167,7 @@ namespace DungeonGen
         public Vector3 OutwardDirection { get; set; } = Vector3.forward;
 
         public bool IsOpen { get; private set; }
+        internal CampaignWing watch;
 
         // The Carryable this becomes once loose. Cached so the forwarding below costs nothing.
         Carryable loose;
@@ -192,6 +193,16 @@ namespace DungeonGen
         public void Interact(Transform interactor)
         {
             if (IsOpen) { loose?.Interact(interactor); return; }
+            if(watch && Campaign.Prisoner)
+            {
+                PlayerMessage.Show("I need a blade   ·   Check the body past the lever");
+                return;
+            }
+            if(watch && !watch.SafeToPull)
+            {
+                PlayerMessage.Show("I need both hands   ·   Clear the guardroom first");
+                return;
+            }
             if (!requireStrain) { Break(HandsFreeSideOf(interactor)); return; }
             BeginGrip(interactor);
         }
@@ -300,6 +311,8 @@ namespace DungeonGen
         /// PlayerCarry holds at 1.3m in front, the grate jams instantly, and breakDistance drops
         /// it INSIDE the bore, which is the one outcome this whole feature exists to prevent.
         /// </summary>
+        internal bool PullSide(Transform actor) => IsGripped ? gripFromOutside : HandsFreeSideOf(actor);
+
         bool HandsFreeSideOf(Transform interactor)
         {
             if (interactor == null) return false;
@@ -534,6 +547,12 @@ namespace DungeonGen
             // GetComponentInParent<IInteractable>(), which finds disabled components too — so a
             // hole with nothing to open would still claim the interaction and show an empty
             // prompt. The frame GameObject is untouched.
+            // Remove the dependent audio first. An authored opening is silent.
+            if(TryGetComponent<CrawlwayGrateAudio>(out var sound))
+            {
+                sound.enabled=false;
+                Destroy(sound);
+            }
             Destroy(this);
         }
 
@@ -585,6 +604,7 @@ namespace DungeonGen
 
             var body = part.GetComponent<Rigidbody>();
             if (body == null) body = part.gameObject.AddComponent<Rigidbody>();
+            PropFoley.Attach(body, PropFoley.Kind.Grate);
             body.mass = mass;
             body.isKinematic = false;
             body.useGravity = true;

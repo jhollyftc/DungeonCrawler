@@ -172,8 +172,10 @@ namespace DungeonGen
 
         bool TakeBow(WeaponDefinition item)
         {
-            if(!item || item.form!=WeaponDefinition.Form.SpiritBow || !loadout)return false;
-            if(!BowModel){
+            if(!item || !item.BowSlot || !loadout)return false;
+            if(!BowModel || spirit!=item){
+                if(BowModel){BowModel.SetActive(false);Destroy(BowModel);}
+                usingSpirit=false;
                 spirit=item;
                 BowModel=Instantiate(item.viewmodelPrefab,weaponSocket,false);
                 BowModel.SetActive(false);
@@ -200,6 +202,57 @@ namespace DungeonGen
             if(TakeBow(next))return;
             Equip(next, dropCurrent: !borrowed);
             borrowed = false;
+        }
+
+        internal void RestoreWeapon(WeaponDefinition next) => Equip(next, dropCurrent: false);
+
+        internal void Wear(WeaponDefinition blade, WeaponDefinition bow, PlayerLoadout.Slot target)
+        {
+            // Select the blade first so a spirit bow cannot overwrite the new
+            // blade's stats or queue a delayed swap as the menu closes.
+            if(usingSpirit) SelectBow(false);
+            if(spirit!=bow)
+            {
+                if(BowModel) Destroy(BowModel);
+                BowModel=null;
+                spirit=bow;
+                if(bow)
+                {
+                    BowModel=Instantiate(bow.viewmodelPrefab,weaponSocket,false);
+                    BowModel.SetActive(false);
+                    if(viewmodelCamera)viewmodelCamera.AdoptViewmodel(BowModel.transform);
+                }
+            }
+            loadout.InventorySlot(PlayerLoadout.Slot.Melee,bow ? this : null);
+            if(CurrentMelee!=blade)RestoreWeapon(blade);
+            loadout.InventorySlot(target,bow ? this : null);
+            if(Campaign.Active && TryGetComponent<CampaignInventory>(out var bag) && bag.Items!=null)
+                FinishBlade(bag.Items.main);
+        }
+
+        internal void FinishBlade(Possession item)
+        {
+            if(currentViewmodel)Craftsmanship.Finish(currentViewmodel.GetComponent<Renderer>(),item.make,item.Restored);
+        }
+
+        internal bool DropBagItem(Possession item)
+        {
+            var w=item.Weapon;
+            if(!w || !w.worldPrefab || !w.worldPrefab.GetComponent<WeaponPickup>())return false;
+            var start=cam ? cam.transform.position : transform.position;
+            var flat=Vector3.ProjectOnPlane(transform.forward,Vector3.up).normalized;
+            if(Physics.SphereCast(start,.17f,flat,out _,1f,LayerMask.GetMask("Default","Doors","Props"),QueryTriggerInteraction.Ignore))
+                return false;
+            var go=Instantiate(w.worldPrefab,start+flat*.82f-Vector3.up*.18f,Quaternion.LookRotation(flat));
+            var pickup=go.GetComponent<WeaponPickup>();
+            pickup.weapon=w;
+            pickup.identity=item.id;
+            pickup.Dress(item.make);
+            if(go.TryGetComponent<Rigidbody>(out var rb) && !rb.isKinematic)
+                rb.linearVelocity=flat*.76f;
+            if(cc) StartCoroutine(IgnorePlayerBriefly(go));
+            OnWeaponReleased?.Invoke(w);
+            return true;
         }
 
         internal void DrawFromBook(WeaponDefinition next)
@@ -259,7 +312,7 @@ namespace DungeonGen
             // has no idea a replacement exists, so you end up holding a torch and a sword at
             // once. Reported every equip, including the startup one, since Awake order between
             // these two components is undefined.
-            if (loadout != null) loadout.SetMeleeViewmodel(currentViewmodel);
+            if (loadout != null) loadout.SetMeleeViewmodel(currentViewmodel,next.TwoHanded);
 
             // Raise it into view — but only on a real swap. The startup equip has nothing to
             // drop and no swap to sell, so lifting the weapon you spawned holding would just be
