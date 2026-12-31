@@ -275,8 +275,12 @@ namespace DungeonGen
             Descent!=null && (c-Descent.cell).sqrMagnitude<=squareRadius;
         internal bool StairConflict(Vector3Int c,Vector3Int d)=>
             Ascent?.Conflicts(c,d)==true || Descent?.Conflicts(c,d)==true;
+        internal OfficePort Office {get;set;}
+        internal ProvisionPort Provision {get;set;}
         internal SanctuaryRoad Road {get;set;}
         internal bool OutsidePassage(Vector3Int c,Vector3Int d) =>
+            Office!=null && Office.cell==c && Office.direction==d ||
+            Provision!=null && Provision.cell==c && Provision.direction==d ||
             Ascent?.Opens(c,d)==true || Descent?.Opens(c,d)==true || Cavern?.Opens(c,d)==true || Refuge?.Opens(c,d)==true || Road!=null && Road.cell==c && Road.direction==d;
         public List<Room> Rooms { get; } = new List<Room>();
         public List<DEdge> DelaunayEdges { get; private set; } = new List<DEdge>();

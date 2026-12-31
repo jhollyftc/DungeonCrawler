@@ -209,7 +209,10 @@ namespace DungeonGen
             }
             float target=(voice && voice.isPlaying?.28f:1)*(1-.46f*pulse);
             hush=Mathf.Lerp(hush,target,1-Mathf.Exp(-Delta*(target<hush?26:5)));
-            air.volume=fade*form*hush*(ada?.58f:1);
+            // Keep the unanswered pause quiet. Otherwise the end of the
+            // count releases the voice ducking and the spirit swells on nine.
+            float drift=ada && (part is Part.Counting or Part.Wait) ? .2f : ada ? .58f : 1;
+            air.volume=fade*form*hush*drift;
             if(chime.clip==gather)chime.volume=.87f*hush*(present?1:fade);
             if(fade<=0)
             {

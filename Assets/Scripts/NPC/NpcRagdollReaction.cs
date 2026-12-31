@@ -513,6 +513,18 @@ namespace DungeonGen
 
         IEnumerator DeathRoutine()
         {
+            if(TryGetComponent<RuskMantle>(out var warden))
+            {
+                // The Warden's remains are a permanent loot site in this room.
+                yield return new WaitForSeconds(3f);
+                foreach(var part in bodies)
+                {
+                    part.isKinematic=true;
+                    part.detectCollisions=false;
+                }
+                warden.Settle();
+                yield break;
+            }
             float settle = TryGetComponent<GoblinBodyLanguage>(out _) ? Mathf.Min(6, corpseLinger) : 0;
             if (settle > 0)
             {

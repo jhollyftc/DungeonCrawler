@@ -8,13 +8,13 @@ using Object=UnityEngine.Object;
 namespace DungeonGen
 {
     // The historical room is rendered separately. The live player never moves
-    // or acquires objects. Only the final beat of a campaign visit can save.
+    // or acquires objects. Campaign credit belongs to witnessed story beats.
     [DefaultExecutionOrder(7600)]
     internal sealed partial class MemorySession : MonoBehaviour
     {
         internal static readonly (string title,string place)[] Chapters={
             ("Wet Ink","Depth 3   ·   The Warden’s desk"),
-            ("A Second Place","Depths 4–6   ·   The kitchen hatch"),
+            ("A Second Place","Depth 4   ·   The Provisioner’s Hall"),
             ("What the Water Keeps","Depths 7–9   ·   The channel"),
             ("Chapel of the Unnamed","Depths 10–12   ·   The burial rite"),
             ("The First Promise","Depths 13–14   ·   Outside the cell"),
@@ -57,6 +57,7 @@ namespace DungeonGen
         internal static bool OpenRegister(GameObject owner,bool fromPack=false,Vector3? page=null)
         {
             if(Playing || !Campaign.Active || !Campaign.Run.gear.wardenSlain || CoopSession.Live ||
+                (fromPack && !Campaign.Run.Saw(StoryBeat.WetInk)) ||
                 FloorTransition.Active || DepthCrossing.Streaming || (!fromPack && Hitstop.Paused))return false;
             if(!Begin(0,null,null,owner,fromPack))return false;
             if(page.HasValue)current.origin=new Vector2(Clamp01(page.Value.x),Clamp01(page.Value.y));
@@ -67,14 +68,23 @@ namespace DungeonGen
             if(Debug.isDebugBuild && !Playing && !Campaign.Active && !CoopSession.Live)
                 Begin(chapter,title,panel,null,false);
         }
-        static bool Begin(int id,MainMenuController title,RectTransform panel,GameObject owner,bool pack)
+        internal static bool VisitHatch(GameObject visitor,Campaign.Record record,AdaEncounter source)
+        {
+            if(!visitor || Playing || CoopSession.Live || FloorTransition.Active || DepthCrossing.Streaming ||
+                (source && Hitstop.Paused) || (record!=null && (!Campaign.Active || Campaign.Run!=record)) ||
+                (!source && (record==null || !record.Saw(StoryBeat.Rations|StoryBeat.AdaCounting))))return false;
+            return Begin(1,null,null,visitor,!source,source,record);
+        }
+        static bool Begin(int id,MainMenuController title,RectTransform panel,GameObject owner,bool pack,
+            AdaEncounter hatch=null,Campaign.Record record=null)
         {
             var go=new GameObject("Remember · "+Chapters[id].title,typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
             var m=current=go.AddComponent<MemorySession>();
             m.chapter=id;
             m.menu=title;
             m.selector=panel;
-            m.run=title?null:Campaign.Run;
+            m.run=id==1?record:title?null:Campaign.Run;
+            m.hatch=hatch;
             m.wasPaused=pack?owner.GetComponent<PauseMenu>().BeforePack:AudioListener.pause;
             m.lockBefore=pack?CursorLockMode.Locked:Cursor.lockState;
             m.visibleBefore=!pack && Cursor.visible;
@@ -92,13 +102,13 @@ namespace DungeonGen
                 Hitstop.Pause(true);
                 AudioListener.pause=true;
                 m.CreateView();
-                m.StageChapter();
+                m.StageChapter(pack?null:owner);
                 m.Look(m.startAt,m.startFocus);
                 m.Pose();
                 m.Fade(0);
                 m.started=true;
                 m.Sound("Inhale",.44f);
-                m.Sound("Moss/Tap0",.36f,0,.46f);
+                if(id!=1)m.Sound("Moss/Tap0",.36f,0,.46f);
                 return true;
             }
             catch(Exception e)
@@ -204,8 +214,8 @@ namespace DungeonGen
         }
         void Scene(float seconds,string words=null,Action start=null,Action<float> tick=null)=>
             beats.Add(new Beat{length=seconds,words=words,start=start,tick=tick});
-        void Act(string title,Vector3 point,string line=null,float range=2.4f,bool crossing=false)=>
-            beats.Add(new Beat{action=title,aim=point,words=line,range=range,crossing=crossing});
+        void Act(string title,Vector3 point,string line=null,float range=2.4f,bool crossing=false,Action start=null)=>
+            beats.Add(new Beat{action=title,aim=point,words=line,range=range,crossing=crossing,start=start});
         void Say(string name,string words,float duration,string file=null,float pan=0)
         {
             Scene(duration,name+"   ·   "+words,()=>{if(file!=null)Sound(file,.94f,pan,1,true);});
@@ -220,7 +230,7 @@ namespace DungeonGen
                 if(run!=null && chapter==0)MossStory.Record(run,StoryBeat.WetInk);
                 leaving=true;
                 exitTime=clock;
-                if(chapter!=10)Sound("Moss/VeilDepart",.21f);
+                if(chapter!=10 && chapter!=0 && chapter!=1)Sound("Moss/VeilDepart",.21f);
                 return;
             }
             var beat=beats[index];
@@ -245,12 +255,16 @@ namespace DungeonGen
             float look=2.2f*GameOptions.Sensitivity;
             yaw+=look*Input.GetAxis("Mouse X");
             pitch=Clamp(pitch-look*Input.GetAxis("Mouse Y"),-83,85);
+            // The live dungeon is paused. Look around from the seat until the ink opens the past.
+            if(followDesk || atCounter){Pose();return;}
             int Key(KeyCode k)=>Input.GetKey(k)?1:0;
             var drive=new Vector3(Key(KeyCode.D)-Key(KeyCode.A),0,Key(KeyCode.W)-Key(KeyCode.S));
             var p=lens.transform.localPosition;
             var to=p+Quaternion.Euler(0,yaw,0)*drive.normalized*(dt*1.52f);
             to.x=Clamp(to.x,walk.xMin,walk.xMax);
             to.z=Clamp(to.z,walk.yMin,walk.yMax);
+            if(office)to=office.Move(p,to);
+            if(provisioner)to=provisioner.Move(p,to);
             // The service stair is around the left edge of the writing table.
             if(followCandle && to.z>-.44f && to.x>-1.69f)
             {
@@ -265,10 +279,30 @@ namespace DungeonGen
             Pose();
         }
 
-        bool accept,followCandle,canStep;
+        bool accept,followCandle,canStep,directing;
         void WaitForAction(Beat b)
         {
-            var delta=lens.transform.InverseTransformPoint(stage.TransformPoint(b.aim));
+            if(offering)
+            {
+                if(dungeonView)
+                {
+                    help.text="WASD   Step away     ·     Esc   Leave memory";
+                    if(Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
+                       Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
+                    {
+                        offering=false;
+                        index++; // Leave the bowl untouched and ease back to the player.
+                        Advance();
+                        return;
+                    }
+                }
+                else if(lens.transform.localPosition.z<-.6f)
+                {
+                    tip.text=reticle.text="";
+                    return;
+                }
+            }
+            var delta=lens.transform.InverseTransformPoint(lens.transform.parent.TransformPoint(b.aim));
             bool close=delta.magnitude<=b.range;
             bool facing=delta.normalized.z>.88f;
             if(b.crossing)
@@ -295,7 +329,13 @@ namespace DungeonGen
             threshold.SetFloat("_Phase",phase);
             var centre=Vector2.Lerp(origin,new Vector2(.5f,.47f),SmoothStep(0,1,phase));
             threshold.SetVector("_Centre",new Vector4(centre.x,centre.y,0,0));
-            bed.volume=muted?0:(chapter==0?.017f:.036f)*phase;
+            if(chapter==0 && index<0)
+            {
+                // Match the initial viewing angle before moving toward the page.
+                threshold.SetFloat("_Approach",phase<1?1:0);
+                ApproachRegister(InverseLerp(.16f,1,phase));
+            }
+            bed.volume=muted || chapter==1 && leaving?0:(chapter==0?.017f:.036f)*phase;
         }
         void Update()
         {
@@ -314,6 +354,7 @@ namespace DungeonGen
             if(leaving)
             {
                 float elapsed=clock-exitTime;
+                if(dungeonView){Finish();return;}
                 if(chapter==10)
                 {
                     threshold.SetFloat("_Flare",1-SmoothStep(0,1,elapsed/.55f));
@@ -325,14 +366,14 @@ namespace DungeonGen
             }
             else if(index<0)
             {
-                Fade(clock/2.85f);
-                if(before<.29f && clock>=.29f)Sound("Moss/Tap1",.29f,0,.42f);
+                Fade(clock/entryDuration);
+                if(chapter!=1 && before<.29f && clock>=.29f)Sound("Moss/Tap1",.29f,0,.42f);
                 if(before<1 && clock>=1)Sound("Moss/VeilGather",.27f);
                 if(phase>=1)Advance();
             }
             else
             {
-                Walk(dt);
+                if(!directing)Walk(dt);
                 age+=dt;
                 help.text=(menu?"Rehearsal    ·    ":"")+"Esc   Leave memory";
                 var b=beats[index];
@@ -353,6 +394,8 @@ namespace DungeonGen
         {
             if(finished)return;
             finished=true;
+            RestoreView();
+            if(lifting)lifting.SetLocalPositionAndRotation(bowlRest,Quaternion.Euler(0,0,180));
             if(current==this)
             {
                 current=null;
@@ -369,7 +412,10 @@ namespace DungeonGen
                 if(button)button.GetComponent<Button>().Select();
             }
             if(lens)lens.targetTexture=null;
+            if(outgoing)outgoing.targetTexture=null;
+            if(earlier)earlier.Release();
             if(stage)Destroy(stage.gameObject);
+            if(ruinedDesk)ruinedDesk.Release();
             if(surface)surface.Release();
             foreach(var item in owned)if(item)Destroy(item);
             Destroy(gameObject);
@@ -379,21 +425,13 @@ namespace DungeonGen
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         internal Camera View=>lens;
         internal int Step=>index;
+        internal float TransitionProgress=>index<0?phase:index is 3 or 9?soak:0;
         internal string Prompt=>Waiting?beats[index].action:"";
-        internal void RehearseLook()
-        {
-            // Only the capture driver supplies a gaze. Real play never forces
-            // the view to the speaker, even for a line from behind the door.
-            if(chapter!=0 || leaving || index<0 || beats[index].words?.StartsWith("Matthias Grey, from the cell")!=true)return;
-            var u=SmoothStep(0,1,InverseLerp(.47f,1.99f,age))*(1-SmoothStep(0,1,InverseLerp(3.47f,5.15f,age)));
-            var aim=Vector3.Lerp(startFocus,new Vector3(0,1.64f,1.8f),u);
-            Look(lens.transform.localPosition,aim);Pose();
-        }
         internal void RehearseAction()
         {
             if(!Waiting)return;
             var b=beats[index];
-            var offset=lens.transform.InverseTransformPoint(stage.TransformPoint(b.aim));
+            var offset=lens.transform.InverseTransformPoint(lens.transform.parent.TransformPoint(b.aim));
             if(!b.crossing && offset.magnitude<=b.range && offset.normalized.z>.88f){accept=true;return;}
             var p=lens.transform.localPosition;
             if(b.crossing){walk.yMax=4.65f;p.z=b.aim.z;}

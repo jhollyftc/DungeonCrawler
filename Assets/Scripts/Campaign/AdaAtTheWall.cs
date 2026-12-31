@@ -12,9 +12,10 @@ namespace DungeonGen
         AudioClip search,game,count,ten,again,listen;
         int taps,spoken;
         float began;
+        bool memoryClock;
         Part emotion=Part.Beckon;
         internal bool Finished { get; private set; }
-        internal bool LastLineHeard=>spoken>5 || (spoken==5 && !voice.isPlaying);
+        internal bool LastLineHeard { get; private set; }
         internal bool Ready=>search && game && count && ten && again && listen;
         internal bool InView(Camera camera)=>echo.InView(camera);
         internal bool Revealed=>echo.Revealed;
@@ -29,7 +30,7 @@ namespace DungeonGen
             wood.Stop();
             taps=spoken=0;
             emotion=Part.Beckon;
-            Finished=false;
+            Finished=LastLineHeard=false;
         }
 
         // Reveal only the numbers already spoken. Nine must hang in the
@@ -51,13 +52,14 @@ namespace DungeonGen
                     _=>"Ada   ·   Nine…"
                 },
                 4 when t<1.9f=>"Ada   ·   Ten.",
-                5=>"Ada   ·   It’s alright. I’ll start again.",
+                5=>"Ada   ·   It’s all right. I’ll start again.",
                 _=>null
             };
         }
 
-        internal void Prepare(Vector3 at,Vector3 mark,Vector3 forward)
+        internal void Prepare(Vector3 at,Vector3 mark,Vector3 forward,bool memory=false)
         {
+            memoryClock=memory;
             var ambient=FindAnyObjectByType<AmbientDirector>();
             echo=gameObject.AddComponent<MossEcho>();
             echo.Prepare(ambient?ambient.oneShotGroup:null,true);
@@ -96,6 +98,14 @@ namespace DungeonGen
             AudioClip Line(string name)=>Resources.Load<AudioClip>("Moss/AdaVoice/"+name);
             search=Line("Search");game=Line("Game");count=Line("Count");
             ten=Line("Ten");again=Line("Again");listen=Line("Listen");
+            // The memory camera moves independently of the paused player's
+            // listener. Include the spirit's arrival, drift and departure.
+            if(memory)
+                foreach(var source in GetComponentsInChildren<AudioSource>(true))
+                {
+                    source.ignoreListenerPause=true;
+                    source.spatialBlend=0;
+                }
         }
 
         void Speak(AudioClip line)
@@ -111,9 +121,10 @@ namespace DungeonGen
             Speak(listen);
         }
 
-        internal void Perform(Vector3 eye,float seconds)
+        internal void Perform(Vector3 eye,float seconds,float rehearsalDelta=0)
         {
             if(Finished)return;
+            echo.rehearsalDelta=rehearsalDelta;
             if(taps<2 && seconds>=1.35f+taps*.65f)
             {
                 wood.PlayOneShot(MossStory.Tap(taps),taps==0?.75f:.65f);
@@ -121,7 +132,9 @@ namespace DungeonGen
             }
             // Keep the silence after nine separate from the recorded count.
             float rest=spoken switch {1=>.97f,2=>.63f,3=>1.48f,4=>1.91f,_=>1.44f};
-            if(!voice.isPlaying && seconds>=(spoken==0?2.85f:began+voice.clip.length+rest))
+            // Review may advance faster than the audio device. Base the cue
+            // and the journal checkpoint on the same clock as the captions.
+            if((memoryClock || !voice.isPlaying) && seconds>=(spoken==0?2.85f:began+voice.clip.length+rest))
             {
                 void Say(Part part,AudioClip line)
                 {
@@ -140,6 +153,7 @@ namespace DungeonGen
                     case 5:emotion=Part.Rest;began=seconds;spoken++;break;
                 }
             }
+            LastLineHeard=spoken>5 || (spoken==5 && (memoryClock?seconds>=began+again.length:!voice.isPlaying));
             float age=spoken==0?0:Mathf.Clamp01((seconds-began)/voice.clip.length);
             echo.Render(eye,emotion!=Part.Rest,emotion,age,voice,seconds>=.35f);
             Finished=emotion==Part.Rest && seconds-began>=2.75f;

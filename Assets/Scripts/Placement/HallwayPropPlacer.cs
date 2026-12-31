@@ -36,6 +36,8 @@ namespace DungeonGen
             var reserved = new HashSet<Vector3Int>(doorCells);
             if(gen.Cavern!=null)reserved.Add(gen.Cavern.Cell);
             if(gen.Refuge!=null)reserved.Add(gen.Refuge.cell);
+            if(gen.Office!=null)reserved.Add(gen.Office.cell);
+            if(gen.Provision!=null)reserved.Add(gen.Provision.cell);
             if(gen.Ascent!=null)reserved.Add(gen.Ascent.cell);
             if(gen.Descent!=null)reserved.Add(gen.Descent.cell);
             if(gen.Road!=null)reserved.Add(gen.Road.cell);
@@ -96,6 +98,7 @@ namespace DungeonGen
             var cells = new List<Vector3Int>();
             for (int i = 0; i < grid.Length; i++)
                 if (grid[i] == CellType.Hallway && !gen.IsAlcoveCell(grid.Position(i)) &&
+                    gen.Office?.cell!=grid.Position(i) && gen.Provision?.cell!=grid.Position(i) &&
                     gen.Cavern?.Cell!=grid.Position(i) && gen.Refuge?.cell!=grid.Position(i))
                     cells.Add(grid.Position(i));
             if (cells.Count == 0) return root;

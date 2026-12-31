@@ -342,21 +342,24 @@ namespace DungeonGen
                     var prop=Object.FindObjectsByType<CampaignAction>().FirstOrDefault(i=>i.label==label);
                     Check(prop!=null,"found "+label);
                     var point=prop.transform.position;
-                    Stand(point-prop.transform.forward*1.53f-Vector3.up*y,point);
+                    // Aim from the position actually reached on foot in XVII, clear of the jamb.
+                    var approach=fact==StoryBeat.Matthias ? actor.transform.position-Vector3.up*.98f :
+                        point-prop.transform.forward*1.53f-Vector3.up*y;
+                    Stand(approach,point);
                     yield return new WaitForSeconds(.44f);
                     Capture(cam,Path.Combine(path,fact.ToString()));
                     Check(ReferenceEquals(aim.GetValue(interactor),prop),"aim "+label+" got "+aim.GetValue(interactor));
                     Transform cup=null;
-                    if(fact==StoryBeat.Merrit)
+                    if(fact==StoryBeat.Matthias)
                     {
-                        var memory=ascent.story.transform.Find("Merrit(Clone)");
+                        var memory=map.Generator.Office.room.transform.Find("Cell XVII remains");
                         cup=memory.Find("Cup");
                         Check(!cup.GetComponent<Rigidbody>() && !cup.GetComponent<Collider>() &&
                             Vector3.Distance(cup.position,memory.Find("Within reach").position)>.25f,"cup begins beyond reach");
                         Stand(memory.TransformPoint(0,0,-2.28f),memory.TransformPoint(-.2f,.54f,-.36f));
                         yield return new WaitForSeconds(.33f);
                         Capture(cam,Path.Combine(path,"Prisoner"));
-                        Stand(point-prop.transform.forward*1.53f-Vector3.up*y,point);
+                        Stand(approach,point);
                         yield return new WaitForSeconds(.3f);
                     }
                     Transform beam=null;
@@ -393,8 +396,7 @@ namespace DungeonGen
                 if(depth==1)
                 {
                     Check(Campaign.Load().Saw(StoryBeat.MetTom),"introduction");
-                    var cup=Visit("Slide the cup within reach",StoryBeat.Merrit,.14f,4.2f);
-                    while(cup.MoveNext())yield return cup.Current;
+                    Check(!ascent.story.transform.Find("Merrit(Clone)"),"cup reserved for XVII");
                 }
                 else
                 {
@@ -574,6 +576,19 @@ namespace DungeonGen
                         }
                         ascent.story.enabled=true;
                         Check(Campaign.Load().Saw(StoryBeat.Guard),"held for the last pair of feet");
+                        var port=map.Generator.Office;
+                        var door=map.transform.position+port.Mouth;
+                        var centre=map.transform.position+port.centre;
+                        var forward=port.rotation*Vector3.forward;
+                        Stand(door-forward*2.32f,door+Vector3.up*1.51f);
+                        yield return new WaitForSeconds(.55f);
+                        Capture(cam,Path.Combine(path,"OfficeDoor"));
+                        foreach(var wait in EnterCourt(actor,map))yield return wait;
+                        var locked=Object.FindObjectsByType<CampaignAction>().Single(a=>a.label=="Locked   ·   Warden Rusk holds the key");
+                        Stand(locked.transform.position-locked.transform.forward*1.54f-Vector3.up*1.13f,locked.transform.position);
+                        yield return new WaitForSeconds(.3f);
+                        locked.Interact(actor.transform);
+                        Check(!r.Saw(StoryBeat.OfficeOpened) && locked.gameObject.activeSelf,"key unavailable before Rusk falls");
                         var boss=ascent.Warden;
                         Check(ascent.Journal.Contains("Find the Warden’s register"),"register objective before fight");
                         Stand(boss.transform.position+boss.transform.forward*1.6f,boss.transform.position+Vector3.up*1.5f);
@@ -582,9 +597,56 @@ namespace DungeonGen
                             "Rusk speaks on sight");
                         boss.TakeDamage(new DamageInfo{amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
                         yield return new WaitForSeconds(.3f);
+                        Check(ascent.Journal.Contains(PrisonAscent.KeysPrompt) && Campaign.Load().gear.recoveredSeals==8 &&
+                            !r.gear.OfficeKey && !r.Saw(StoryBeat.WetInk) && !port.room.Gate.IsOpen,"seal before memory");
+                        Check(r.NeedsRegister && !MemorySession.OpenRegister(actor.gameObject,true),
+                            "first visit requires the real desk");
+                        Check(!Object.FindObjectsByType<CampaignAction>().Any(i=>i.label=="Slide the cup within reach"),
+                            "prisoner’s identity held until the register");
+                        yield return new WaitForSeconds(4);
+                        Check(boss && boss.IsDead && ascent.KeysAction && ascent.SwordAction,"body and loot persist after settling");
+                        foreach(var loot in new[]{ascent.KeysAction,ascent.SwordAction})
+                        {
+                            var point=loot.transform.position;
+                            var floor=point-forward*.88f;
+                            floor.y=centre.y;
+                            Stand(floor,point);
+                            yield return new WaitForSeconds(.33f);
+                            Capture(cam,Path.Combine(path,loot==ascent.KeysAction?"Keys":"Greatsword"));
+                            Check(ReferenceEquals(current.GetValue(input),loot),"aim at "+loot.label+" got "+current.GetValue(input));
+                            loot.Interact(actor.transform);
+                            yield return null;
+                            Check(!loot.gameObject.activeSelf,"take "+loot.label);
+                            loot.Interact(actor.transform);
+                        }
+                        var inventoryState=Campaign.Load().gear;
+                        Check(inventoryState.OfficeKey && inventoryState.ruskSwordTaken &&
+                            inventoryState.home.All().Single(p=>p.key==RuskBlade.Key).id==
+                            inventoryState.landing.All().Single(p=>p.key==RuskBlade.Key).id &&
+                            !port.room.Gate.IsOpen && ascent.Journal.Contains("Search the register for Ada Moss"),
+                            "both rewards persist, blade bound once, portcullis locked");
+                        Stand(centre-forward*6.1f,port.room.Keyway.position);
+                        var oak=Object.FindObjectsByType<CampaignAction>().Single(a=>a.label==AnsweringKnock.UseKey);
+                        cam.transform.rotation=Quaternion.LookRotation(oak.transform.position-cam.transform.position);
+                        yield return new WaitForSeconds(.38f);
+                        Capture(cam,Path.Combine(path,"OakDoor"));
+                        Check(ReferenceEquals(current.GetValue(input),oak),"aim at oak door got "+current.GetValue(input));
+                        oak.Interact(actor.transform);
+                        yield return new WaitForSeconds(2.57f);
+                        Check(Campaign.Load().Saw(StoryBeat.OfficeOpened) && !oak.gameObject.activeSelf,
+                            "Rusk’s key opens the office and persists");
+                        foreach(var wait in PushThroughOffice(actor,port))yield return wait;
                         var ink=Object.FindObjectsByType<CampaignAction>().First(i=>i.label=="Search the register for Ada Moss");
-                        Check(ascent.Journal.Contains("Search the register for Ada Moss") && Campaign.Load().gear.recoveredSeals==8 && !r.Saw(StoryBeat.WetInk),"seal before memory");
-                        Stand(ink.transform.position-ink.transform.forward*1.59f-Vector3.up*.85f,ink.transform.position);
+                        Stand(centre-forward*2.56f,centre-forward*4.5f+Vector3.up*1.36f);
+                        yield return new WaitForSeconds(.34f);
+                        Capture(cam,Path.Combine(path,"InsideOffice"));
+                        Stand(centre-forward*3.3f,centre+Vector3.up*1.36f);
+                        yield return new WaitForSeconds(.37f);
+                        Capture(cam,Path.Combine(path,"Archive"));
+                        Stand(centre+port.rotation*new Vector3(2.58f,0,-2),centre+Vector3.up*1.35f);
+                        yield return new WaitForSeconds(.36f);
+                        Capture(cam,Path.Combine(path,"OfficeSide"));
+                        Stand(ink.transform.position-ink.transform.forward*1.59f-Vector3.up*1.12f,ink.transform.position);
                         yield return new WaitForSeconds(.35f);
                         Capture(cam,Path.Combine(path,"Desk"));
                         Check(ReferenceEquals(current.GetValue(input),ink),"aim at Warden memory got "+current.GetValue(input));
@@ -595,7 +657,7 @@ namespace DungeonGen
                         Object.FindAnyObjectByType<MemorySession>().Skip();
                         yield return new WaitForSecondsRealtime(.35f);
                         Check(!Hitstop.Paused && !Campaign.Load().Saw(StoryBeat.WetInk) && ink.gameObject.activeSelf &&
-                            Campaign.Load().gear.wardenSlain,"skip preserves victory");
+                            Campaign.Load().gear.wardenSlain && r.courtSealed && !port.room.Gate.IsOpen,"skip preserves victory and sealed court");
                         var still=actor.transform.position;
                         var state=(r.depth,r.health,r.mana,r.charge,r.linked,r.gear.recoveredSeals,JsonUtility.ToJson(r.carried));
                         ink.Interact(actor.transform);
@@ -614,9 +676,10 @@ namespace DungeonGen
                             yield return null;
                         }
                         yield return new WaitForSeconds(.3f);
+                        Check(!r.courtSealed && port.room.Gate.IsOpen,"completed memory raises the portcullis");
                         Check(ascent.Journal.Contains("Return to Sanctuary") && Campaign.Load().Saw(StoryBeat.WetInk) && ink.gameObject.activeSelf,"memory persists and can replay");
-                        Check(actions.SetEquals(new[]{"Examine the ink stain","Turn the page","Record the prisoner’s death"}) && !Hitstop.Paused && !AudioListener.pause,
-                            "all three register actions and restored controls");
+                        Check(actions.SetEquals(new[]{"Examine the ink stain","Record the prisoner’s death"}) && !Hitstop.Paused && !AudioListener.pause,
+                            "search and verdict with restored controls");
                         Check(state.Equals((r.depth,r.health,r.mana,r.charge,r.linked,r.gear.recoveredSeals,JsonUtility.ToJson(r.carried))),
                             "depth, vital signs, charge, link, seal and carried kit preserved");
                         var inventory=actor.GetComponent<CampaignInventory>();
@@ -648,6 +711,24 @@ namespace DungeonGen
                         inventory.Close();
                         yield return new WaitForSecondsRealtime(.3f);
                         Check(!Hitstop.Paused,"resume after journal");
+                        Check(!r.Saw(StoryBeat.Matthias) && !r.NeedsRegister,"the gesture remains optional");
+                        // Prove a player can get round the furniture and into XVII without a teleport.
+                        void WalkOffice(float x,float z)
+                        {
+                            var delta=centre+port.rotation*new Vector3(x,0,z)-actor.transform.position;
+                            delta.y=0;
+                            int steps=Mathf.CeilToInt(delta.magnitude*10);
+                            for(int k=0;k<steps;k++)cc.Move(delta/steps-Vector3.up*.025f);
+                        }
+                        WalkOffice(-1.79f,-2.55f);
+                        WalkOffice(-1.79f,1.54f);
+                        WalkOffice(-.5f,1.54f);
+                        WalkOffice(0,3.45f);
+                        WalkOffice(-.20f,5.95f);
+                        Check(Vector3.Dot(forward,actor.transform.position-centre)>5.66f,
+                            "walk from desk into XVII "+(Quaternion.Inverse(port.rotation)*(actor.transform.position-centre)));
+                        var cup=Visit("Slide the cup within reach",StoryBeat.Matthias,.14f,1.55f);
+                        while(cup.MoveNext())yield return cup.Current;
                     }
                 }
                 cam.targetTexture=null;

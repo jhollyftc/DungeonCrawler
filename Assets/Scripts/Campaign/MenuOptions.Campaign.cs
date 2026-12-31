@@ -48,28 +48,42 @@ namespace DungeonGen
         void SetupMemories(MainMenuController menu)
         {
             int index=0;
-            memories=Panel(home.parent,"Test memories",648);
+            memories=Panel(home.parent,"Test memories",716);
             Label(memories,"TEST MEMORIES",0,264,565,38,ivory);
             Label(memories,"Story spoilers    ·    No campaign progress",0,213,570,22,gold);
             Rule(memories,173);
             var count=Label(memories,"",0,116,360,23,jade);
             var title=Label(memories,"",0,53,587,34,ivory);
             var place=Label(memories,"",0,-3,569,23,gold);
+            var enterOffice=Action(memories,"WALK TO THE OFFICE",0,-179,550,()=>
+            {
+                if(!Campaign.RehearseOffice())return;
+                memories.gameObject.SetActive(false);
+                menu.OnPlayPressed();
+            });
+            var fight=Action(memories,"FACE WARDEN RUSK",0,-237,550,()=>
+            {
+                if(!Campaign.RehearseOffice(true))return;
+                memories.gameObject.SetActive(false);
+                menu.OnPlayPressed();
+            });
             void Show(int step)
             {
                 var all=MemorySession.Chapters;
                 index=(index+step+all.Length)%all.Length;
                 count.text=$"MEMORY   {index+1:00}   /   {all.Length:00}";
+                enterOffice.gameObject.SetActive(index==0);
+                fight.gameObject.SetActive(index==0);
                 title.text=all[index].title;
                 place.text=all[index].place;
             }
             Action(memories,"‹",-209,117,104,()=>Show(-1)).GetComponent<Text>().fontSize=52;
             Action(memories,"›",209,117,104,()=>Show(1)).GetComponent<Text>().fontSize=52;
             Label(memories,"WASD   Move     ·     Mouse   Look     ·     E   Interact",0,-69,600,21,jade);
-            var play=Action(memories,"ENTER MEMORY",0,-151,494,()=>
+            var play=Action(memories,"ENTER MEMORY",0,-121,494,()=>
                 MemorySession.Preview(index,menu,memories));
-            Rule(memories,-207);
-            Action(memories,"B A C K",0,-262,310,Back);
+            Rule(memories,-276);
+            Action(memories,"B A C K",0,-311,310,Back);
             rehearse=Action(campaign,"TEST MEMORIES",0,-187,470,()=>
             {
                 campaign.gameObject.SetActive(false);

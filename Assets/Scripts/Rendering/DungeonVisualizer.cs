@@ -181,7 +181,7 @@ namespace DungeonGen
             // regenerate — F1 would stack a second dungeon's worth of props on the first.
             // "DungeonAlcoveProps" was missed when alcoves landed (already shipped);
             // "DungeonBridges" arrives with pits.
-            "DungeonAlcoveProps", "DungeonPrisonProps",
+            "DungeonAlcoveProps", "DungeonPrisonProps", RegisterOffice.RootName, ProvisionHall.RootName, AdaEncounter.RootName,
             "DungeonBridges", "DungeonPitRims", "DungeonLintels",
             "DungeonKitSockets", "DungeonCrawlways", "DungeonChamberProps",
             "DungeonPortcullises", "DungeonLevers",
@@ -433,6 +433,10 @@ namespace DungeonGen
             foreach(var step in BuildSteps())yield return step;
         }
 
+        // Roll per flight without consuming any of the layout or furnishing streams.
+        internal static bool HasStairLantern(DungeonGenerator dungeon, Vector3Int cell) =>
+            DungeonKitPlacer.Hash(cell, dungeon.DecorSalt(11032)) % 100 < 35;
+
         IEnumerable<string> BuildSteps()
         {
             // Replace any previous geometry (any mode), torches, props, fog.
@@ -486,6 +490,12 @@ namespace DungeonGen
                 ? SanctuaryLink.Plan(gen) : null;
             gen.Road=Application.isPlaying && Campaign.Active && Campaign.Run.Prison && kit!=null &&
                 geometryMode!=GeometryMode.GeneratedMesh ? SanctuaryRoad.Plan(gen) : null;
+            gen.Office=Application.isPlaying && Campaign.Active && config.depth==DepthAtlas.WardenDepth &&
+                kit!=null && geometryMode!=GeometryMode.GeneratedMesh && Mathf.Approximately(cellSize,3)
+                ? OfficePort.Plan(gen) : null;
+            gen.Provision=Application.isPlaying && !CoopSession.Live && config.depth==4 &&
+                kit!=null && geometryMode!=GeometryMode.GeneratedMesh && Mathf.Approximately(cellSize,3)
+                ? ProvisionPort.Plan(gen) : null;
             gen.ProtectArrivals();
 
             // Per-face restrictions from RoomStyle.WallAsset flags. Filled by
@@ -493,6 +503,9 @@ namespace DungeonGen
             // placers below (empty in GeneratedMesh mode = no restrictions).
             var wallFaces = WallFaces = new WallFaceRegistry();
             windowSites.Clear();
+            if(gen.Office is {} office)
+                windowSites.Add((transform.position+office.centre+office.rotation*new Vector3(-4.16f,1.86f,0),
+                    office.rotation*Vector3.right,"Prison slit"));
             roomAccents.Clear();
 
             // Kit pieces that carry PropSockets, recorded as they emit and filled by
@@ -507,9 +520,23 @@ namespace DungeonGen
             var surfaceSites = new List<DungeonKitPlacer.SurfaceSite>();
             KitSurface.Clear();
 
+            var pendants = new List<PropPlacement>();
+            Transform kitRoot = null;
+            void StairCeiling(Vector3Int cell, Vector3Int ascent, float recess)
+            {
+                if (cellSize < 2.9f || !HasStairLantern(gen, cell)) return;
+                var roof = transform.position + ((Vector3)cell + new Vector3(.5f, 1, .5f)) * cellSize;
+                pendants.Add(new PropPlacement {
+                    position = roof - Vector3.up * (1.45f + recess),
+                    // Face the gap between the bars along the flight.
+                    rotation = Quaternion.LookRotation(ascent)
+                });
+            }
+
             if (geometryMode == GeometryMode.PrefabKit)
             {
-                DungeonKitPlacer.Build(gen, kit, cellSize, transform, roomStyle, wallFaces, socketSites);
+                kitRoot = DungeonKitPlacer.Build(gen, kit, cellSize, transform, roomStyle, wallFaces,
+                    socketSites, StairCeiling).transform;
                 DungeonKitPlacer.BuildDoors(gen, kit, cellSize, transform, roomStyle);
                 DungeonKitPlacer.BuildArchways(gen, kit, cellSize, transform, null, roomStyle);
                 DungeonKitPlacer.BuildInteriorColumns(gen, kit, cellSize, transform);
@@ -616,7 +643,7 @@ namespace DungeonGen
                     PropInstancer.PlaceProps(ir, prefab,
                         new[] { new PropPlacement { position = worldPos, rotation = rot } },
                         PropTier.StaticCollider, cellSize, kitColliders.transform);
-                }, wallFaces, socketSites, surfaceSites);
+                }, wallFaces, socketSites, surfaceSites, StairCeiling);
 
                 // The GREYBOX collider is passed deliberately: a refinement only ever follows a
                 // hit on the shell, so an arrow that struck a crate standing against a wall is
@@ -724,6 +751,17 @@ namespace DungeonGen
             var opening = Application.isPlaying && Campaign.Active && (gen.Refuge!=null || gen.Road!=null || Campaign.Run.stage != Campaign.Stage.Expedition)
                 ? CampaignWing.Build(this) : null;
 
+            if (pendants.Count > 0)
+                RunPass("Stair lanterns", () =>
+                {
+                    var lamp = Resources.Load<GameObject>("StairLantern");
+                    if (!lamp) throw new System.InvalidOperationException("Missing stair lantern");
+                    PropInstancer.PlaceProps(sharedInstancer, lamp, pendants,
+                        sharedInstancer ? PropTier.StaticDecor : PropTier.FullGameObject,
+                        cellSize, kitRoot, castShadows: false);
+                    foreach (var pendant in pendants) roomAccents.Add(RoomAccent.StairLantern(pendant));
+                });
+
             // Push the authored occlusion settings into the runtime manager. Done at
             // generation rather than at Awake because the manager auto-installs on first USE
             // (a torch registering, an impact playing), which may be either side of Awake
@@ -760,6 +798,10 @@ namespace DungeonGen
                 sharedInstancer.BuildEffects(roomStyle, gen.DecorSalt(11027));
 
             yield return "atmosphere";
+            // Rusk needs the same walls, floor and cover that the player sees.
+            // Build before the navigation pass, without changing seeded population rolls.
+            if(gen.Office is {} court)court.room=RegisterOffice.Make(transform,court);
+            if(gen.Provision is {} port)port.room=ProvisionHall.BuildPhysical(transform,port);
             // NavMesh LAST: it bakes off the physics colliders placed above
             // (greybox shell, stairs, pillars, columns), so everything walkable
             // must already exist. Optional component — no baker, no NPCs.

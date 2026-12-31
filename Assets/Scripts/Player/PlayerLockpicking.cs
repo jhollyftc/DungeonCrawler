@@ -24,8 +24,9 @@ namespace DungeonGen
         float started, previous, focus, initialHealth;
         bool released, restoring, usingBone;
         LockpickPickup model;
+        System.Func<bool> turnKey;
 
-        internal static void Begin(PotionBelt belt, Component door, Vector3 point, Vector3 outside)
+        internal static void Begin(PotionBelt belt, Component door, Vector3 point, Vector3 outside, System.Func<bool> turnKey=null)
         {
             var carry=belt.GetComponent<PlayerCarry>();
             var gear=belt.GetComponent<PlayerLoadout>();
@@ -34,7 +35,7 @@ namespace DungeonGen
             if(!player || !player.cam || !carry || !gear || FloorTransition.Active || Time.timeScale<=0)return;
             if(carry.HandsBusy || !gear.CanStow || (guard && guard.IsGuarding))
             {
-                PlayerMessage.Show("Free your hands to pick the lock");
+                PlayerMessage.Show("Free your hands to unlock");
                 return;
             }
             var offset=player.cam.position-point;
@@ -45,6 +46,7 @@ namespace DungeonGen
             }
             if(!belt.TryGetComponent<PlayerLockpicking>(out var action))
                 action=belt.gameObject.AddComponent<PlayerLockpicking>();
+            action.turnKey=turnKey;
             action.belt=belt;
             action.gear=gear;
             action.carry=carry;
@@ -85,8 +87,18 @@ namespace DungeonGen
             if(!hp || hp.IsDead || !view)return;
             var wing = physicsDoor ? physicsDoor.GetComponentInParent<CampaignWing>() : null;
             usingBone = wing && physicsDoor == wing.Gate;
-            tool.GetComponent<MeshFilter>().sharedMesh = usingBone ? wing.Finger : model.GetComponent<MeshFilter>().sharedMesh;
-            tool.GetComponent<MeshRenderer>().sharedMaterials = usingBone ? new[] { wing.Ivory } : model.GetComponent<MeshRenderer>().sharedMaterials;
+            var source=turnKey!=null ? Resources.Load<GameObject>("RuskKey") : model.gameObject;
+            tool.GetComponent<MeshFilter>().sharedMesh = usingBone ? wing.Finger : source.GetComponent<MeshFilter>().sharedMesh;
+            var metal=tool.GetComponent<MeshRenderer>();
+            metal.sharedMaterials = usingBone ? new[] { wing.Ivory } : source.GetComponent<MeshRenderer>().sharedMaterials;
+            // The armour's full outline closes the narrow cuts in the key.
+            if(turnKey!=null)
+            {
+                var detail=new MaterialPropertyBlock();
+                detail.SetFloat("_OutlineWidth",.0012f);
+                metal.SetPropertyBlock(detail);
+            }
+            else metal.SetPropertyBlock(null);
             origin=transform.position;
             initialHealth=hp.Current;
             started=Time.time;
@@ -104,6 +116,9 @@ namespace DungeonGen
         {
             if (Hitstop.Paused) return;
             float t=Time.time-started;
+            // Give the bit a moment in profile. The turn, sounds and release
+            // still share one clock, at normal speed once the tip meets the lock.
+            if(turnKey!=null)t-=.36f*Ease(t,.19f,.91f);
             if(!eye || !hp || hp.IsDead || FloorTransition.Active || !carry || !belt ||
                (!released && ((!physicsDoor && !hinge && !chest) || (chest && !chest.Locked) || (physicsDoor && !physicsDoor.IsLocked) ||
                (hinge && !hinge.locked) || hp.Current<initialHealth || (transform.position-origin).sqrMagnitude>.075f ||
@@ -116,7 +131,7 @@ namespace DungeonGen
             if(t>=End){enabled=false;return;}
 
             focus=Ease(t,0,.44f)*(1-Ease(t,1.92f,End));
-            float closeFov=Mathf.Clamp(52f/Vector3.Distance(socket,eye.position),24,61);
+            float closeFov=Mathf.Clamp((turnKey!=null?40f:52f)/Vector3.Distance(socket,eye.position),24,61);
             fov.AddOffset((Mathf.Min(fov.BaseFov,closeFov)-fov.BaseFov)*focus,210);
             if(t>.11f && t<2.15f)Pose(t);
             else tool.gameObject.SetActive(false);
@@ -126,15 +141,30 @@ namespace DungeonGen
                 if(clip && previous<when && t>=when)CoopSession.PlayLocal(sound,clip,gain);
             }
             Cue(.105f,draw,.33f);
-            Cue(.345f,slide,1f);
-            Cue(.68f,pin,.44f);
-            Cue(.84f,slide,.70f);
-            Cue(1.105f,pin,.51f);
-            Cue(1.36f,pin,.61f);
-            Cue(1.54f,turn,.41f);
+            if(turnKey!=null)
+            {
+                Cue(.63f,slide,.82f);
+                Cue(.94f,pin,.43f);
+                Cue(1.27f,turn,.7f);
+                Cue(1.59f,slide,.64f);
+            }
+            else
+            {
+                Cue(.345f,slide,1f);
+                Cue(.68f,pin,.44f);
+                Cue(.84f,slide,.70f);
+                Cue(1.105f,pin,.51f);
+                Cue(1.36f,pin,.61f);
+                Cue(1.54f,turn,.41f);
+                Cue(1.84f,slide,.78f);
+            }
             if(t>=Release && !released)
             {
-                if(usingBone)
+                if(turnKey!=null)
+                {
+                    if(!turnKey()){enabled=false;return;}
+                }
+                else if(usingBone)
                 {
                     if(!Campaign.Active || Campaign.Run.stage != Campaign.Stage.Pick){enabled=false;return;}
                     GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Lock);
@@ -156,7 +186,6 @@ namespace DungeonGen
                     hinge.Interact(transform);
                 }
             }
-            Cue(1.84f,slide,.78f);
             if(t>=2.12f)RestoreGear();
             previous=t;
         }
@@ -164,6 +193,20 @@ namespace DungeonGen
         void Pose(float t)
         {
             tool.gameObject.SetActive(true);
+            if(turnKey!=null)
+            {
+                // Lead with the teeth, then square the shaft to the hole.
+                // Keep the key axial until the last tooth is clear on withdrawal.
+                float lift=1-Ease(t,.11f,.34f)+Ease(t,1.88f,2.15f);
+                float profile=1-Ease(t,.39f,.59f)+Ease(t,Release,2.05f);
+                float insert=Ease(t,.6f,.94f)-Ease(t,1.55f,Release);
+                float rotationZ=-92*(Ease(t,.98f,1.32f)-Ease(t,1.4f,1.59f));
+                var tip=new Vector3(.11f*lift+.014f*profile,-.43f*lift-.018f*profile,
+                    -.035f-.084f*profile-.09f*lift+.099f*insert);
+                var angle=Quaternion.Euler(-12*profile,-68*profile,rotationZ);
+                tool.SetPositionAndRotation(socket+frame*tip,frame*angle);
+                return;
+            }
             float drawIn=1-Ease(t,.11f,.485f), lower=Ease(t,1.92f,2.15f);
             float Lift(float a,float b,float c)=>Ease(t,a,b)*(1-Ease(t,b,c));
             float first=Lift(.49f,.71f,.84f), second=Lift(.88f,1.13f,1.24f), last=Lift(1.24f,1.39f,1.52f);
@@ -201,6 +244,7 @@ namespace DungeonGen
 
         void OnDisable()
         {
+            turnKey=null;
             if(!carry)return;
             if(tool)tool.gameObject.SetActive(false);
             RestoreGear();

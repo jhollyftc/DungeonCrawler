@@ -38,6 +38,17 @@ public static partial class ArmouryBuilder
         InventoryPortraits.Bake();
     }
 
+    // Run ArtSource/Armoury/RuskGreatsword.py in Blender first.
+    [MenuItem("Tools/Forgotten/Bake Rusk's greatsword")]
+    public static void BuildRusk()
+    {
+        AssetDatabase.Refresh();
+        Arm("RuskGreatsword","Rusk’s Greatsword",Form.Greatsword,Power.Execution,20,46,8,2.32f,.15f,
+            1.34f,40,7,.8f,"Cleave. +8 damage at one-third health or less. RMB blocks and parries.");
+        AssetDatabase.SaveAssets();
+        InventoryPortraits.Bake();
+    }
+
     static void ReadTexturedMesh(Mesh mesh)
     {
         using var reader=new BinaryReader(File.OpenRead("Library/Armoury/"+mesh.name+".heavy"));
@@ -129,6 +140,7 @@ public static partial class ArmouryBuilder
         (float width,float shoulder)=key switch
         {
             "Greatsword"=>(.074f,end-.91f),
+            "RuskGreatsword"=>(.067f,.26f),
             "Halberd"=>(.34f,end-.76f),
             "Blackbriar"=>(mesh.bounds.extents.y,end-.30f*mesh.bounds.size.z),
             "Chapel"=>(.069f,.638f),

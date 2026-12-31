@@ -33,7 +33,8 @@ namespace DungeonGen
         Mesh mesh;
         MeshRenderer target;
         MaterialPropertyBlock properties;
-        Transform eye;
+        // A memory renders into its own camera while the dungeon is paused.
+        internal Transform eye;
         Vector3 previous;
         Vector3 wind, wake;
         float clock, credit;
@@ -51,9 +52,12 @@ namespace DungeonGen
 
         void Awake()
         {
-            var camera = worldFire ? Camera.main : GetComponentInParent<Camera>();
-            if (!camera || !fire) { enabled = false; return; }
-            eye = camera.transform;
+            if (!eye)
+            {
+                var camera = worldFire ? Camera.main : GetComponentInParent<Camera>();
+                if (camera) eye = camera.transform;
+            }
+            if (!eye || !fire) { enabled = false; return; }
             if (worldFire) clock=Mathf.Repeat(transform.position.x*3.1f+transform.position.z,13);
             var go = new GameObject(worldFire ? "Burning fuel" : "Hand flame and sparks") { layer = gameObject.layer };
             go.transform.SetParent(transform, false);

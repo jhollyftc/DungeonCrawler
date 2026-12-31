@@ -126,6 +126,8 @@ namespace DungeonGen
         {
             Vector3Int c = CellOf(viewerWorldPos);
             if(gen.StairAt(viewerWorldPos-origin) is {} stair)c=stair.cell;
+            else if(gen.Office?.Contains(viewerWorldPos-origin)==true)c=gen.Office.cell;
+            else if(gen.Provision?.Contains(viewerWorldPos-origin)==true)c=gen.Provision.cell;
             else if(gen.Road!=null && gen.Road.Contains(viewerWorldPos-origin,out _))c=gen.Road.cell;
             else if(gen.Refuge!=null && gen.Refuge.InWing(viewerWorldPos-origin,out _))c=gen.Refuge.cell;
             else if(gen.Cavern!=null && gen.Cavern.Contains(viewerWorldPos-origin))c=gen.Cavern.Cell;

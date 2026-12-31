@@ -143,14 +143,17 @@ namespace DungeonGen
             particles.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
             var main=particles.main;
             main.useUnscaledTime=true;main.startLifetime=12;main.simulationSpace=ParticleSystemSimulationSpace.Local;
-            main.startSize=new ParticleSystem.MinMaxCurve(.002f,.009f);
+            main.startSize=chapter==0 ? new ParticleSystem.MinMaxCurve(.0007f,.0021f)
+                : new ParticleSystem.MinMaxCurve(.002f,.009f);
             main.startSpeed=0;main.maxParticles=165;
             var shape=particles.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(7,3.3f,7);
             var emit=particles.emission;emit.rateOverTime=13;
             var v=particles.velocityOverLifetime;v.enabled=true;v.y=.049f;v.x=.021f;
             var noise=particles.noise;noise.enabled=true;noise.strength=.12f;noise.frequency=.62f;
             particles.transform.localPosition=Vector3.up*1.24f;
-            particles.GetComponent<ParticleSystemRenderer>().sharedMaterial=gold;
+            var dust=particles.GetComponent<ParticleSystemRenderer>();
+            dust.sharedMaterial=gold;
+            if(chapter==0)dust.maxParticleSize=.0019f;
             particles.Simulate(10);particles.Play();
         }
         void Room(bool high,bool open)
@@ -195,7 +198,7 @@ namespace DungeonGen
             Lamp(new(-.23f,2.16f,3.32f),Ice,2.42f,4.8f);
             Dust();
         }
-        void StageChapter()
+        void StageChapter(GameObject visitor)
         {
             kit=Resources.Load<GameObject>("Memories/Furnishings").transform;
             relic=Resources.Load<Shader>("Memories/Relic");
@@ -205,11 +208,21 @@ namespace DungeonGen
             wax=Pigment("ebc480");cold=Pigment("7bebe1",0,1.25f);
             ivory=Pigment("f9ce88");red=Pigment("8c201d");black=Pigment("100809");
             wine=Pigment("5f2020");
-            Room(chapter is 3 or 9 or 10,chapter is 0 or 1 or 4 or 5 or 6 or 7 or 8 or 10);
+            RegisterOffice original=null;
+            if(chapter==0)
+            {
+                // Mirror a tight generated gallery in the memory entered at this desk.
+                var layout=run!=null && run.depth==DepthAtlas.WardenDepth ?
+                    FindAnyObjectByType<DungeonVisualizer>()?.Generator?.Office : null;
+                original=layout?.room;
+                office=RegisterOffice.Make(stage,layout,memory:true);
+                Dust();
+            }
+            else if(chapter!=1)Room(chapter is 3 or 9 or 10,chapter is 4 or 5 or 6 or 7 or 8 or 10);
             switch(chapter)
             {
-                case 0:WetInk();break;
-                case 1:SecondPlace();break;
+                case 0:WetInk(visitor,original);break;
+                case 1:SecondPlace(visitor);break;
                 case 2:Channel();break;
                 case 3:Chapel();break;
                 case 4:Promise(false);break;

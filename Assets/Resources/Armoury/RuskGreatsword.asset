@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: RuskGreatsword
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 11
+  power: 6
+  heavyDamage: 46
+  bonus: 8
+  tempo: 1.34
+  technique: Cleave. +8 damage at one-third health or less. RMB blocks and parries.
+  displayName: "Rusk\u2019s Greatsword"
+  viewmodelPrefab: {fileID: 4255443697983722714, guid: 795961045f7f7e34eb4098b033212200, type: 3}
+  worldPrefab: {fileID: 3338910980264553926, guid: 64b0ce5615d7e8f408375faedba7b000, type: 3}
+  damage: 20
+  range: 2.32
+  sweepRadius: 0.15
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 7
+  poiseDamage: 40
+  moveSpeedMultiplier: 0.8
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

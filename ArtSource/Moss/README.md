@@ -1,6 +1,6 @@
 # The Answering Knock
 
-Painted films · [Who Answers for the Dead?](Brothers/README.md) · [The King’s Grief](Vigil/Painted/README.md) · [The Reversed Rite](ReversedRite/README.md) · [My Little Brother](MyLittleBrother/README.md) · [Campaign placement](../../CUTSCENE_PLAN.md)
+Painted films · [Who Answers for the Dead?](Brothers/README.md) · [The King’s Grief](Vigil/Painted/README.md) · [The Reversed Rite](ReversedRite/README.md) · [My Little Brother](MyLittleBrother/README.md) · [Beyond the Gate of Dawn](Dawn/README.md) · [Campaign placement](../../CUTSCENE_PLAN.md)
 
 Open the .blend files here in Blender 5.1. Save hand-edited copies under different names before running the generators. All paths below are relative to the project root.
 
@@ -74,11 +74,11 @@ The [Depth 3 exchange](../../AssetReview/Moss/TomRegister.wav) continues from Tr
 
 ## Wet Ink
 
-The current [playable scene](../../PHASE_10_MEMORIES.md#10a4--wet-ink) has three player actions. The first is the search for Ada. Rusk is the Warden, Matthias is the prisoner and the clerk remains unnamed. Keep the water request intact for its later repetition through the pipes. Only this scene follows the entry with a cough.
+The [painted memory](Ink/README.md) has two player actions. The first is the search for Ada. Rusk is the Warden, Matthias is the prisoner and the clerk remains unnamed. Keep the water request intact for its later repetition through the pipes. Only this scene follows the entry with a cough.
 
-For continuity, the provisional Sound catalog voices are `voice_vc_e73ffe29789c_d1216ee0a762422cbe6b2b1986d463cb` for Rusk and `voice_vc_e73ffe29789c_b42b0220cd80423192d89bc2843891a5` for the clerk. Rusk speaks with contempt in the hall and dictates calmly in the office. Keep the clerk’s protest close and unsteady. Use the same voice for each character if these takes go into production.
+The older rehearsal used the provisional Sound catalog voices `voice_vc_e73ffe29789c_d1216ee0a762422cbe6b2b1986d463cb` for Rusk and `voice_vc_e73ffe29789c_b42b0220cd80423192d89bc2843891a5` for the clerk. Rusk speaks with contempt in the hall and dictates calmly in the office. Keep the clerk’s protest close and unsteady. The painted cut keeps Rusk and replaces the provisional clerk with [Elias’s approved voice](EliasVenn_ElevenLabs.txt).
 
-The local source WAV and continuation pairs are in `AssetReview/Moss/Court`. The 25-second Rusk take supplies `RuskPrison` (0.44–6.09), `RuskSeventeen` (7.30–10.98), `RuskStrike` (11.84–14.60), `RuskAlive` (15.58–18.80), `RuskWrite` (19.85–21.42) and `RuskChildren` (22.33–25.00). The clerk uses the first take (0.16–3.25) and the cough uses 0–2.65. All game copies are 48 kHz mono. Keep the voices dry apart from a short stone room tail. Pan the Warden to one side and place the prisoner by the barred door.
+The local source WAV and continuation pairs are in `AssetReview/Moss/Court`. The 25-second Rusk take supplies `RuskPrison` (0.44–6.09), `RuskSeventeen` (7.30–10.98), `RuskStrike` (11.84–14.60), `RuskAlive` (15.58–18.80), `RuskWrite` (19.85–21.42) and `RuskChildren` (22.33–25.00). The earlier rehearsal’s clerk uses the first take (0.16–3.25) and the cough uses 0–2.65. All game copies are 48 kHz mono. Keep the voices dry apart from a short stone room tail. Pan the Warden to one side and place the prisoner by the barred door.
 
 **WetInk.blend** contains the animated key, register, quill, strokes and camera. Keep the player’s arms and hands out of every shot. The type uses Palatino from Windows. Open it to adjust the film. The commands below rebuild from WetInk.py, which overwrites the generated frames in Logs/Ink. Use the source option in place of render to rebuild the editable scene. Mix.py uses NumPy, SciPy, FFmpeg, the existing foley library and Water.wav.
 
@@ -125,6 +125,29 @@ python ArtSource/Moss/Vigil/Print.py
 ### Painted chapel cutscenes
 
 [The King’s Grief, selected painted cut](../../AssetReview/Moss/KingsGriefWhisper.mp4) keeps the narrator, the daughter’s spoken question and her whispered return as the King fades. [The two spoken calls](../../AssetReview/Moss/KingsGriefRecast.mp4) and [the earlier voice](../../AssetReview/Moss/KingsGriefNarrated.mp4) remain available for comparison. [The seven paintings, captions and camera notes](Vigil/Painted/README.md) live alongside the Blender source. These films are standalone.
+
+## Warden Rusk and the chamber
+
+Run Blender 5.1 from the project root. The character pass takes the textured Tripo model, fits the armor to the guard's bind pose and builds a separate embroidered cape with `RuskCape.py`. The editor uses the guard's closed hands and shield. `RuskBlade` fits the unique greatsword to the same grip. The three columns of cape bones, keys and shoulder plates follow his final combat pose in `RuskMantle`.
+
+```
+blender -b --factory-startup -P ArtSource/Moss/Rusk.py -- "C:/Users/jonat/Downloads/Rusk.glb"
+blender -b --factory-startup -P ArtSource/Moss/RuskBanner.py
+blender -b --factory-startup -P ArtSource/Moss/RuskKey.py
+blender -b --factory-startup -P ArtSource/Armoury/RuskGreatsword.py
+```
+
+After import, use **Forgotten → Art → Rebuild Warden Rusk** (`RuskBuilder.Build`) to rebuild the Warden variant. Use **Tools → Forgotten → Rebuild register office details** (`MemorySetBuilder.Office`) after rebuilding the banner. Its mesh carries the original crossed swords, brackets and rod on a copy of the plain dungeon wall. The barracks retain their own stone frame.
+
+`RuskKey.py` keeps the ring and stem of Rusk’s belt key and cuts three distinct teeth for the close-up. The bit and collar use the same brass on Rusk’s texture. The tip is the pivot. The last tooth sits 55 mm back from the tip and the collar starts at 69 mm, leaving room for 64 mm of travel before the turn. Run **Forgotten → Art → Rebuild Warden key** to refresh the prefab. To capture the [unlock animation](../../AssetReview/Moss/Office/RuskKey.mp4), run the Editor review with `-depthReview -storyReview -memoryReview -officeWalkReview -doorsOnly -keyClip`. Frames go to `Logs/MemoryReview/KeyMotion` at 30 fps.
+
+Use **Tools → Forgotten → Bake Rusk's greatsword** to rebuild the unique weapon, dropped mesh and inventory portrait. The weapon uses the same mesh in Rusk’s hand and on the chamber floor.
+
+Rebuild the shared portcullis with `blender -b --factory-startup --python-exit-code 1 -P ArtSource/Rooms/Portcullis.py`. It takes the relief from the standard `Wall_04.fbx` on both faces and the carved arch from `PortcullisOriginal.fbx`. The gate slides in a 34 cm iron-lined channel. The visible leaf retracts at 2.82 m inside the 3 m wall, so the floor above stays clear. Keep the FBX pivot and material order when rebuilding the office details for the flashback.
+
+For the [gate preview](../../AssetReview/Moss/Office/Portcullis.mp4), run `DepthReviewBuild.Run` with `-depthReview -storyReview -memoryReview -officeWalkReview -doorsOnly -gateDetail -gateClip`. The editor checks both eras, the lifted grille and its clearance. It writes 30 fps stills to `Logs/MemoryReview/GateMotion`.
+
+For an isolated combat rehearsal run `DepthReviewBuild.Run` with `-depthReview -storyReview -memoryReview -officeWalkReview -faceReview -ruskReview`. The rehearsal checks the lever and portcullis, pursuit, weapon poses, armor and cape deformation through death, then verifies that Rusk leaves his keys and greatsword. The Editor also checks equipping the blade before taking the keys. Review the frames in `Logs/MemoryReview`. With only `-depthReview -storyReview -memoryReview`, the same probe visits the chambers in both eras. Add `-thresholdClip` in the Editor to export the approach and ink dissolve at 30 fps in `Logs/MemoryReview/Threshold`.
 
 ## Testing
 

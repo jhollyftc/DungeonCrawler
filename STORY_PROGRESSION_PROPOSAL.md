@@ -12,13 +12,13 @@ While Tom is out of view, listen for two knocks and his recorded calls of “Ada
 | --- | --- | --- |
 | 1 | Meet Tom behind a cell arch. Linger for a detail about Ada. | His question follows the Sanctuary approach. If interrupted, hear it at the next meeting. |
 | 2 | Both rows appear on Tom’s arch even when another cell is nearby. Aim at the three cuts immediately below his two. | Answer and pull the lever in one interaction. An enclosed landing uses the brass floor mark. On a previously earned route the lever stays independent. |
-| 3 | Tom says the Warden writes down where everyone is. Promise to look for Ada if you choose. | Find the Warden’s register. Rusk guards the last hall. Victory awards the seal immediately. Search the register for Ada Moss. Esc leaves the memory. Replay at the desk or in Sanctuary. |
+| 3 | Tom says the Warden writes down where everyone is. Promise to look for Ada if you choose. | Find the Warden’s register. Rusk guards the chamber beyond the last hall. Victory awards the seal. Take Rusk’s keys from his body. Unlock the office and search the register for Ada Moss before the next descent. Esc leaves the memory. Completing it reopens the portcullis and enables replay at the desk or in Sanctuary. |
 
 The save records the opening, introduction, third answering tap, extra conversation, transfer, promise and memory independently. A visited depth grants no story credit. Losing an expedition keeps witnessed events. A new campaign clears them.
 
 Open **Inventory → Second Roll** to read what Elias has witnessed. The three-depth playtest brings the four optional encounters together early so their interactions can be judged before expanding the campaign.
 
-- On Depth 1, slide Merrit’s cup into the arc of the chain. Look again on Depth 2 if you missed it.
+- After *Wet Ink* on Depth 3, follow a single drip to Cell XVII and slide the cup to Matthias. Merrit describes the cup he withheld from Elias in the Depth 18 memory.
 - On Depth 2, lift the wax at Orra’s balance and let the pans come to rest. Keeping her signet gives credit for the impression. Repairing the Sanctuary station is separate.
 - On Depth 3, find the upturned bowl near the entrance and set it beside its mate. Look in the kitchen first if this layout has one.
 - Hold the guard’s bolt on the upper return passage until the running stops. Let go early to try again.
@@ -27,9 +27,13 @@ Open **Inventory → Second Roll** to read what Elias has witnessed. The three-d
 
 In **Test Dungeon → Depth 4**, try seed **13037**. For a discovery test, follow the girl's voice. For a direct visit, press **Shift+F2**. In this preview the same shortcut can repeat the performance after Ada fades. Regular F2 still visits the selected room type.
 
-Ada calls for Tom from an existing wall. A brief glance reveals mist. Stay with her and she knocks twice, calls his name and counts. Let the silence after nine carry the scene. Keep the list legible above the empty bowls even after she leaves. Examine it to learn that neither sibling was issued bread. Neither act opens a door.
+The original encounter tested Ada’s two knocks, her counting game and the ration list independently. The playable memory now brings them together in the order below.
 
-The campaign version records the last spoken line and the inspection separately, in either order. An interruption before the last line lets the player try again. The Second Roll draws only from witnessed events. The preview has no campaign journal and writes no progress. The fourth landing is still restricted to development checks.
+The temporary fourth landing saves the list first and Ada’s final line separately. An interruption before the last line lets the player try again. The Second Roll draws only from witnessed events. Test Dungeon writes no progress. The fourth landing is still restricted to development checks.
+
+### Phase 10B · A Second Place
+
+The [playable memory](PHASE_10_MEMORIES.md#a-second-place) puts the Provisioner’s Hall on the early Depth 4 route. Follow the distant call through a lantern passage. Examining the bread list leads to the working kitchen, then to Ada’s wall in the Lower Cells. Return to the ruined hall for the optional bowl gesture. Keep a second chance to learn about the lost rations by Depth 6.
 
 ## Where the painted films belong
 
@@ -81,7 +85,7 @@ This is the one required story interaction I would test in the opening chapter. 
 
 **Heading straight for the Warden.** At the approach to the Warden, show the transfer on the gaoler’s rail. Tom’s name has been moved. Ada’s remains behind. Tom knows the Warden writes down where every prisoner is. He asks, “Could you look for her? Please?” Even players who rush past see the register objective. Rusk says, “There are no prisoners here. Not anymore.” If the cell scene has already played, leave the physical evidence and omit the repeated exchange. Never record a promise the player did not make.
 
-**After the fight.** Award the seal and unlock the route immediately. Put the Warden’s desk on the quiet landing. Read the Moss children’s entries beside Matthias Grey’s. Examine the stain over Ada’s status. The present register gives way to the earlier record of Cell XVII. Matthias asks for water before the clerk is ordered to record his death. Rusk calls for the siblings next. Keep the signature covered. End the three-depth playtest here, with the route home available.
+**After the fight.** Award the seal immediately. The player takes the keys from Rusk’s body and can also claim his greatsword. Turning the key frees the oak door so the player can push it open. The desk sits in the Office of the Keeper across Rusk’s chamber. Read the Moss children’s entries beside Matthias Grey’s. Examine the stain over Ada’s status. The present register gives way to the earlier record of Cell XVII. Matthias asks for water before the clerk is ordered to record his death. Rusk calls for the siblings next. Keep the signature covered. The portcullis stays shut and recall is unavailable until the player completes Wet Ink. Complete the memory here to qualify for onward travel once the campaign extends beyond Depth 3.
 
 In the full campaign, if the player walks past the desk, let the same brief event surface at the first touch of the outgoing stair lever. Keep the order of evidence intact, including Matthias speaking before the clerk writes and coughing afterwards. Offer the full memory at the desk and in Sanctuary. Never require a second Warden fight.
 

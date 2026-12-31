@@ -96,6 +96,8 @@ namespace DungeonGen
             // and the flood-fill must keep them reachable.
             var doorRoomCells = new HashSet<Vector3Int>();
             // Include the return route in the same connected floor check as a door.
+            if(gen.Office!=null && room.Contains(gen.Office.cell))doorRoomCells.Add(gen.Office.cell);
+            if(gen.Provision!=null && room.Contains(gen.Provision.cell))doorRoomCells.Add(gen.Provision.cell);
             if(gen.Refuge!=null && room.Contains(gen.Refuge.cell))doorRoomCells.Add(gen.Refuge.cell);
             if(gen.Ascent!=null && room.Contains(gen.Ascent.cell))doorRoomCells.Add(gen.Ascent.cell);
             if(gen.Descent!=null && room.Contains(gen.Descent.cell))doorRoomCells.Add(gen.Descent.cell);

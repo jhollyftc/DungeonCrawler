@@ -23,9 +23,9 @@ namespace DungeonGen
         internal static string Name(int depth)=>DepthAtlas.Current.At(depth)?.title??"The prison depths";
         bool HasNext=>DepthAtlas.Current.Playable(run.depth+1);
         bool NeedsMark=>plan.Descent==null || DepthCrossing.Unavailable;
-        bool SearchPending=>run.depth==DepthAtlas.WardenDepth && !HasNext && !Campaign.GateDemo &&
-            !run.Guarded && !run.Saw(StoryBeat.WetInk) && story;
-        string MainGoal=>SearchPending?"Search the register for Ada Moss":!HasNext && !run.Guarded?"Return to Sanctuary":
+        bool SearchPending=>run.depth==DepthAtlas.WardenDepth && story &&
+            (run.NeedsRegister || (run.courtSealed && !run.Guarded && !run.Saw(StoryBeat.WetInk)));
+        string MainGoal=>NeedsKeys?KeysPrompt:SearchPending?"Search the register for Ada Moss":!HasNext && !run.Guarded?"Return to Sanctuary":
             run.depth==DepthAtlas.WardenDepth && !run.Guarded?"Descend to Depth "+(run.depth+1):
             DepthAtlas.Current.At(run.depth)?.objective??"Explore the dungeon";
         string Objective=>MainGoal+(map?"   ·   Floor "+map.FloorNumber(SearchPending?registerFloor:goalFloor):"");
@@ -34,18 +34,21 @@ namespace DungeonGen
         {
             get
             {
+                if(NeedsKeys)return "Take the keys from Rusk’s belt. They unlock the Keeper’s office.";
+                if(SearchPending)return plan.Office==null?"Rusk’s register is in the last hall.":
+                    !run.Saw(StoryBeat.OfficeOpened)?"Follow the book on your map. Use Rusk’s key at the oak door.":
+                    "The book on your map marks the Keeper’s office.";
                 if(run.trial && plan.Road==null || !run.trial && HasNext && !run.Guarded && NeedsMark)
                     return "Use the brass mark in the last hall.";
                 if(run.trial && !opened)return "Fight or sneak past the patrols. Look for the blue arch in the last hall.";
                 if(!run.Guarded && run.depth==DepthAtlas.WardenDepth && Campaign.GateDemo &&
                    (run.gear.recoveredSeals&DawnSeals.Key)==0)return "Take the seal from the Warden’s mark.";
-                if(SearchPending)return "The book is on Rusk’s desk. You can also search it later in Sanctuary.";
                 if(!HasNext && !run.Guarded)return returnMark?
                     "Use the brass mark in the first hall or recall to Sanctuary.":"Walk back or recall to Sanctuary.";
                 if(run.depth==DepthAtlas.WardenDepth)
                 {
                     if(!run.Guarded)return "The Warden’s lock is open. Follow the stairs down.";
-                    return "Rusk guards the prison records in the last hall. " +
+                    return (plan.Office!=null?"Pull the lever beyond the last hall. Once inside, you must face Rusk. ":"Rusk guards the prison records in the last hall. ") +
                         (run.brokenSeals switch { 2=>"Both seals broken.", 1=>"One seal broken.", _=>"Two seals protect him." });
                 }
                 if(opened)return "Treasury open. Search the chest.";
@@ -83,7 +86,7 @@ namespace DungeonGen
                 return;
             }
             center=FindMark(vis,room);
-            registerFloor=room.Bounds.yMin;
+            registerFloor=plan.Office?.cell.y??room.Bounds.yMin;
             goalFloor=!HasNext && !run.Guarded && plan.Ascent!=null ? plan.Ascent.cell.y :
                 plan.Descent?.cell.y??room.Bounds.yMin;
             memorial=PrisonBronze.Mark(vis.transform,center);
@@ -116,7 +119,21 @@ namespace DungeonGen
                 }
                 if(run.depth==3 && soul.Well)PlacePart(RepairPart.Wheel,ValveSite(soul.Well));
             }
-            if(run.Guarded)Summon();
+            if(Campaign.OfficePractice && plan.Office is {} office)
+            {
+                // Both rehearsals start on the same approach and leave campaign saves alone.
+                var cc=GetComponent<CharacterController>();
+                cc.enabled=false;
+                transform.SetPositionAndRotation(vis.transform.position+office.Mouth-
+                    office.rotation*Vector3.forward*2.26f+Vector3.up*.98f,office.rotation);
+                GetComponent<FirstPersonController>().FaceOpening(4);
+                cc.enabled=true;
+                Physics.SyncTransforms();
+                // Keep the isolated story visit quiet even if a patrol is nearby.
+                foreach(var ai in FindObjectsByType<NpcBrain>())ai.enabled=false;
+                foreach(var rat in FindObjectsByType<DungeonRat>())rat.enabled=false;
+            }
+            PrepareCourt();
             if(Campaign.GateDemo && (run.depth==2 || run.depth==DepthAtlas.WardenDepth && !run.Guarded))OfferSeal();
             ShowGoal();
         }
@@ -228,16 +245,19 @@ namespace DungeonGen
 
         internal void Remember(ExpeditionMemory memory)
         {
-            if(Warden && !Warden.IsDead)
+            memory.courtSealed=run.courtSealed;
+            if(Warden)
             {
-                memory.wardenLife=Warden.Current;
+                memory.wardenFallen=Warden.IsDead;
+                memory.wardenYaw=Warden.transform.eulerAngles.y;
+                memory.wardenLife=Warden.IsDead?0:Warden.Current;
                 memory.wardenPosition=Warden.transform.position;
             }
         }
 
         void Summon()
         {
-            var template=Resources.Load<GameObject>("ArmoredSkeleton");
+            var template=Resources.Load<GameObject>("WardenRusk");
             var cc=template.GetComponent<CharacterController>();
             var filter=new NavMeshQueryFilter {agentTypeID=template.GetComponent<NavMeshAgent>().agentTypeID,areaMask=NavMesh.AllAreas};
             bool Open(Vector3 p,out NavMeshHit hit)
@@ -248,21 +268,26 @@ namespace DungeonGen
             }
             var mem=run.memory;
             bool wounded=mem!=null && mem.wardenLife>0 && float.IsFinite(mem.wardenLife);
-            Vector3 place=center;
-            if(wounded && (mem.wardenPosition-center).sqrMagnitude<225 && Open(mem.wardenPosition,out var saved))place=saved.position;
+            var port=plan.Office;
+            Vector3 home=port==null?center:port.room.transform.TransformPoint(0,0,OfficePort.CourtZ+1.65f);
+            Vector3 watch=port==null?facing:-(port.rotation*Vector3.forward);
+            Vector3 place=home;
+            if(wounded && (mem.wardenPosition-home).sqrMagnitude<225 &&
+                (!grille || grille.Inside(mem.wardenPosition)) && Open(mem.wardenPosition,out var saved))place=saved.position;
+            else if(port!=null && Open(home,out var guard))place=guard.position;
             else for(int i=0;i<24;i++)
             {
-                var trial=center+Quaternion.Euler(0,(i%12)*150,0)*facing*(i<12?2.34f:1.55f);
-                if(!Open(trial,out var spot) || Physics.Linecast(center+Vector3.up,spot.position+Vector3.up,1,QueryTriggerInteraction.Ignore))continue;
+                var trial=home+Quaternion.Euler(0,(i%12)*150,0)*watch*(i<12?2.34f:1.55f);
+                if(!Open(trial,out var spot) || Physics.Linecast(home+Vector3.up,spot.position+Vector3.up,1,QueryTriggerInteraction.Ignore))continue;
                 place=spot.position;
                 break;
             }
-            if(place==center && NavMesh.SamplePosition(center,out var near,1.8f,filter))place=near.position;
-            var mob=Instantiate(template,place,Quaternion.LookRotation(facing));
+            if(place==home && NavMesh.SamplePosition(home,out var near,1.8f,filter))place=near.position;
+            var mob=Instantiate(template,place,Quaternion.LookRotation(watch));
             mob.name="Warden Rusk";
             var brain=mob.GetComponent<NpcBrain>();
             brain.temperament=NpcBrain.Temperament.Persistent;
-            brain.post=new DungeonPopulation.Post(DungeonPopulation.Duty.Guard,place,facing,center);
+            brain.post=new DungeonPopulation.Post(DungeonPopulation.Duty.Guard,port==null?place:home,watch,home);
             mob.GetComponent<SkeletonBreakup>().Conjured=true;
             Warden=mob.GetComponent<Health>();
             Warden.max=118-18*run.brokenSeals;
@@ -378,12 +403,11 @@ namespace DungeonGen
             if(HasNext && NeedsMark)OpenFallback();
             if(!HasNext && plan.Ascent!=null)goalFloor=plan.Ascent.cell.y;
             run.Report("Warden defeated");
-            run.gear.stored.Add(Possession.New("Gatewarden"));
+            run.gear.ruskFallen=true;
+            OfferLoot();
             WorldCue.Gate.Play(Warden.transform.position,.72f,.73f);
-            Notice("The chains fall","Gatewarden sent to your stash",Campaign.GateDemo?
-                "Claim the seal at the brass mark. Take the stairs home or recall.":
-                HasNext?"Warden seal earned. The stair to Depth "+(run.depth+1)+" is open.":
-                "Seal earned. Search Rusk’s register for Ada Moss, or return to Sanctuary.",9);
+            Notice("Warden Rusk has fallen",Objective,
+                NeedsKeys?"Take his keys to unlock the office. His greatsword lies beside him.":Trail,7);
             if(!travel.Checkpoint())PlayerMessage.Show("Could not save the Warden victory");
         }
 
@@ -448,7 +472,8 @@ namespace DungeonGen
                     travel.Checkpoint();
                 }
             }
-            if(Warden && !Warden.IsDead)Sentence(Time.deltaTime);
+            UpdateCourt();
+            if(Warden && !Warden.IsDead && !Warden.damageLocked)Sentence(Time.deltaTime);
             Display(Time.deltaTime);
         }
 

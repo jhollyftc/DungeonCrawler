@@ -322,13 +322,14 @@ namespace DungeonGen
                 if(down)
                 {
                     Check(!FloorTransition.Begin(3,4,12345),"D4 blocked");
-                    var boss=actor.GetComponent<PrisonAscent>().Warden;
-                    Check(boss && !r.gear.wardenSlain && r.gear.recoveredSeals==0 && r.gear.completedDepths==3,"warden guarding");
-                    boss.TakeDamage(new DamageInfo{amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
-                    yield return null;
+                    Check(!r.gear.wardenSlain && r.gear.recoveredSeals==0 && r.gear.completedDepths==3,"warden guarding");
+                    foreach(var wait in DefeatAndLootRusk(actor,vis))yield return wait;
                     var recorded=Campaign.Load();
                     Check(recorded?.gear.recoveredSeals==8 && recorded.gear.completedDepths==7 && recorded.gear.placedSeals==0 &&
                         !FloorTransition.Begin(3,4,12345) && Object.FindObjectsByType<DawnSeals>().Length==0,"automatic seal and locked cap");
+                    Check(MossStory.Record(r,StoryBeat.WetInk),"record register to reopen the court");
+                    yield return null;
+                    yield return new WaitForSeconds(1.1f);
                 }
                 else Check(original==vis.Generator.Regions.Describe() && Campaign.Load()?.gear.recoveredSeals==8,"same D2 and retained seal");
             }

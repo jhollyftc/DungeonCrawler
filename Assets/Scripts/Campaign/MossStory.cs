@@ -10,7 +10,8 @@ namespace DungeonGen
         None=0, Awakening=1, MetTom=2, Answer=4, Transfer=8, Promise=16,
         Counting=32, WetInk=64, Bowl=128, Tovin=256, Orra=512, Guard=1024,
         Merrit=2048, TransferSheet=4096, Impression=8192,
-        AdaCounting=16384, Rations=32768
+        AdaCounting=16384, Rations=32768, Matthias=65536, OfficeOpened=131072,
+        PlaceSet=262144
     }
 
     internal static class MossStory

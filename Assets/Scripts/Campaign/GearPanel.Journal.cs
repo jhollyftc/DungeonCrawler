@@ -28,6 +28,10 @@ namespace DungeonGen
                 pages.Add(("Transfer slips","The High Gallery","Two slips on the rail",
                     "Thomas Moss. Transfer to the High Gallery.\n\nAda Moss. Remain in the Lower Cells.\n\nSomeone took the trouble to copy both names onto separate slips.",
                     "They moved the boy alone.",PilgrimIcon.SilverDust));
+            if(Has(StoryBeat.Matthias))
+                pages.Add(("Matthias Grey","Cell XVII","Within reach",
+                    "He asked for water. I found him across from the desk, still in irons. The cup lay just beyond his hand.",
+                    "I moved it closer.",PilgrimIcon.Wellglass));
             if(Has(StoryBeat.Merrit))
                 pages.Add(("Merrit","The prison cells","Just out of reach",
                     "The chain scraped a little arc in the stone. Someone had left a cup a hand’s breadth beyond it.\n\nMerrit was the turnkey. He remembered where he’d been told to put it.",
@@ -51,8 +55,8 @@ namespace DungeonGen
             {
                 string body=heard?"Ada counted to nine. She waited a long time before ten.\n\nWhen no one answered, she offered to start again.":"";
                 if(rations)body+=(heard?"\n\n":"")+"The evening bread list still hangs above two bowls. Someone drew a line through Thomas Moss and another through Ada Moss. Neither child got a ration.";
-                pages.Add((heard?"Ada Moss":"The ration list",PrisonAscent.Name(4),"A second place",body,
-                    !heard?"Listen beside the two bowls.":!rations?"There was a list above the bowls.":
+                pages.Add((heard?"Ada Moss":"The ration list","The Provisioner’s Hall","A Second Place",body,
+                    !heard?"Return to the list above the bowls.":!rations?"There was a list above the bowls.":
                     Has(StoryBeat.Counting)?"Tom used to let her win. She was still giving him time.":"She kept playing on her own.",PilgrimIcon.Wellglass));
             }
             bool memory=run.gear.wardenSlain || Has(StoryBeat.WetInk);
@@ -60,7 +64,7 @@ namespace DungeonGen
                 pages.Add(("The Warden’s desk","The High Gallery","Wet Ink",
                     Has(StoryBeat.WetInk)?"Matthias Grey asked for water from Cell XVII. Warden Rusk had him recorded as dead while he was still alive.\n\nThen Rusk gave another order.\n“Bring me the Moss children.”":
                     "Warden Rusk kept a record of every prisoner. I can look up Ada Moss and see where they took her.",
-                    Has(StoryBeat.WetInk)?"What happened to Tom and Ada?":bag.Home?"I can search the register here in Sanctuary.":"Examine the register in the last hall, or remember it in Sanctuary.",PilgrimIcon.Guardian));
+                    Has(StoryBeat.WetInk)?"What happened to Tom and Ada?":"Return to the High Gallery. Look for the Warden’s office near the last hall.",PilgrimIcon.Guardian));
 
             if(pages.Count==0)
                 pages.Add(("The first sound","The Lower Cells","Two knocks",
@@ -94,8 +98,13 @@ namespace DungeonGen
             Type(selected.body,596,389,791,249,24,Ivory,false,TextAnchor.UpperLeft);
             Rule(598,652,790);
             Type(selected.trace,598,671,786,68,22,Gold,true);
-            if(memory && entry==pages.Count-1 && bag.Home)
-                Command(Has(StoryBeat.WetInk)?"Replay Wet Ink":"Look for Ada Moss",597,747,245,()=>
+            if(entry==adaPage && rations && bag.Home)
+                Command("Replay A Second Place",597,747,305,()=>
+                {
+                    if(MemorySession.VisitHatch(bag.gameObject,run,null))bag.Close();
+                },true);
+            else if(Has(StoryBeat.WetInk) && entry==pages.Count-1 && bag.Home)
+                Command("Replay Wet Ink",597,747,245,()=>
                 {
                     if(MemorySession.OpenRegister(bag.gameObject,true))bag.Close();
                 },true);

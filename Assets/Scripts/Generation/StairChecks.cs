@@ -23,7 +23,7 @@ namespace DungeonGen
             var v = Object.FindAnyObjectByType<DungeonVisualizer>();
             var up = Vector3Int.up;
             var sides = new[] { Vector3Int.left, Vector3Int.right, Vector3Int.forward, Vector3Int.back };
-            int flights = 0, gallery = 0, partitions = 0;
+            int flights = 0, gallery = 0, partitions = 0, covered = 0, lit = 0;
 
             for (int i = 0; i <= 60; ++i)
             {
@@ -40,6 +40,12 @@ namespace DungeonGen
                     var first = s.Entry + s.Dir;
                     var room = gen.RoomAt(first);
                     if (room != null) gallery++;
+                    var mount = first + up;
+                    if (gen.RoomAt(mount) == null && gen.NeedsSlabBetween(mount, mount + up))
+                    {
+                        covered++;
+                        if (DungeonVisualizer.HasStairLantern(gen, mount)) lit++;
+                    }
                     Check(!gen.HasPartition(s.Entry, first) && !gen.HasPartition(top, top - s.Dir),
                         $"blocked landing {s.Entry} seed {seed}");
                     foreach (var c in new[] { first, first + s.Dir })
@@ -61,7 +67,8 @@ namespace DungeonGen
                 if (i == 0) CheckReportedLanding(gen, v);
             }
             Check(partitions > 0 && gallery > 0, "missing coverage");
-            Debug.Log($"Stair checks passed. 61 layouts, {flights} flights including {gallery} interior stairs, {partitions} sealed faces.");
+            Check(lit > 0 && lit < covered, "expected both lit and unlit stairs");
+            Debug.Log($"Stair checks passed. 61 layouts, {flights} flights including {gallery} interior stairs, {partitions} sealed faces. Lanterns on {lit}/{covered} covered corridor flights.");
         }
 
         static void CheckReportedLanding(DungeonGenerator gen, DungeonVisualizer v)
@@ -148,6 +155,37 @@ namespace DungeonGen
                 yield return new WaitForSecondsRealtime(.48f);
                 Capture(cam,Path.Combine(path,"Stair-"+shot.Item3));
             }
+
+            // Check the real lighting sites, including the shared-slab recess.
+            var gen=map.Generator;
+            int lit=0,covered=0;
+            foreach(var flight in gen.Stairs.Values.Distinct())
+            {
+                var c=flight.Entry+flight.Dir+Vector3Int.up;
+                var above=c+Vector3Int.up;
+                if(gen.RoomAt(c)!=null || !gen.NeedsSlabBetween(c,above))continue;
+                covered++;
+                var ceiling=map.transform.position+((Vector3)above+new Vector3(.5f,0,.5f))*map.cellSize;
+                if(gen.Grid.InBounds(above) && gen.Grid[above]!=CellType.Empty)ceiling.y-=.15f;
+                var wick=ceiling-Vector3.up*.9f;
+                int lamps=map.roomAccents.Count(a=>(a.light-wick).sqrMagnitude<.25f);
+                if(lamps==0)continue;
+                Check(lamps==1,"single lantern above "+c);
+                if(++lit>1)continue;
+                var entry=map.transform.position+((Vector3)flight.Entry+new Vector3(.5f,0,.5f))*map.cellSize;
+                var exit=entry+(Vector3)(3*flight.Dir+Vector3Int.up)*map.cellSize;
+                var forward=(Vector3)flight.Dir;
+                foreach(var shot in new[]{
+                    (exit,wick-Vector3.up*1.25f,"Down"),
+                    (entry+forward*1.8f+Vector3.up*.17f,wick-Vector3.up*.58f,"Up"),
+                    (exit-forward*3.23f-Vector3.up*.81f,wick,"Close")})
+                {
+                    Stand(shot.Item1,shot.Item2);
+                    yield return new WaitForSecondsRealtime(.72f);
+                    Capture(cam,Path.Combine(path,"Lantern"+shot.Item3));
+                }
+            }
+            Check(lit>0 && lit<covered,$"lanterns above {lit} of {covered} covered corridor flights");
 
             var goblin=Object.FindObjectsByType<GoblinBodyLanguage>()
                 .First(g=>g.GetComponent<NpcBrain>() && !g.GetComponent<Health>().IsDead);

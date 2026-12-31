@@ -186,7 +186,8 @@ Keep the other souls as optional, short human stories. Their props can reinforce
 | Tovin, the potter | Follow an extra bowl from a burial table to the kitchen hatch. Set it upright beside its mate. | A crossed-out prisoner could still be hungry. Someone fed them anyway. |
 | Orra, the assayer | Recover the impression of her signet at the well and let the empty balance settle. Credit a previously salvaged ring. | A confiscated object can carry someone’s name home. The existing station repair stays independent. |
 | The unnamed guard | Hold a service passage open until the last fleeing footsteps pass. Use the stair associated with *Last Oath*. | Someone held the escape route for the people Eleanor helped. The blade stays optional. |
-| Merrit, the turnkey | Slide the cup within reach of a chain. Let the memory of his boot finally stay still. | A small act of obedience left a man to die. The original cup stays beyond the chain in the past. |
+| Matthias Grey | After *Wet Ink*, a drop lands in the cup. Slide it within reach of the remains in Cell XVII. | The player can finally answer the request the clerk ignored. |
+| Merrit, the turnkey | In *The Lowest Cell*, hear his account in captions. The cup stays beyond Elias’s chain. | A small act of obedience left a man to die. |
 
 Eleanor carries the family story. Preserve existing workshop history, smithing assets and old save data independently. No workshop repair or merchant interaction holds a required memory.
 
@@ -225,7 +226,7 @@ Be clear about what happened. Be mysterious about why it happened and who the pl
 
 ### The last audience
 
-On Depth 20 the player finds the old king still leaning toward a brass tube in the arm of his throne. A girl asks, *“One more minute, Father?”* A cup falls in the distance. Wait sixty seconds and the voice and cup repeat exactly. The player can approach immediately. Captions repeat the same words and the same interrupted breath. The crowned body moves when the voice does.
+On Depth 20 the player finds the old king still leaning toward a brass tube that rises from the stone dais beside his throne. A girl asks, *“One more minute, Father?”* A cup falls in the distance. Wait sixty seconds and the voice and cup repeat exactly. The player can approach immediately. Captions repeat the same words and the same interrupted breath. The crowned body moves when the voice does.
 
 The final guardian is **the king’s body animated by the Listener**. In the first exchange, it fights with the weight of a seated monarch dragging himself upright. At half health, the mouths of the speaking tubes open and borrowed calls precede attacks. The repeating voice and an inward movement of dust identify the dangerous mouth. Give every cue a visual equivalent. In the final exchange the player can shut side pipes with familiar levers to reduce the overlapping attacks, or keep fighting. A melee fighter, archer or staff user can win without solving a voice puzzle.
 

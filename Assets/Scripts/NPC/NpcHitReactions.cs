@@ -363,7 +363,8 @@ namespace DungeonGen
             rb.linearVelocity = transform.right * (side * .72f) + Vector3.up * .32f
                 + blow.direction.normalized * Mathf.Clamp(blow.impulse * .09f, .2f, 1.5f);
             rb.angularVelocity = (transform.forward * side + transform.right * .6f) * (5f / rb.mass);
-            if(goblin && Campaign.Active && mesh.name=="Shield")item.AddComponent<GaolerShield>();
+            if(TryGetComponent<RuskMantle>(out var warden))warden.KeepGear(rb);
+            else if(goblin && Campaign.Active && mesh.name=="Shield")item.AddComponent<GaolerShield>();
             else if(goblin && Campaign.Active && GearBook.Lookup(mesh.name switch {
                 "Sword"=>"GoblinSword", "mace_spiked"=>"GoblinMace","Hammer"=>"GoblinHammer",_=>null }) is WeaponDefinition weapon)
                 item.AddComponent<WeaponPickup>().weapon=weapon;

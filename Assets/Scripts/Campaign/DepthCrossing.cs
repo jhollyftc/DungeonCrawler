@@ -50,7 +50,7 @@ namespace DungeonGen
                 stair.transform.SetPositionAndRotation(dungeon.transform.position+connection.origin,connection.rotation);
                 stair.BuildCore();
                 stair.BuildFlight();
-                stair.guarded=connection.Upper && Campaign.Run.gear?.RouteClear(connection.destination)==false;
+                stair.guarded=connection.Upper && !Campaign.Run.CanTravel(connection.destination);
                 if(stair.guarded)stair.SetPanel(stair.Side,0);
                 return stair;
             }

@@ -64,17 +64,15 @@ namespace DungeonGen
             yield return new WaitForSecondsRealtime(.8f);
             var vis=Object.FindAnyObjectByType<DungeonVisualizer>();
             var scene=Object.FindAnyObjectByType<AdaEncounter>();
-            Check(vis && vis.config.depth==4 && vis.seed==13037 && vis.FailedPasses.Count==0 && scene && scene.Ada && scene.Ada.Ready,"D4 seed 13037, wall and voice");
+            Check(vis && vis.config.depth==4 && vis.seed==13037 && vis.FailedPasses.Count==0 && scene && scene.Ready,"D4 seed 13037, list and call");
             foreach(var ai in Object.FindObjectsByType<NpcBrain>())ai.enabled=false;
             foreach(var rat in Object.FindObjectsByType<DungeonRat>())rat.enabled=false;
             var cam=Camera.main;
             var actor=cam.GetComponentInParent<FirstPersonController>();
             actor.enabled=false;
             var cc=actor.GetComponent<CharacterController>();
-            var ghost=scene.Ada.transform;
-            var forward=ghost.forward;
-            var at=ghost.position;
-            var focus=at+Vector3.up;
+            var forward=-scene.transform.forward;
+            var focus=scene.transform.position;
             var start=actor.transform.position;
             var folder=Path.Combine(Root,"Logs",RouteTest?"AdaLanding":"AdaPlay");
             Directory.CreateDirectory(folder);
@@ -88,7 +86,23 @@ namespace DungeonGen
                 cam.transform.rotation=Quaternion.LookRotation(point-cam.transform.position);
                 Physics.SyncTransforms();
             }
-            var stand=at-forward*1.56f+Vector3.up*.98f+ghost.right*.33f;
+            var stand=focus-forward*1.8f-Vector3.up*.38f;
+            Check(scene.Hall && vis.Generator.Provision.room==scene.Hall,"walk-in Provisioner’s Hall attached to the route");
+            var hall=scene.Hall.transform;
+            var entrance=hall.TransformPoint(0,.98f,-8.92f);
+            Look(entrance,focus);
+            for(int settle=0;settle<18;settle++)yield return null;
+            Capture(cam,Path.Combine(folder,"Approach"));
+            for(int i=0;i<106;i++)
+            {
+                cc.Move(forward*.10f-Vector3.up*.016f);
+                if(i==52)
+                {
+                    for(int settle=0;settle<18;settle++)yield return null;
+                    Capture(cam,Path.Combine(folder,"Doorway"));
+                }
+            }
+            Check(Vector3.Distance(stand,actor.transform.position)<.31f,"walk from the dungeon through both arches to the counter");
             Debug.Log($"9E from spawn {start} to {stand} facing {forward}");
             Look(stand,focus-forward*5);
             Time.captureDeltaTime=1f/24;
@@ -99,58 +113,87 @@ namespace DungeonGen
                 if(i==75)Look(stand,focus);
                 yield return null;
                 track.Frame();
-                called|=scene.Ada.Speaking;
+                called|=scene.Speaking;
             }
-            Check(called && !scene.Playing && !scene.Heard,"call out of view, brief glance earns nothing");
-            for(int i=0;i<90;i++){yield return null;track.Frame();}
-            Check(scene.Playing,"attention starts the game");
-            Look(start+Vector3.up*45,focus);
-            for(int i=0;i<5;i++){yield return null;track.Frame();}
-            Check(!scene.Heard && !scene.Playing,"departure cancels performance");
-            if(RouteTest)
-            {
-                Look(stand+ghost.right*.56f,scene.transform.position);
-                yield return null;
-                scene.Interact(actor.transform);
-                var checkpoint=Campaign.Load();
-                Check(checkpoint.Saw(StoryBeat.Rations) && !checkpoint.Saw(StoryBeat.AdaCounting),
-                    "read first without receiving credit for the interrupted count");
-                Look(stand,focus);
-            }
-            else Check(actor.VisitAda(),"visit Ada from Test Dungeon");
-            bool film=Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-adaWallFilm");
-            int frame=0;
-            bool fading=false;
-            for(int i=0;i<880 && (!scene.Heard || scene.Playing);i++)
-            {
-                yield return null;
-                fading|=scene.Heard && scene.Playing;
-                track.Frame();
-                if(film)Capture(cam,Path.Combine(folder,(frame++).ToString("D3")));
-                if(i%60==0)Capture(cam,Path.Combine(folder,"Wall"+i));
-            }
-            Check(fading && scene.Heard && !scene.Playing && scene.Read==RouteTest,
-                "last words saved before departure, independent of the ration list");
-            Look(stand+ghost.right*.56f,scene.transform.position);
+            Check(called && !scene.Playing && !scene.Heard && !scene.Read && !Object.FindAnyObjectByType<AdaAtTheWall>(),
+                "call out of view, looking alone does not start the memory");
+            if(!RouteTest)Check(actor.VisitAda(),"visit the list from Test Dungeon");
             yield return null;
             Capture(cam,Path.Combine(folder,"Rations"));
             var interaction=actor.GetComponentInChildren<PlayerInteractor>();
             Check(typeof(PlayerInteractor).GetField("current",System.Reflection.BindingFlags.NonPublic|
                 System.Reflection.BindingFlags.Instance).GetValue(interaction)==(object)scene,"aim at the ration list");
             scene.Interact(actor.transform);
-            Check(scene.Read,"examined ration list");
+            var first=Object.FindAnyObjectByType<MemorySession>();
+            Check(first && scene.Playing && !scene.Heard && !scene.Read,"open without awarding either discovery");
+            var before=cam.transform.localPosition;
+            var rotation=cam.transform.localRotation;
+            var fov=cam.fieldOfView;
+            bool Restored()=>Vector3.Distance(cam.transform.localPosition,before)<.001f &&
+                Quaternion.Angle(cam.transform.localRotation,rotation)<.12f && Mathf.Abs(cam.fieldOfView-fov)<.01f;
+            for(int i=0;i<1100 && first && first.Step<8;i++)
+            {
+                first.RehearseAction();
+                yield return null;
+                track.Frame();
+            }
+            Check(first && first.Step==8 && scene.Read && !scene.Heard,"list first, count still pending");
+            first.Skip();
+            yield return null;
+            Check(!scene.Playing && Restored() && !Hitstop.Paused && !AudioListener.pause && scene.Read && !scene.Heard,
+                "leave with only the list and resume control");
+            if(RouteTest)
+            {
+                var checkpoint=Campaign.Load();
+                Check(checkpoint.Saw(StoryBeat.Rations) && !checkpoint.Saw(StoryBeat.AdaCounting),
+                    "read first without receiving credit for the interrupted count");
+            }
+            scene.Interact(actor.transform);
+            var memory=Object.FindAnyObjectByType<MemorySession>();
+            Check(memory && scene.Playing,"return after interruption");
+            bool film=Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-adaWallFilm");
+            int frame=0;
+            bool fading=false;
+            bool live=false,returned=false;
+            for(int i=0;i<2400 && memory && scene.Playing;i++)
+            {
+                if(memory.Step==2 && memory.View.enabled && !live)
+                {
+                    var surface=memory.transform.Find("From the register").GetComponent<UnityEngine.UI.RawImage>().material;
+                    Check(Vector3.Distance(cam.transform.position,hall.TransformPoint(memory.View.transform.localPosition))<.002f &&
+                        surface.GetFloat("_Live")>0 && surface.GetFloat("_Bleed")>0,"registered to the real ration list");
+                    live=true;
+                }
+                if(memory.Waiting && memory.Prompt=="Set the bowl upright")
+                {
+                    Check(scene.Heard && !memory.View.enabled && scene.Hall.Mate.up.y<-.99f,"real counter returns before the optional gesture");
+                    returned=true;
+                }
+                memory.RehearseAction();
+                yield return null;
+                fading|=scene.Heard && scene.Playing;
+                track.Frame();
+                if(!memory || !memory.View || !memory.View.targetTexture)continue;
+                if(film)Capture(memory.View,Path.Combine(folder,(frame++).ToString("D4")));
+                if(i%60==0)Capture(memory.View,Path.Combine(folder,"Wall"+i));
+            }
+            Check(live && returned && Restored() && scene.Hall.Mate.up.y>.99f && fading && scene.Heard && scene.Read &&
+                !scene.Playing && !Hitstop.Paused && !AudioListener.pause,
+                "last words saved before departure, then back to the ration list");
+            Capture(cam,Path.Combine(folder,"BothBowls"));
             cam.targetTexture=null;
             rt.Release();
             Time.captureDeltaTime=0;
             track.Dispose();
             if(RouteTest)
             {
-                Check(Campaign.Load().Saw(StoryBeat.AdaCounting|StoryBeat.Rations),"both entries survive reload");
+                Check(Campaign.Load().Saw(StoryBeat.AdaCounting|StoryBeat.Rations|StoryBeat.PlaceSet),"both entries and optional bowl survive reload");
                 Check(Campaign.Begin(true) && FloorTransition.Begin(4,4,Campaign.Run.seed,.05f),"continue");
                 while(FloorTransition.Active)yield return null;
                 yield return new WaitForSecondsRealtime(.8f);
                 var resumed=Object.FindAnyObjectByType<AdaEncounter>();
-                Check(resumed && resumed.Read && resumed.Heard && !resumed.Ada,"no replay on Continue");
+                Check(resumed && resumed.Read && resumed.Heard && !resumed.Playing && !resumed.Speaking &&
+                    resumed.Hall && resumed.Hall.Mate.up.y>.99f,"bowl still upright without replay on Continue");
             }
             else
             {

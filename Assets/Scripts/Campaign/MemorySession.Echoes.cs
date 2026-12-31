@@ -10,10 +10,7 @@ namespace DungeonGen
             Type(heading,new(x,.004f,.168f),.31f,Russet,paper);
             Type("Thomas Moss, 13",new(x,.004f,.074f),.298f,Sepia,paper,true,FontStyle.Italic);
             Type("Ada Moss, 8",new(x,.004f,-.017f),.233f,Sepia,paper,true,FontStyle.Italic);
-            if(chapter==1)
-                foreach(var z in new[]{.074f,-.017f})
-                    Box(black,new(x,.007f,z),new(.314f,.001f,.006f),paper).localRotation=Quaternion.Euler(0,-3,0);
-            Type(chapter==1?"Rations stopped":"No bodies received",new(x,.004f,-.14f),.28f,Russet,paper);
+            Type("No bodies received",new(x,.004f,-.14f),.28f,Russet,paper);
         }
         Transform Sheet(Vector3 at,float tilt)
         {
@@ -47,56 +44,6 @@ namespace DungeonGen
             return echo;
         }
         bool childVisible;
-        void SecondPlace()
-        {
-            At("Shelf",-3.97f,0,1.38f,90);
-            At("Table",-1.26f,0,.54f,0,.84f);
-            var list=new Vector3(-1.01f,1.137f,.185f);
-            var child=new Vector3(1.14f,1.14f,.97f);
-            Names(Sheet(list,31),0,"THE  KITCHEN  ROLL");
-            Taper(new(-1.50f,.95f,.19f),1.2f,true);
-            Relic("Moss/EveningBread",new(-2.05f,1.028f,.76f),.4f);
-            Relic("Moss/PottersBowl",new(-.52f,1.01f,.66f),.32f);
-            var bowl=Relic("Moss/PottersBowl",new(-.49f,1.014f,.21f),.32f);
-            bowl.localRotation=Quaternion.Euler(0,0,180);
-            At("Window",1.56f,0,1.57f,180);
-            At("Pier",3.23f,0,1.54f);
-            var ada=Child(new(1.18f,0,.93f),new(.62f,1.03f,1.16f));
-            startAt=new(0,1.59f,-1.75f);startFocus=new(0,1.12f,.55f);
-            Scene(1.36f,"From the hatch   ·   Tom?",()=>Sound("Moss/AdaVoice/Search",.91f,.66f,1,true));
-            // Allow either discovery first. Reorder the two self-contained
-            // sequences at focus time, before either has played.
-            int choice=beats.Count;
-            Act("Read the kitchen roll",list,"Two bowls by the hatch. A voice by the wall.");
-            Scene(3.75f,"Thomas Moss, thirteen. Ada Moss, eight. Both struck off.",()=>Sound("Paper"));
-            Act("Set the bowl upright",new(-.49f,1,.21f));
-            Scene(1.17f,null,()=>Sound("WorldFoley/Bowl2"),t=>{
-                var u=SmoothStep(0,1,t/1.17f);
-                bowl.localRotation=Quaternion.Euler(0,0,180*(1-u));
-                bowl.localPosition=new(-.49f,1.014f+.18f*Sin(u*PI),.21f);
-            });
-            int wall=beats.Count;
-            Act("Listen at the wall",child);
-            Scene(.7f,"Two knocks.",()=>{childVisible=true;Sound("Moss/Tap0",.76f,.45f);ada.Knock(false,0);});
-            Scene(1.24f,null,()=>{Sound("Moss/Tap1",.73f,.45f);ada.Knock(false,1);});
-            Say("Ada","Tom? Are you still there?",2.86f,"Moss/AdaVoice/Listen",.26f);
-            Say("Ada","One… two… three… four… five… six… seven… eight… nine…",9.8f,"Moss/AdaVoice/Count",.26f);
-            Say("Ada","It’s all right. I’ll start again.",3.41f,"Moss/AdaVoice/Again",.26f);
-            Scene(1.35f,null,()=>childVisible=false);
-            var kitchen=beats.GetRange(choice,wall-choice);
-            var hatch=beats.GetRange(wall,beats.Count-wall);
-            bool wallFirst=false;
-            atmosphere+=_=>{
-                if(index!=choice)return;
-                float Focus(Vector3 p)=>Vector3.Dot(lens.transform.forward,(stage.TransformPoint(p)-lens.transform.position).normalized);
-                bool right=Focus(child)>Focus(list);
-                if(right==wallFirst)return;
-                wallFirst=right;
-                beats.RemoveRange(choice,kitchen.Count+hatch.Count);
-                beats.InsertRange(choice,right?hatch:kitchen);
-                beats.InsertRange(choice+(right?hatch:kitchen).Count,right?kitchen:hatch);
-            };
-        }
         // Brass trunk with a flared mouth. The lit throat shows which pipe
         // owns a sound and when a name can be taken.
         Transform Pipe(Vector3 p,float top=2.64f)

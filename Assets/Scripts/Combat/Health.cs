@@ -18,6 +18,7 @@ namespace DungeonGen
         [Tooltip("Log every hit with amount, source, and remaining HP. Leave on while combat is being proven out.")]
         public bool debugDamage = true;
         [System.NonSerialized] internal bool fragile;
+        [System.NonSerialized] internal bool damageLocked;
 
         /// <summary>After damage is applied. Fires on every hit, including the killing one (before OnDied).</summary>
         public event Action<DamageInfo> OnDamaged;
@@ -88,6 +89,12 @@ namespace DungeonGen
         }
 
         internal void ScaleForPair(){if(fragile)return;max*=1.35f;Current*=1.35f;}
+        // Loading a body must not replay a hit, death callbacks or rewards.
+        internal void RestoreDead()
+        {
+            Current=0;
+            IsDead=true;
+        }
         internal void SyncLife(float value)
         {
             if(IsDead)return;
@@ -122,7 +129,7 @@ namespace DungeonGen
 
         void ApplyDamage(in DamageInfo info,bool periodic)
         {
-            if (IsDead || CoopSession.Route(this,info,periodic)) return;
+            if (IsDead || damageLocked || CoopSession.Route(this,info,periodic)) return;
             if (Campaign.Active && TryGetComponent<CampaignPlayer>(out var player) && player.Sheltered) return;
 
             // Let the victim's own defences alter the blow FIRST — a raised shield, a parry,

@@ -47,6 +47,9 @@ namespace DungeonGen
         [Tooltip("How hard the gate decelerates into its stop. 0 = constant speed, 1 = a long settle.\n\nTHERE IS DELIBERATELY NO EASE-IN. An earlier version eased BOTH ends (a smoothstep on position) and the close appeared to lag badly: the slope is zero at both ends, so the first fraction of travel moves the gate only a few centimetres. Opening, that is a gap appearing at the FLOOR and you see it instantly. Closing, it is the top edge creeping down inside the dark rock overhead where nothing is visible — same motion, and only one of them reads as movement.\n\nA gate responds to a lever the player just pulled, so it must start AT ONCE. Easing belongs at the end, where a heavy thing settling reads as weight.")]
         [Range(0f, 1f)] public float stopEase = 0.7f;
 
+        [Tooltip("Top of the hidden channel in metres above the closed pivot. Zero leaves the moving mesh unrestricted. The dungeon grille's local Z points up.")]
+        [Min(0)] public float pocketHeight;
+
         [Header("Authoring")]
         [Tooltip("Draws the travel path in the scene view when this object is selected — a line from the closed pose to the open one, with the open pose outlined. The fastest way to confirm the gate goes UP and far enough before ever entering play mode.")]
         public bool drawTravelGizmo = true;
@@ -65,6 +68,9 @@ namespace DungeonGen
         public Transform SoundOrigin => gate != null ? gate : transform;
 
         Vector3 closedPos;
+        Mesh grille;
+        Bounds fullBounds;
+        Vector3[] original, clipped;
         float t01;           // 0 = closed, 1 = raised — where the gate IS
         float target;        // where it is heading
         float moveFrom;      // where the CURRENT move began, so the ease measures this move
@@ -143,6 +149,37 @@ namespace DungeonGen
         void Apply(float openness)
         {
             gate.localPosition = closedPos + LocalTravel() * (raiseHeight * openness);
+            if (pocketHeight <= 0 || (!grille && openness <= 0)) return;
+
+            // The arch has a real recess, but the next walkable floor may
+            // start immediately above it. Retract just the concealed section,
+            // leaving the gate collider and the original shared mesh alone.
+            if (!grille)
+            {
+                grille = gate.GetComponent<MeshFilter>().mesh;
+                grille.MarkDynamic();
+                fullBounds = grille.bounds;
+                original = grille.vertices;
+                clipped = new Vector3[original.Length];
+            }
+            var foot = gate.parent ? gate.parent.TransformPoint(closedPos) : closedPos;
+            float cap = gate.InverseTransformPoint(foot + Vector3.up * pocketHeight).z;
+            for (int i = 0; i < original.Length; i++)
+            {
+                clipped[i] = original[i];
+                clipped[i].z = Mathf.Min(original[i].z, cap);
+            }
+            grille.vertices = clipped;
+            var bounds = fullBounds;
+            var top = bounds.max;
+            top.z = Mathf.Min(top.z, cap);
+            bounds.SetMinMax(fullBounds.min, top);
+            grille.bounds = bounds;
+        }
+
+        void OnDestroy()
+        {
+            if (grille) Destroy(grille);
         }
 
         /// <summary>

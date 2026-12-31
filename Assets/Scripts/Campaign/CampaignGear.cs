@@ -115,6 +115,9 @@ namespace DungeonGen
         public List<Possession> stored=new();
         public int remedies, tonics, picks, silver;
         public bool orra, wardenSlain;
+        // Older victories already granted the key and Gatewarden automatically.
+        public bool ruskFallen, ruskKeysTaken, ruskSwordTaken;
+        internal bool OfficeKey => wardenSlain && (!ruskFallen || ruskKeysTaken);
         public RepairPart securedParts;
         public bool enchanting;
         public bool reinforced, mill, flowing;

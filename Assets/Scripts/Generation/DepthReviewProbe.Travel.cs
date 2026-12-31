@@ -10,6 +10,32 @@ namespace DungeonGen
     // session enables the fourth landing, without changing the authored atlas.
     internal sealed partial class DepthReviewProbe
     {
+        IEnumerable DefeatAndLootRusk(CampaignPlayer actor,DungeonVisualizer vis)
+        {
+            var r=Campaign.Run;
+            var ascent=actor.GetComponent<PrisonAscent>();
+            var boss=ascent.Warden;
+            Check(boss && !boss.IsDead && !r.gear.wardenSlain,"Warden present");
+            foreach(var wait in EnterCourt(actor,vis))yield return wait;
+            boss.TakeDamage(new DamageInfo{amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
+            yield return null;
+            Check(boss.IsDead && r.gear.ruskFallen && !r.gear.OfficeKey && !r.gear.ruskSwordTaken &&
+                !r.gear.stored.Any(p=>p.key=="Gatewarden" || p.key==RuskBlade.Key),"Warden's loot stays on the body");
+            var controller=actor.GetComponent<CharacterController>();
+            controller.enabled=false;
+            actor.transform.position=boss.transform.position+Vector3.up*.98f;
+            controller.enabled=true;
+            Physics.SyncTransforms();
+            Check(ascent.KeysAction && ascent.SwordAction,"both Warden pickups");
+            ascent.KeysAction.Interact(actor.transform);
+            yield return null;
+            Check(r.gear.OfficeKey && r.gear.ruskKeysTaken && !r.gear.ruskSwordTaken,"keys collected independently");
+            ascent.SwordAction.Interact(actor.transform);
+            yield return null;
+            Check(r.gear.ruskSwordTaken && r.gear.landing.All().Count(item=>item.key==RuskBlade.Key)==1,
+                "one greatsword in the expedition kit");
+        }
+
         IEnumerator TravelReview()
         {
             Application.runInBackground=true;
@@ -47,8 +73,14 @@ namespace DungeonGen
                     yield return new WaitForSeconds(.8f);
                     actor=Object.FindAnyObjectByType<CampaignPlayer>();
                     vis=Object.FindAnyObjectByType<DungeonVisualizer>();
-                    Check(!actor.GetComponent<PrisonAscent>().Warden && r.CanTravel(4) &&
-                        r.CanTravel(2) && r.gear.stored.Count(item=>item.key=="Gatewarden")==1,"single Warden reward and both exits");
+                    var corpse=actor.GetComponent<PrisonAscent>().Warden;
+                    Check(corpse && corpse.IsDead && r.gear.ruskFallen && r.gear.ruskKeysTaken && r.gear.ruskSwordTaken &&
+                        r.CanTravel(4) && r.CanTravel(2) && r.gear.landing.All().Count(item=>item.key==RuskBlade.Key)==1 &&
+                        !r.gear.stored.Any(item=>item.key=="Gatewarden"),"fallen Warden, one greatsword and both exits");
+                    var armor=corpse.GetComponent<RuskMantle>();
+                    Check(armor && armor.Hips.position.y-corpse.transform.position.y<.5f &&
+                        !armor.Sword.gameObject.activeSelf && armor.keys.localScale==Vector3.zero &&
+                        !corpse.GetComponent<NpcBrain>().enabled,"no respawn or duplicate gear on restored body");
                 }
                 var player=actor.GetComponent<SoulTravel>();
                 var map=vis.GetComponent<DungeonMapper>();
@@ -153,19 +185,20 @@ namespace DungeonGen
                 if(here==3 && destination==4)
                 {
                     Check(!r.CanTravel(4) && !FloorTransition.Begin(3,4,12345) && r.CanTravel(2),"Warden blocks only descent");
-                    var boss=actor.GetComponent<PrisonAscent>().Warden;
-                    Check(boss && !r.gear.wardenSlain,"Warden present");
-                    boss.TakeDamage(new DamageInfo{amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
-                    yield return null;
+                    foreach(var wait in DefeatAndLootRusk(actor,vis))yield return wait;
                     var record=Campaign.Load();
                     Check(record?.gear.recoveredSeals==8 && record.gear.completedDepths==7 &&
-                        record.CanTravel(4) && !record.CanStart(4),"victory persists before descent");
+                        !record.CanTravel(4) && !record.CanStart(4) && record.NeedsRegister &&
+                        !FloorTransition.Begin(3,4,12345),"victory persists but the first descent needs the office");
+                    Check(vis.Generator.Office!=null && MossStory.Record(r,StoryBeat.WetInk),"record office memory");
+                    yield return null;
                     yield return new WaitForSeconds(1.1f);
+                    Check(r.CanTravel(4) && Campaign.Load().CanTravel(4),"witnessing the register releases the stair");
                 }
                 var cc=actor.GetComponent<CharacterController>();
                 actor.GetComponent<FirstPersonController>().enabled=false;
                 cc.enabled=false;
-                actor.transform.position=stair.transform.TransformPoint(destination>here?4.1f:7.9f,.99f,0);
+                actor.transform.position=stair.transform.TransformPoint(destination>here?4.1f:7.9f,.99f,r.OwesAnswer(destination)?-.74f:0);
                 cc.enabled=true;Physics.SyncTransforms();
                 for(int i=0;i<1500 && !stair.Prepared;i++)yield return null;
                 yield return new WaitForSeconds(.6f);
@@ -176,15 +209,20 @@ namespace DungeonGen
                     Check(stair.Control.Prompt=="Answer and pull lever","one input to answer");
                     stair.Toggle();
                     Check(!DepthCrossing.Streaming && !FloorTransition.Begin(2,3,123),"direct calls cannot skip the exchange");
-                    Camera.main.transform.LookAt(stair.transform.TransformPoint(3.58f,1.25f,1.04f));
+                    // Give the initial arrival quiet period time to finish before using the lever.
+                    yield return new WaitForSeconds(2.6f);
                 }
                 stair.Control.Interact(actor.transform);
                 if(rush)
                 {
                     Check(!r.Saw(StoryBeat.Answer),"answer not recorded on press");
-                    float until=Time.time+13;
+                    var tom=actor.GetComponent<PrisonAscent>().story.GetComponentInChildren<MossEcho>();
+                    Camera.main.transform.LookAt(tom.transform.position+Vector3.up*1.29f);
+                    Check(tom.InView(Camera.main),"face Tom by the lever "+stair.transform.InverseTransformPoint(tom.transform.position));
+                    // The reveal, two full spoken lines and five taps exceed 13 seconds.
+                    float until=Time.time+24;
                     while(!DepthCrossing.Streaming && Time.time<until)yield return null;
-                    Check(r.Saw(StoryBeat.MetTom|StoryBeat.Answer) && Campaign.Load().Saw(StoryBeat.Answer),"caught up before transfer");
+                    Check(r.Saw(StoryBeat.MetTom|StoryBeat.Answer) && Campaign.Load().Saw(StoryBeat.Answer),"caught up before transfer ("+r.story+")");
                 }
                 Check(DepthCrossing.Streaming,"start transfer");
                 for(int i=0;DepthCrossing.Streaming && i<12000;i++)yield return null;
@@ -230,6 +268,22 @@ namespace DungeonGen
                     plan.Generate();
                     DescentPort.Reserve(plan,id,null);
                     plan.Cavern=CavernBranch.Plan(plan);
+                    if(id==3)
+                    {
+                        var port=OfficePort.Plan(plan);
+                        Check(port!=null && port.cell==OfficePort.Plan(plan).cell &&
+                            !plan.OutsidePassage(port.cell,port.direction),"office clear of both stairs "+seed);
+                        for(int x=-2;x<=2;x++)
+                        for(int z=-2;z<=2;z++)
+                        {
+                            var tile=port.centre+port.rotation*new Vector3(3*x,1,OfficePort.CourtZ+3*z);
+                            var cell=Vector3Int.FloorToInt(tile/3);
+                            if(!port.Contains(tile) || plan.StairAt(tile)!=null ||
+                                plan.Grid.InBounds(cell) && plan.Grid[cell]!=CellType.Empty)
+                                throw new System.Exception("Obstructed chamber at "+tile+" seed "+seed);
+                        }
+                        Debug.Log($"5x5 clear seed {seed}, exit {port.atExit}, tall {port.highVault}, extended {port.endCells}");
+                    }
                     if(id==2)plan.Refuge=SanctuaryLink.Plan(plan);
                     plan.ProtectArrivals();
                     if(id>2 && plan.Ascent==null || id<4 && plan.Descent==null || id==2 && plan.Refuge==null)

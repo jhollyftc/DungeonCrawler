@@ -34,13 +34,15 @@ namespace DungeonGen
         public bool mapped;
         public float wardenLife;
         public Vector3 wardenPosition;
+        public bool courtSealed, wardenFallen;
+        public float wardenYaw;
         public ShadowAmbush.Memory ambush;
         public Vector3 wellPoint,wellFacing;
         public bool wellSpent,legacyAscent,recipeRooms;
         public bool Valid(Campaign.Record run)=>Valid(run.depth,run.seed);
         internal bool Valid(int d,int s)=>depth==d && seed==s && generationVersion is >=0 and <=Campaign.SaveVersion &&
             float.IsFinite(wellPoint.sqrMagnitude) && float.IsFinite(wellFacing.sqrMagnitude) &&
-            wardenLife>=0 && float.IsFinite(wardenLife) && float.IsFinite(wardenPosition.sqrMagnitude) &&
+            wardenLife>=0 && float.IsFinite(wardenLife) && float.IsFinite(wardenYaw) && float.IsFinite(wardenPosition.sqrMagnitude) &&
             float.IsFinite(feet.sqrMagnitude) && float.IsFinite(facing) && changes!=null && loose!=null &&
             changes.TrueForAll(c=>c!=null && float.IsFinite(c.value) && float.IsFinite(c.at.sqrMagnitude)) &&
             loose.TrueForAll(item=>item!=null && !string.IsNullOrEmpty(item.kind) && float.IsFinite(item.at.sqrMagnitude)
@@ -131,7 +133,8 @@ namespace DungeonGen
             {
                 if(!obj || !(Loot(obj) || obj is Health or ChestHinge or PhysicsDoor or HingedDoor or
                     Portcullis or CrawlwayGrate or ArchiveSkull or Carryable or VineBarrier or PushableProp or WallEmber or GrottoBloom or GlowcapPatch))continue;
-                if(obj.GetComponentInParent<DepthCrossing>(true) || obj.transform.IsChildOf(user) || obj.GetComponentInParent<CampaignWing>(true) ||
+                if(obj.GetComponentInParent<DepthCrossing>(true) || obj.GetComponentInParent<RegisterOffice>(true) && (obj is PhysicsDoor or Portcullis) ||
+                    obj.transform.IsChildOf(user) || obj.GetComponentInParent<CampaignWing>(true) ||
                     (obj.GetComponentInParent<SlimeStomach>(true) || obj.GetComponent<VinePrize>()) && Loot(obj))continue;
                 int key=Key(obj);
                 while(key==0 || objects.ContainsKey(key))key++;

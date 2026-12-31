@@ -288,7 +288,8 @@ namespace DungeonGen
                                      RoomStyle style = null, PlaceCallback placeWithCollider = null,
                                      WallFaceRegistry wallFaces = null,
                                      List<SocketSite> socketSites = null,
-                                     List<SurfaceSite> surfaceSites = null)
+                                     List<SurfaceSite> surfaceSites = null,
+                                     System.Action<Vector3Int, Vector3Int, float> stairCeiling = null)
         {
             placeWithCollider ??= place;
 
@@ -740,9 +741,17 @@ namespace DungeonGen
                     // burying the upper cobbles. Keep the walking surface at grid height
                     // and tuck only shared ceilings below it, still overlapping the trim.
                     var offset = kit.ceilingOffset;
-                    if (Open(c + Vector3Int.up)) offset.y -= .15f;
-                    Emit(ceilingSlot, "ceiling",
+                    float recess = Open(c + Vector3Int.up) ? .15f : 0;
+                    offset.y -= recess;
+                    var ceiling = Emit(ceilingSlot, "ceiling",
                         center + Vector3.up, Yaw(c + Vector3Int.up, kit.randomizeCeilingYaw), offset, c);
+
+                    // Only the roof above the lower half of a corridor flight.
+                    // The high end needs headroom, and galleries dress their own ceilings.
+                    if (stairCeiling != null && ceiling && t == CellType.StairUpper &&
+                        gen.Stairs.TryGetValue(i, out var flight) &&
+                        c == flight.Entry + flight.Dir + Vector3Int.up && RoomAtCached(c) == null)
+                        stairCeiling(c, flight.Dir, recess);
                 }
 
                 foreach (var d in HDirs)
@@ -1374,7 +1383,8 @@ namespace DungeonGen
         /// <summary>GameObject mode: instantiate a prefab per placement.</summary>
         public static GameObject Build(DungeonGenerator gen, DungeonKit kit, float cellSize, Transform parent,
                                        RoomStyle style = null, WallFaceRegistry wallFaces = null,
-                                       List<SocketSite> socketSites = null)
+                                       List<SocketSite> socketSites = null,
+                                       System.Action<Vector3Int, Vector3Int, float> stairCeiling = null)
         {
             var root = new GameObject("DungeonKit");
             root.transform.SetParent(parent, false);
@@ -1394,7 +1404,7 @@ namespace DungeonGen
                 go.isStatic = true;
                 if (Application.isPlaying && prefab.name == WindowPrisoner.WallName)
                     WindowPrisoner.RegisterPrefab(go);
-            }, style, null, wallFaces, socketSites);
+            }, style, null, wallFaces, socketSites, stairCeiling: stairCeiling);
 
             if (missing.Count > 0)
                 Debug.LogWarning($"[DungeonKit] Missing prefab slot(s): {string.Join(", ", missing)} — those pieces were skipped.");

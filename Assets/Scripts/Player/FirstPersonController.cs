@@ -756,21 +756,22 @@ namespace DungeonGen
         {
             if (Campaign.Active || CoopSession.Live || !dungeon || dungeon.config.depth!=4) return false;
             var scene=dungeon.GetComponentInChildren<AdaEncounter>();
-            if (!scene || !scene.Ada) return false;
-            var ada=scene.Ada.transform;
+            if (!scene) return false;
+            var rail=scene.transform;
+            var foot=rail.position-Vector3.up*1.36f;
             var mask=LayerMask.GetMask("Default","Props","Doors","DoorBarred","Destructible");
-            foreach(float offset in new[]{.32f,0,.65f,-.21f})
+            foreach(float offset in new[]{0f,.32f,-.32f,.65f,-.65f})
             {
-                var at=ada.position-ada.forward*1.6f+ada.right*offset;
+                var at=foot+rail.forward*1.8f+rail.right*offset;
                 if(!NavMesh.SamplePosition(at,out var ground,.4f,NavMesh.AllAreas))continue;
                 var p=ground.position;
                 if(Physics.CheckCapsule(p+Vector3.up*(cc.radius+.08f),p+Vector3.up*(cc.height-cc.radius),
                     cc.radius,mask,QueryTriggerInteraction.Ignore))continue;
                 cc.enabled=false;
                 transform.position=p+Vector3.up*(cc.height*.5f+.06f)-transform.TransformVector(cc.center);
-                transform.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(ada.position+ada.right*.14f-p,Vector3.up));
+                transform.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(rail.position-p,Vector3.up));
                 cc.enabled=true;
-                FaceOpening(16);
+                FaceOpening(10);
                 externalVelocity=Vector3.zero;
                 verticalVelocity=0;
                 scene.Rehearse();

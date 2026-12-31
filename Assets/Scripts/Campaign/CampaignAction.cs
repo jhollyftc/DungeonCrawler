@@ -4,7 +4,7 @@ namespace DungeonGen
 {
     internal sealed class CampaignAction : MonoBehaviour, IInteractable
     {
-        internal enum Kind { Arm, Bind, Stairs, Bone, Part, Fixture, Bench, Gate, Ruin, Seal, Passage, Story }
+        internal enum Kind { Arm, Bind, Stairs, Bone, Part, Fixture, Bench, Gate, Ruin, Seal, Passage, Story, WardenLoot }
         internal Kind kind;
         internal bool returning;
         internal RepairPart part;
@@ -16,7 +16,7 @@ namespace DungeonGen
             Kind.Bench => "Supplies, salvage and bowcraft",
             Kind.Gate => DawnSeals.Prompt,
             Kind.Passage when !returning && Campaign.Run.OwesAnswer(Campaign.Run.depth+1) => "Answer and descend",
-            Kind.Ruin or Kind.Seal or Kind.Passage or Kind.Story => label,
+            Kind.Ruin or Kind.Seal or Kind.Passage or Kind.Story or Kind.WardenLoot => label,
             Kind.Bone => "Take finger bone",
             Kind.Arm => "Pull the dagger free",
             Kind.Bind => Campaign.Run.Bound ? "Sanctuary   ·   Bound" : "Bind at the shrine",
@@ -29,6 +29,7 @@ namespace DungeonGen
             {
                 if(kind==Kind.Seal)GetComponent<DawnSeals>().Collect(player);
                 else if(kind==Kind.Passage)player.GetComponent<PrisonAscent>()?.UseFallback(returning);
+                else if(kind==Kind.WardenLoot)player.GetComponent<PrisonAscent>()?.LootWarden(this);
                 else if(kind==Kind.Story)player.GetComponent<PrisonAscent>()?.story?.Use(this);
                 else player.Use(this);
             }

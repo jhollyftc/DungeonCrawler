@@ -46,6 +46,10 @@ namespace DungeonGen
             // A pre-24 save starts with no witnessed scenes and keeps its earned routes.
             public StoryBeat story;
             internal bool Saw(StoryBeat beat)=>(story & beat)==beat;
+            // Old campaigns which have already reached a deeper landing keep that route.
+            internal bool NeedsRegister=>gear!=null && gear.wardenSlain && gear.highestLanding<=DepthAtlas.WardenDepth &&
+                !Saw(StoryBeat.WetInk);
+            internal bool OwesRegister(int destination)=>destination>DepthAtlas.WardenDepth && NeedsRegister;
             internal bool OwesAnswer(int destination)=>stage==Stage.Expedition && !trial &&
                 depth==2 && destination==3 && gear!=null && gear.highestLanding<3 &&
                 !Saw(StoryBeat.Answer);
@@ -61,8 +65,9 @@ namespace DungeonGen
             public List<ExpeditionMemory> visited=new();
 
             internal ExpeditionMemory Landing(int id)=>id==depth?memory:visited.Find(m=>m.depth==id);
-            internal bool CanTravel(int id)=>stage==Stage.Expedition && !trial && depth>=2 &&
-                id>=2 && Math.Abs(id-depth)==1 && gear!=null && gear.RouteClear(id);
+            [NonSerialized] internal bool courtSealed;
+            internal bool CanTravel(int id)=>stage==Stage.Expedition && !trial && !courtSealed && depth>=2 &&
+                id>=2 && Math.Abs(id-depth)==1 && gear!=null && gear.RouteClear(id) && !OwesRegister(id);
 
             internal bool RestoreLandings()
             {
@@ -91,7 +96,7 @@ namespace DungeonGen
             internal void Exchange(int destination,int newSeed)
             {
                 bool shortcut=onFoot && depth>=2 && destination!=depth && CanStart(destination);
-                if(OwesAnswer(destination) || (!shortcut && !CanTravel(destination)) || memory==null || !memory.Valid(this))
+                if(OwesRegister(destination) || OwesAnswer(destination) || (!shortcut && !CanTravel(destination)) || memory==null || !memory.Valid(this))
                     throw new InvalidOperationException("Invalid expedition crossing");
                 var next=Landing(destination);
                 if(next!=null)
@@ -144,7 +149,7 @@ namespace DungeonGen
             internal bool CanStart(int landing) => stage==Stage.Sanctuary && !linked && landing>=2 &&
                 DepthAtlas.Current.Playable(landing) && gear!=null && landing<=gear.highestLanding && gear.RouteClear(landing);
             public Vector3 wellPoint, wellFacing;
-            internal bool CanOpen => Bound && stage==Stage.Expedition && charge==100 && !linked;
+            internal bool CanOpen => Bound && stage==Stage.Expedition && charge==100 && !linked && !courtSealed;
             internal bool CanCharge => Bound && stage==Stage.Expedition && charge<100 && !wellSpent;
             internal bool Draw()
             {
@@ -209,6 +214,7 @@ namespace DungeonGen
         }
 
         internal static Record Run { get; private set; }
+        internal static bool OfficePractice {get;private set;}
         internal static bool Active => Run != null && !CoopSession.Live;
         internal static bool Prisoner => Active && Run.Prison && !Run.trial && !armed;
         static bool armed;
@@ -230,13 +236,35 @@ namespace DungeonGen
         internal static string Region(int depth)=>DepthAtlas.Current.For(DepthAtlas.Current.At(depth))?.title??"The Dungeon";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void Leave() { Run = null; armed = false; }
+        internal static void Leave() { Run = null; armed = false; OfficePractice = false; }
+
+        // Exercise the actual playable route, with no writes or reads of the campaign slot.
+        internal static bool RehearseOffice(bool fight=false)
+        {
+            if(!Debug.isDebugBuild || Run!=null || CoopSession.Live || FloorTransition.Active)return false;
+            var kit=new Kit{weapon="Weapon_Sword_01",healing=fight?3:0};
+            var r=new Record{version=SaveVersion,stage=Stage.Expedition,collapsed=true,seed=12345,
+                depth=DepthAtlas.WardenDepth,health=100,mana=PlayerMana.Capacity,secured=kit,carried=kit,
+                story=StoryBeat.Awakening|StoryBeat.MetTom|StoryBeat.Answer|StoryBeat.Transfer|StoryBeat.Promise};
+            r.gear=GearLedger.Begin(r);
+            r.gear.highestLanding=r.depth;
+            for(int d=1;d<r.depth;d++)r.gear.FinishRoute(d);
+            if(!fight)
+            {
+                if(!r.gear.Defeat(r.depth))return false;
+                r.gear.ruskFallen=r.gear.ruskKeysTaken=true;
+            }
+            OfficePractice=true;
+            Run=r;
+            return true;
+        }
 
         static bool Valid(Kit k) => k.healing >= 0 && k.healing <= PotionBelt.Capacity &&
             k.mana >= 0 && k.mana <= PotionBelt.Capacity && k.picks >= 0 && k.picks <= PotionBelt.LockpickCapacity;
 
         internal static Record Load()
         {
+            if(OfficePractice)return null;
             LaterSave=false;
             foreach (var path in new[] { FileName, FileName + ".bak" })
             {
@@ -327,6 +355,7 @@ namespace DungeonGen
         {
             if(DepthCrossing.Streaming)return false;
             if (!Active) return false;
+            if(OfficePractice)return true;
             try
             {
                 var path = FileName;

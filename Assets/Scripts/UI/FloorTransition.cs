@@ -49,7 +49,7 @@ namespace DungeonGen
         public static bool Begin(int from, int to, int? seed, float fadeSeconds = .35f, bool returningHome = false, bool resumeLink = false)
         {
             if(Campaign.Active && (!DepthAtlas.Current.Playable(to) ||
-                to>from && (Campaign.Run.gear?.RouteClear(to)!=true || Campaign.Run.OwesAnswer(to))))return false;
+                to>from && (Campaign.Run.gear?.RouteClear(to)!=true || Campaign.Run.OwesAnswer(to) || Campaign.Run.OwesRegister(to))))return false;
             if (Active || !CoopSession.Travel(from,to,ref seed)) return false;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex < 0 && (!Application.isEditor || string.IsNullOrEmpty(scene.path)))

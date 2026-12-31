@@ -28,6 +28,12 @@ namespace DungeonGen
             this.height=height;
         }
 
+        // The flame is already in the cage mesh. Share the dungeon's flickering
+        // light pool and put just a few motes in the warm air underneath.
+        public static RoomAccent StairLantern(PropPlacement lamp) =>
+            new(lamp.position+lamp.rotation*new Vector3(.12f,.5f,.32f),
+                new Color(1,.58f,.26f), 4.5f, 3.3f, lamp.position-Vector3.up*.4f, Drift.Dust);
+
         public static RoomAccent Regional(RegionSite site,Vector3 floor,float height,bool lit,bool primary,bool air=false)
         {
             var motion=site.Definition.habitat switch

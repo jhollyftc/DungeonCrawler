@@ -172,10 +172,7 @@ namespace DungeonGen
                     approaches.Add(new Site {forward=f,tom=p+f*.6f+Vector3.Cross(Vector3.up,f)*.64f,
                         call=p+Vector3.up*1.14f});
                 }
-                // Reserve the capped landing for Wet Ink. Never stack a second
-                // action on an active travel mark when the campaign is extended.
-                if(!DepthAtlas.Current.Playable(4) && !Campaign.GateDemo)
-                    ink=Target("Search the register for Ada Moss",exit+Vector3.up*.10f,new Vector3(1.66f,.20f,1.66f),direction);
+                ink=Target("Search the register for Ada Moss",exit,new Vector3(.91f,.25f,.62f),direction);
             }
             invitation=Target(depth==3?"I’ll keep looking for Ada":"Tap three times",exit,new Vector3(.64f,.76f,.25f),direction);
         }
@@ -337,8 +334,9 @@ namespace DungeonGen
         internal void Use(CampaignAction action)
         {
             if(!Active || FieldHUD.Hidden || !bag.ReadyForRecall || Time.time<quietUntil || MemorySession.Playing)return;
+            if(oakAction && action==oakAction){UnlockOffice();return;}
             if(UseProp(action))return;
-            if(action==ink && ink && ink.gameObject.activeSelf && (eye.position-mark).sqrMagnitude<30)
+            if(action==ink && ink && ink.gameObject.activeSelf && (eye.position-ink.transform.position).sqrMagnitude<10)
             {
                 if(ambience && ambience.InCombat){PlayerMessage.Show("Wait until the fighting stops.");return;}
                 Leave();
@@ -390,9 +388,10 @@ namespace DungeonGen
             if(ink)
             {
                 ink.label=run.Saw(StoryBeat.WetInk)?"Replay Wet Ink":"Search the register for Ada Moss";
-                ink.gameObject.SetActive(!run.Guarded);
+                ink.gameObject.SetActive(!run.Guarded && (!office || !office.OakPanel.IsLocked));
             }
-            if(desk && depth==3)desk.gameObject.SetActive(!run.Guarded);
+            if(office)UpdateOffice();
+            else if(desk && depth==3)desk.gameObject.SetActive(!run.Guarded);
             if(ink && ink.gameObject.activeSelf && !run.Saw(StoryBeat.WetInk) &&
                 !Threatened && !PrisonReading.Speaking && part==Part.Away && !sound.isPlaying &&
                 Time.time>=nextScratch && (eye.position-ink.transform.position).sqrMagnitude<49)
@@ -538,7 +537,7 @@ namespace DungeonGen
         void LateUpdate()
         {
             if(!Active || FieldHUD.Hidden || bag.Open || PrisonReading.Speaking)return;
-            if(act!=null){FieldHUD.Caption(act.caption,1,true);return;}
+            if(act!=null){if(act.caption!=null)FieldHUD.Caption(act.caption,1,true);return;}
             var words=caption;
             if(part==Part.Beckon && Time.time>=beckonUntil)
             {

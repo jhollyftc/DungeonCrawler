@@ -74,7 +74,7 @@ namespace DungeonGen
 
         // Fit a small footprint along an unobstructed edge with standing room.
         // Avoid doorways, workshop pickups, the boss floor and either travel lane.
-        bool Spot(DungeonVisualizer vis,RoomType kind,Vector3 near,out Vector3 p,out Vector3 f,bool chained=false)
+        bool Spot(DungeonVisualizer vis,RoomType kind,Vector3 near,out Vector3 p,out Vector3 f)
         {
             var gen=vis.Generator;
             float best=float.PositiveInfinity;
@@ -95,11 +95,7 @@ namespace DungeonGen
                         bool edge=!room.Bounds.Contains(c+dir);
                         float score=(near-pos).sqrMagnitude+(edge?0:240)+(room.Type==kind?0:near==default?0:kind==RoomType.Generic?0:100000);
                         if(score>=best || occupied.Exists(q=>(q-pos).sqrMagnitude<6.25f))continue;
-                        if(chained)
-                        {
-                            if(!edge || !ClearWall(vis,c,center,dir,mask,out pos))continue;
-                        }
-                        else if(Physics.CheckBox(pos+Vector3.up*.69f,new Vector3(.65f,.62f,.34f),Quaternion.LookRotation(dir),
+                        if(Physics.CheckBox(pos+Vector3.up*.69f,new Vector3(.65f,.62f,.34f),Quaternion.LookRotation(dir),
                                 mask,QueryTriggerInteraction.Collide))continue;
                         if(!NavMesh.SamplePosition(center-(Vector3)dir*.58f,out var hit,.58f,NavMesh.AllAreas) ||
                             Mathf.Abs(hit.position.y-pos.y)>.35f ||
@@ -116,8 +112,7 @@ namespace DungeonGen
             return true;
         }
 
-        // The bracket needs flat masonry at shoulder height. Reserve room for
-        // the extended legs, the cup's full slide and a player facing the cup.
+        // Leave the approach to the wall clear for Ada’s encounter.
         internal static bool ClearWall(DungeonVisualizer vis,Vector3Int cell,Vector3 center,Vector3Int dir,
             int mask,out Vector3 mount)
         {
@@ -207,28 +202,12 @@ namespace DungeonGen
                     }
                 }
             }
-            if((depth==1 || depth==2 && !run.Saw(StoryBeat.Merrit)) &&
-                Spot(vis,depth==1?RoomType.Start:RoomType.Barracks,exit,out var mount,out var normal,chained:true))
-            {
-                var memory=Instantiate(Resources.Load<GameObject>("Moss/Merrit"),mount,Quaternion.LookRotation(normal),transform).transform;
-                // Leave a low pool of light after the interaction glint disappears.
-                var light=new GameObject("Reflected lamplight").AddComponent<Light>();
-                light.transform.SetParent(memory,false);
-                light.transform.localPosition=new Vector3(-.47f,.72f,-1.05f);
-                light.color=new Color(1,.72f,.46f);
-                light.range=1.95f;
-                light.intensity=1.48f;
-                var cup=memory.Find("Cup");
-                var end=memory.Find("Within reach").position;
-                if(run.Saw(StoryBeat.Merrit))cup.position=end;
-                OfferAct(StoryBeat.Merrit,"Slide the cup within reach",
-                    "Merrit, the turnkey   ·   He asked me for water. I was told to leave it there.",
-                    cup.position+Vector3.up*.14f,normal,cup,3.85f,.48f,end);
-            }
             if(depth==3)
             {
-                if(ink)
+                if(ink && vis.Generator.Office is {} port)PlaceOffice(port);
+                else if(ink)
                 {
+                    // Retain a reachable register in legacy meshes without an exterior face.
                     var at=exit+direction*.62f;
                     desk=Register(at,direction);
                     desk.gameObject.SetActive(!run.Guarded);
@@ -333,7 +312,7 @@ namespace DungeonGen
                 act.caption="Orra, the assayer   ·   You kept my mark. That’s all I wanted back.";
             sound.transform.position=action.transform.position;
             string cue=act.fact switch {
-                StoryBeat.Merrit=>"Cup1", StoryBeat.Guard=>"IronStop2",
+                StoryBeat.Matthias=>"CupSlide", StoryBeat.Guard=>"IronStop2",
                 StoryBeat.Orra=>"Chalice1",StoryBeat.TransferSheet=>"LooseBolt1",_=>"Bowl1"};
             sound.PlayOneShot(Resources.Load<AudioClip>("WorldFoley/"+cue),.47f);
             return true;
@@ -362,7 +341,7 @@ namespace DungeonGen
                 case StoryBeat.Orra:
                     Tilt(item,age>=act.seconds?0:Uneven*Mathf.Cos(age*6)*Mathf.Exp(-1.3f*age));
                     break;
-                case StoryBeat.Merrit:item.position=Vector3.Lerp(act.rest,act.destination,t);break;
+                case StoryBeat.Matthias:item.position=Vector3.Lerp(act.rest,act.destination,t);break;
                 case StoryBeat.Impression:
                 case StoryBeat.Bowl:item.position=act.rest+Vector3.up*t*.36f;break;
                 case StoryBeat.Tovin:item.position=act.rest+Vector3.up*(1-t)*.27f;break;
@@ -377,7 +356,7 @@ namespace DungeonGen
                 sound.PlayOneShot(Resources.Load<AudioClip>("WorldFoley/IronClose2"),.36f);
             }
             act.target.gameObject.SetActive(false);
-            PlayerMessage.Show("The Second Roll   ·   Updated in inventory");
+            if(act.fact!=StoryBeat.Matthias)PlayerMessage.Show("The Second Roll   ·   Updated in inventory");
             act=null;
             return true;
         }

@@ -31,7 +31,7 @@ namespace DungeonGen
                 Type(PrisonAscent.Name(depth),475,y,465,47,31,open?Ivory:Muted,true);
                 Type(depth==1?"The passage behind the shrine collapsed.":depth==2?"Take the long stair through the right arch.":
                     depth!=DepthAtlas.WardenDepth?atlas.At(depth).objective:
-                    ledger.wardenSlain?"The Warden has fallen.":"Find the Warden’s register in the last hall.",475,y+45,540,38,20,Muted);
+                    ledger.wardenSlain?"The Warden has fallen.":"Find the Warden’s register beyond the last hall.",475,y+45,540,38,20,Muted);
                 if(depth==1)Centre("Sealed",992,y+22,250,48,20,Muted);
                 else if(depth==2 && bag.Connected && !Campaign.Run.LegacyWalk)Command("On foot",1010,y+22,213,bag.Close);
                 else if(open)Command("Depth "+depth,1010,y+22,213,()=>bag.Choose(depth),depth==ledger.highestLanding);
@@ -51,9 +51,12 @@ namespace DungeonGen
             Centre("“Lowest cell. One prisoner. Strike the name from the roll.\nLeave the irons on. No one is to collect the remains.”",368,293,864,112,27,Ivory,true);
             Centre("Someone has scratched out the name. I know the shape of the letters.",365,404,870,52,21,Muted);
             Rule(416,479,768);
-            Icon("Gatewarden",436,502,102);
-            Type("Gatewarden",562,509,610,43,28,Gold,true);
-            Type("His weapon was sent to your Sanctuary stash.",562,554,646,43,21,Muted);
+            var key=ledger.ruskFallen?RuskBlade.Key:"Gatewarden";
+            Icon(key,436,502,102);
+            Type(GearBook.Lookup(key).Label,562,509,610,43,28,Gold,true);
+            Type(!ledger.ruskFallen?"His weapon was sent to your Sanctuary stash.":
+                ledger.ruskSwordTaken?"You claimed the Warden’s blade.":"His sword still lies beside him in the chamber.",
+                562,554,646,43,21,Muted);
             Command("Back to routes",610,701,380,()=>{readingRegister=false;Redraw();},true);
         }
     }

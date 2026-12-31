@@ -2,7 +2,7 @@
 
 ## The Chapel and the road to dawn
 
-**Campaign plan · Full spoilers.** Five painted cinematics. [Who Answers for the Dead?](AssetReview/Moss/Brothers.mp4), [The King’s Grief with the whispered ending](AssetReview/Moss/KingsGriefWhisper.mp4), [The Reversed Rite](AssetReview/Moss/ReversedRite.mp4) and [My Little Brother](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.mp4) are standalone films. The ending film, campaign integration, opening checkpoints, encounter and layout are planned. Chapel is the new name for the refuge called Sanctuary in the current game. The current campaign still ends at Depth 3.
+**Campaign plan · Full spoilers.** Six painted cinematics, including the [interactive *Wet Ink*](AssetReview/Moss/WetInkHybrid.mp4) at Depth 3. [Who Answers for the Dead?](AssetReview/Moss/Brothers.mp4), [The King’s Grief with the whispered ending](AssetReview/Moss/KingsGriefWhisper.mp4), [The Reversed Rite](AssetReview/Moss/ReversedRite.mp4), [My Little Brother](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.mp4) and [Beyond the Gate of Dawn](AssetReview/Moss/BeyondTheGateOfDawn.mp4) are standalone films. The [meadow cut of the ending](AssetReview/Moss/BeyondTheGateOfDawn-Meadow.mp4) is under review. *Wet Ink* runs in the current campaign. Integration of the five standalone films, opening checkpoints, encounter and layout are planned. Chapel is the new name for the refuge called Sanctuary in the current game. The current campaign still ends at Depth 3.
 
 [Locked story and dialogue](LOST_SOULS_AND_MEMORIES.md) · [Playable rehearsals](PHASE_10_MEMORIES.md) · [Story placement](STORY_PROGRESSION_PROPOSAL.md) · [Progression](PROGRESSION_PLAN.md)
 
@@ -63,7 +63,7 @@ The narrator is the storyteller from the selected King film. Keep the single ope
 | Opening and Depth 1 | Two knocks over black, then play. Follow Tom’s calls to the bars. | A boy is searching for his eight-year-old sister, Ada. Keep the source of the opening knocks hidden. |
 | First binding, between 1 and 2 | **Film 1** after the cleansing. Back in play, the binding inscription explains that the ward once called the dead home for burial. | The Chapel has become a refuge again. The closed Gate of Dawn and its five sockets give the next long-term goal. |
 | Depths 2–3 | Answer Tom with three knocks. After Rusk, look for Ada in the register. Play *Wet Ink*. | Matthias Grey is the prisoner asking for water. Rusk orders him recorded dead while he is speaking. Then Rusk asks for the Moss children. |
-| Depths 4–6 | Hear Ada count to nine alone. Compare the two crossed-out names on the kitchen list. | Someone separated the children. Crossing out a name took away a living person’s food. |
+| Early Depth 4 | [A Second Place](PHASE_10_MEMORIES.md#a-second-place) stays in first person. Follow the bread list in the Provisioner’s Hall to Ada in the Lower Cells. Let her wait after nine, then whisper “Ten.” | The prison separated the children and stopped issuing them bread. Let the empty bowls and the unanswered knocks carry the scene. |
 | Depths 7–9 | At the water wheel, redirect Matthias’s plea from one pipe to the other. Match the breath exactly. | The pipes can repeat a person. The player hears the proof by turning the wheel. Keep this discovery playable. |
 | Depth 10 | Enter a memory of the same Chapel through the waterworks. Recognize the empty pew and hear the mourner’s answer again. Approach the empty chair for **Film 2**. | The King heard his dead daughter and broke the Brothers’ rule. |
 | Depths 11–12 | Find Eleanor tending the candle. She raised the clerk. After the Moon guardian, let the rose pattern reveal the iron fittings beneath the altar. Inspect the royal order for **Film 3**. | The court turned a funeral rite into a way to steal voices. The player knows what a forced answer will cost before reaching Ada. |
@@ -75,6 +75,16 @@ The narrator is the storyteller from the selected King film. Keep the single ope
 | Depth 20 | Approach the throne at will. The Listener animates the King. His defeat cuts off Elias’s stolen “Yes.” | The Listener kept repeating what it took. Silencing it releases everyone, even the people the player never met. |
 | Gate of Dawn | Return to the restored Chapel, install the seals and open the door. Explain the cost of crossing while the player can still stay. | Daylight ends the ward’s protection. Two knocks, then three from the other side. Ada and Tom make each other laugh. Two sets of footsteps recede. The player takes the last step. |
 | Beyond the threshold | **Film 5 · Ending cinematic** begins only once the player walks through into daylight. | The voices are free. The children go on together. Elias has let go of the ward. |
+
+### Wet Ink · Interactive cinematic · Depth 3 · Approved and locked
+
+Preserve the [approved cut](AssetReview/Moss/WetInkHybrid.mp4), paintings, dialogue takes, score-free mix, captions, timings, camera choreography, the two player inputs, and the exact handoff from the painted register to the live page. Keep the book framing and writing intact. On return to the ruined office, one drop draws attention to the cup across the room in Cell XVII. The optional gesture belongs to the live dungeon after the cut.
+
+[Watch the playthrough](AssetReview/Moss/WetInkHybrid.mp4) · [Production notes](ArtSource/Moss/Ink/README.md) · [Campaign sequence](PHASE_10_MEMORIES.md#10a4--wet-ink)
+
+The present register is the reason to look for Ada. Examining her obscured status starts the first painting. One sentence from the storyteller introduces the false records. Rusk names Matthias over a close view of Cell XVII in the book. Show the prisoner looking up as he asks for water. Keep the clerk’s face hidden when he objects.
+
+On “Write it down,” the picture opens back out onto the desk. Let the player look around and hesitate for as long as they like. Only their input draws the line and writes *Dead*. Matthias coughs under the next painting. Let Rusk turn toward the corridor before “Bring me the Moss children.” The candle goes out.
 
 ### Film 2 · The King’s Grief · 26 seconds
 
@@ -114,10 +124,10 @@ Follow the candle through the service passage. The woman Eleanor helps on the st
 
 ### Film 5 · Ending cinematic · Beyond the Gate of Dawn
 
-**Confirmed cinematic. Proposed closing images, 20–30 seconds.** Keep the last save before the crossing. Opening the door, hearing the children and standing at the threshold are all safe. The player can turn back. Once they walk through into the light, record completion and unlock the film for replay. A skip or interrupted viewing preserves the ending.
+**[Watch the review cut](AssetReview/Moss/BeyondTheGateOfDawn.mp4) · 30 seconds · [English captions](AssetReview/Moss/BeyondTheGateOfDawn.en.srt) · [Production notes](ArtSource/Moss/Dawn/README.md).** Keep the last save before the crossing. Opening the door, hearing the children and standing at the threshold are all safe. The player can turn back. Once they walk through into the light, record completion and unlock the film for replay. A skip or interrupted viewing preserves the ending.
 
-1. **The King.** Let the white of the crossing become light on the rim of the fallen cup. This time it lies still. Behind it the throne is empty. Only air moves through the brass pipe.
-2. **The Chapel.** Match the curve of the cup to the rose. Daylight falls across the same pew where the Brother sat for a stranger. The names in the open book remain legible. No voice is made to answer.
+1. **The King.** Let the white of the crossing become light on the rim of the fallen cup. This time it lies still. Behind it the throne is empty. Only air moves through the brass pipe rising from its own socket in the stone dais beside the throne.
+2. **The Chapel.** Match the flower on the cup to the center of the stained-glass rose. Daylight falls across the same pew where the Brother sat for a stranger. Thomas Moss and Ada Moss remain legible in the open book. No voice is made to answer.
 3. **Tom and Ada.** Follow the sound of grass in the wind to a path above the river. His ochre tunic, her red dress and her long braid are enough to recognize them from behind. Tom has waited for her. They go on together, fading into the morning. Keep them translucent in the sunlight so it’s clear the children are free spirits.
 4. **Elias.** Look back once from outside. A shade stretches over the last sunlit stone and dissolves. The open doorway remains. Hold the sound of the valley into the credits. Keep the children’s exchange at the gate as the last spoken words.
 

@@ -179,11 +179,22 @@ namespace DungeonGen
             if(!Campaign.Run.trial && Input.GetKeyDown(KeyCode.R))BeginRecall();
         }
 
+        internal void SealCourt()
+        {
+            if(active)Cancel(null);
+            if(Gate && Gate.gameObject.activeSelf)Dismiss();
+        }
+
         internal bool BeginRecall()
         {
             if(DepthCrossing.Streaming || DepthCrossing.InPassage(transform))
             {PlayerMessage.Show("Leave the stairwell before recalling");return false;}
             if(!Expedition || active || crossing || !ready || (Gate && Gate.gameObject.activeSelf))return false;
+            if(Campaign.Run.courtSealed)
+            {
+                PlayerMessage.Show(Campaign.Run.Guarded?"The Warden has sealed this chamber.":"Search the register to release the gate.");
+                return false;
+            }
             if(!Campaign.Run.CanOpen)
             {
                 PlayerMessage.Show(Campaign.Run.wellSpent?"Well spent   ·   Walk back to Sanctuary or find another well":"Find the Well of Souls to charge your gem");
@@ -313,7 +324,7 @@ namespace DungeonGen
         }
         internal bool WalkHome()
         {
-            if(!ready || !Expedition || crossing || health.IsDead)return false;
+            if(!ready || !Expedition || crossing || health.IsDead || Campaign.Run.courtSealed)return false;
             if(active)Cancel("");
             if(Gate && Gate.gameObject.activeSelf)Dismiss();
             var run=Campaign.Run;

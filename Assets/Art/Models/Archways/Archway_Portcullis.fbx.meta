@@ -12,13 +12,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Stone_Wall_03_MAT
-    second: {fileID: 2100000, guid: 76b9597d9793ad04b8efcd0485b4ebec, type: 2}
+      name: Wall_Plain.002_Baked
+    second: {fileID: 2100000, guid: 89dff33a22668af429cdf5d30f1898ac, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: dark gray stone
-    second: {fileID: 2100000, guid: 0a41120931dd6864eaa47be662b6ffd6, type: 2}
+      name: GateChannel
+    second: {fileID: 2100000, guid: 58bed40323274882ba2148de513b7566, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

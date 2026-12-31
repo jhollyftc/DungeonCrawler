@@ -243,6 +243,7 @@ namespace DungeonGen
                 // They still use the normal distance and shadow budgets.
                 bool wing = child.TryGetComponent<CampaignWing>(out var campaign);
                 bool arrival = wing && campaign.arrivalWing;
+                bool outsideGrid = wing || child.TryGetComponent<RegisterOffice>(out _) || child.TryGetComponent<ProvisionHall>(out _);
                 if (arrival) sanctuary = campaign;
                 buffer.Clear();
                 child.GetComponentsInChildren(true, buffer);
@@ -265,7 +266,7 @@ namespace DungeonGen
                     // prop that did would simply be culled by the cell it was born in. Cheaper
                     // than a transform read per renderer per sweep, which is the cost this whole
                     // component exists to avoid.
-                    cells.Add(arrival ? SanctuaryCell : wing ? CampaignWingCell : visibility != null ? visibility.IndexOf(r.transform.position) : -1);
+                    cells.Add(arrival ? SanctuaryCell : outsideGrid ? CampaignWingCell : visibility != null ? visibility.IndexOf(r.transform.position) : -1);
                     lastUnoccluded.Add(true);
                     lastInRange.Add(true);
                 }

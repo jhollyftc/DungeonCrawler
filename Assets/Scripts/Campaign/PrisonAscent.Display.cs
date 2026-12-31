@@ -126,7 +126,8 @@ namespace DungeonGen
                 detail.text="";
             }
             if(!threat && remaining<=0 && run.depth==DepthAtlas.WardenDepth &&
-                run.Saw(StoryBeat.WetInk) && line.text.StartsWith("Search the register"))line.text=Objective;
+                (line.text.StartsWith("Search the register") && run.Saw(StoryBeat.WetInk) ||
+                 line.text.StartsWith(KeysPrompt) && run.gear.OfficeKey))line.text=Objective;
             float slide=Mathf.SmoothStep(0,1,1-remaining/1.1f);
             if(!mapOffered && run.trial && !threat && slide>=1 && map)
             {

@@ -32,8 +32,9 @@ namespace DungeonGen
             ["RedTithe"]=(3,12,26), ["BoneHarvester"]=(3,13,28), ["Headsman"]=(3,15,33),
             ["Faultmaker"]=(3,16,36), ["Starfracture"]=(3,10,23),
             ["Stormcall"]=(3,9,24), ["Sunspire"]=(3,10,28),
-            // Awarded only by PrisonAscent.Defeated.
-            ["Gatewarden"]=(0,15,36)
+            // Keep the old one-handed reward in saved games. Both are
+            // excluded from expedition draws. Rusk carries the greatsword.
+            ["Gatewarden"]=(0,15,36), [RuskBlade.Key]=(0,20,46)
         };
 
         internal static int Debut(WeaponDefinition w)=>profiles.TryGetValue(w.name,out var p)?p.depth:0;

@@ -33,6 +33,7 @@ namespace DungeonGen
                 height=.92f-.24f*Sin(PI*t/1.61f);
             });
             Scene(2.72f,"A cup, just out of reach.",()=>Sound("Inhale",.54f,0,.73f));
+            Say("Merrit, the turnkey","He asked me for water. I was told to leave it there.",4.2f);
             Say("Elias","I’ve forgotten my name.",3.14f);
             Act("Stand",cup.localPosition);
             Scene(2.27f,null,()=>Sound("Moss/VeilGather",.41f),t=>{

@@ -27,6 +27,7 @@ Pilgrim
 RedTithe
 Reed
 Rimefang
+RuskGreatsword
 Sawtooth
 Siege
 Starfracture

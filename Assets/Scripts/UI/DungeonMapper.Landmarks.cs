@@ -6,7 +6,7 @@ namespace DungeonGen
 {
     public partial class DungeonMapper
     {
-        enum Site { Lock, Chest, Shrine, Cavern, Falls, Crystal, Caps, Camp, Journal, Basin, Dry }
+        enum Site { Lock, Chest, Shrine, Cavern, Falls, Crystal, Caps, Camp, Journal, Basin, Dry, Office }
         sealed class Landmark
         {
             public Site kind;
@@ -39,6 +39,7 @@ namespace DungeonGen
             Site.Caps => "Luminous mushrooms",
             Site.Camp => "Abandoned camp",
             Site.Journal => "Survey journal",
+            Site.Office => "Warden’s office   ·   Cell XVII",
             Site.Basin => "Well of Souls",
             Site.Dry => "Spent well",
             _ => "Cavern entrance"
@@ -54,12 +55,14 @@ namespace DungeonGen
             if(!scroll) return;
             if(landmarkArt==null)
             {
-                landmarkArt=new Texture2D[(int)Site.Dry+1];
+                landmarkArt=new Texture2D[(int)Site.Office+1];
                 for(int i=0;i<landmarkArt.Length;i++) landmarkArt[i]=DrawSite((Site)i);
             }
             foreach(var room in cachedGen.Rooms)
                 if(room.Type==RoomType.Shrine)
                     landmarks.Add(new Landmark{kind=Site.Shrine,cell=room.InteriorFloorCell});
+            if(cachedGen.Office is {} records)
+                landmarks.Add(new Landmark{kind=Site.Office,cell=records.cell,direction=records.direction});
             var cave=cachedGen.Cavern;
             if(cave!=null) landmarks.Add(new Landmark{kind=Site.Cavern,cell=cave.Cell,direction=cave.Direction});
 
@@ -111,6 +114,7 @@ namespace DungeonGen
 
         bool Discovered(Landmark site) => site.cell.y==DisplayFloor &&
             (!site.underground || site.approached) && (Known(site.cell) ||
+            (site.kind==Site.Office && Campaign.Active && Campaign.Run.gear?.wardenSlain==true) ||
             (site.kind==Site.Lock && Known(site.cell+site.direction)));
 
         void SurveyCavern(Vector3 player)
@@ -135,7 +139,7 @@ namespace DungeonGen
         {
             foreach(var site in landmarks)
             {
-                if(site.cell.y!=DisplayFloor || (site.kind!=Site.Lock && site.kind!=Site.Chest)) continue;
+                if(site.cell.y!=DisplayFloor || (site.kind!=Site.Lock && site.kind!=Site.Chest && site.kind!=Site.Office)) continue;
                 if((site.icon && site.icon.enabled)!=(site.Present && Discovered(site)))
                 {
                     PositionLandmarks();
@@ -316,6 +320,7 @@ namespace DungeonGen
                         Stroke(red,4,28,19,43,49,56,18);
                         Stroke(brown,3,43,63,44,88,76,80,46,73);
                         break;
+                    case Site.Office:
                     case Site.Journal:
                         Stroke(brown,4,9,20,9,72,32,76,48,69,67,76,86,72,86,19,67,23,48,15,26,23,9,20);
                         Stroke(brown,3,48,17,48,69);
