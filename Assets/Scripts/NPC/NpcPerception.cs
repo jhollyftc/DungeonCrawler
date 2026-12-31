@@ -3,6 +3,48 @@ using UnityEngine;
 
 namespace DungeonGen
 {
+    // Vision only. Leave door collision, navigation and physical attacks alone.
+    internal static class CreatureSight
+    {
+        static readonly int bars = LayerMask.GetMask("DoorBarred");
+        static readonly RaycastHit[] hits = new RaycastHit[24];
+
+        static bool IsGate(Collider collider)
+        {
+            // A PrisonDoorMarker can also span the solid stone frame.
+            var door = collider.GetComponentInParent<PhysicsDoor>();
+            if (door) return door.Barred;
+            var hinge = collider.GetComponentInParent<HingedDoor>();
+            return hinge && hinge.GetComponentInParent<PrisonDoorMarker>();
+        }
+
+        internal static bool Clear(Vector3 from, Vector3 to, int mask, Transform target = null)
+        {
+            mask &= ~bars;
+            var delta = to - from;
+            float length = delta.magnitude;
+            if (!Physics.Raycast(from, delta, out var first, length, mask, QueryTriggerInteraction.Ignore))
+                return true;
+            if (target && first.transform.IsChildOf(target)) return true;
+            if (!IsGate(first.collider)) return false;
+
+            // Some bars share Doors with wood. Test everything behind the
+            // first gate, stopping at the nearest non-bar hit (unordered).
+            int count = Physics.RaycastNonAlloc(from, delta, hits, length, mask, QueryTriggerInteraction.Ignore);
+            if (count == hits.Length) return false;
+            float nearest = float.PositiveInfinity;
+            bool clear = true;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = hits[i];
+                if (hit.distance >= nearest || IsGate(hit.collider)) continue;
+                nearest = hit.distance;
+                clear = target && hit.transform.IsChildOf(target);
+            }
+            return clear;
+        }
+    }
+
     /// <summary>
     /// The NPC's SENSES: hearing (via the NoiseBus) and sight (view cone + line of
     /// sight). A capability component — it reports what the NPC knows and never
@@ -33,7 +75,7 @@ namespace DungeonGen
         public float viewAngle = 110f;
         [Tooltip("Eye height (m) the view cone and line-of-sight ray originate from.")]
         public float eyeHeight = 1.5f;
-        [Tooltip("What BLOCKS line of sight — walls, doors, big props. Leave as-is and it uses everything except the NPC and Viewmodel layers; set it to your world geometry for fewer surprises.")]
+        [Tooltip("Layers tested for solid cover. Prison bars allow sight through their gaps. Frames, wooden doors, walls and large props block it.")]
         public LayerMask sightBlockMask = ~0;
 
         [Header("Awareness")]
@@ -324,10 +366,7 @@ namespace DungeonGen
             float rayLen = dist - skin;
             if (rayLen <= 0f) return true; // essentially on top of it
 
-            if (Physics.Raycast(origin, dir, out RaycastHit hit, rayLen, sightBlockMask, QueryTriggerInteraction.Ignore))
-                return targetRoot != null && hit.transform.IsChildOf(targetRoot); // NPC rigs can share a dungeon root.
-
-            return true; // nothing in the way
+            return CreatureSight.Clear(origin, worldPoint, sightBlockMask, targetRoot);
         }
 
         /// <summary>External alert (a squadmate's shout, a scripted trigger). Jumps awareness and points the NPC at a threat.</summary>

@@ -735,8 +735,15 @@ namespace DungeonGen
 
                 // Ceiling.
                 if (t != CellType.StairLower && gen.NeedsSlabBetween(c, c + Vector3Int.up))
+                {
+                    // The ceiling's flat backing projects 11 cm above the grid plane,
+                    // burying the upper cobbles. Keep the walking surface at grid height
+                    // and tuck only shared ceilings below it, still overlapping the trim.
+                    var offset = kit.ceilingOffset;
+                    if (Open(c + Vector3Int.up)) offset.y -= .15f;
                     Emit(ceilingSlot, "ceiling",
-                        center + Vector3.up, Yaw(c + Vector3Int.up, kit.randomizeCeilingYaw), kit.ceilingOffset, c);
+                        center + Vector3.up, Yaw(c + Vector3Int.up, kit.randomizeCeilingYaw), offset, c);
+                }
 
                 foreach (var d in HDirs)
                 {
@@ -787,6 +794,20 @@ namespace DungeonGen
                             wallFaces.Record(i, d, allowProps: false, allowWallProps: false, allowTorch: false);
                             wallFaces.Claim(i, d);
                         }
+                        continue;
+                    }
+
+                    // Both sides need their own inward-facing wall for cell culling.
+                    // Use plain masonry here so a recessed feature cannot poke through.
+                    if (gen.HasPartition(c, nb))
+                    {
+                        // Wall_Basic_P has a solid backing. Separate the faces just
+                        // enough to keep the opposite backing behind the mortar.
+                        const float partitionInset = 0.085f;
+                        Emit(kit.wallPrefabs, "wall", facePos, Quaternion.LookRotation(-(Vector3)d),
+                             kit.wallOffset - (Vector3)d * partitionInset, c);
+                        wallFaces?.Record(i, d, false, false, false);
+                        wallFaces?.Claim(i, d);
                         continue;
                     }
 
@@ -1066,6 +1087,7 @@ namespace DungeonGen
                 bool FrameFace(Vector3Int pa, Vector3Int pb)
                 {
                     if (!grid.InBounds(pa) || !grid.InBounds(pb)) return false;
+                    if (gen.HasPartition(pa, pb)) return false;
                     return (CorridorMember(pa) && RoomMember(pb)) ||
                            (RoomMember(pa) && CorridorMember(pb));
                 }
@@ -1602,6 +1624,7 @@ namespace DungeonGen
                     Vector3Int nb = c + d;
                     if (!grid.InBounds(nb) || grid[nb] == CellType.Empty) continue;
                     if (!inRoom[grid.Index(nb)]) continue;     // must open INTO a room
+                    if (gen.HasPartition(c, nb)) continue;
                     if (doorFaceKeys.Contains(FaceKey(i, d))) continue;
 
                     // Slot: the room this opening leads into decides the style

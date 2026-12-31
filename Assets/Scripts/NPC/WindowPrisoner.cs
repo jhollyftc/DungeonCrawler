@@ -104,7 +104,7 @@ namespace DungeonGen
             var aperture=Skull-local*((Skull.z+.16f)/local.z);
             if(Mathf.Abs(aperture.x)>.34f || aperture.y<-.16f || aperture.y>.46f)return false;
             var clear=Skull-local*((Skull.z+.29f)/local.z);
-            return !Physics.Linecast(eye.position,transform.TransformPoint(clear),Obstructions,QueryTriggerInteraction.Ignore);
+            return CreatureSight.Clear(eye.position,transform.TransformPoint(clear),Obstructions);
         }
 
         void Begin()

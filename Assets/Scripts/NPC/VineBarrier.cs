@@ -418,10 +418,10 @@ namespace DungeonGen
             float now=Time.time;
             clock+=Time.deltaTime;
             float reach=0,wind=0;
-            bool Clear()=>!Physics.Linecast(transform.TransformPoint(new Vector3(0,1.16f,Mathf.Sign(p.z)*.29f)),
-                player.position,cover,QueryTriggerInteraction.Ignore);
+            var origin=transform.TransformPoint(new Vector3(0,1.16f,Mathf.Sign(p.z)*.29f));
+            bool Clear()=>!Physics.Linecast(origin,player.position,cover,QueryTriggerInteraction.Ignore);
             if(!attacking && now>nextAttack && Mathf.Abs(p.z)<2.62f &&
-                Mathf.Abs(p.x)<width*.5f && p.y>0 && p.y<2.45f && Clear())
+                Mathf.Abs(p.x)<width*.5f && p.y>0 && p.y<2.45f && CreatureSight.Clear(origin,player.position,cover))
             {
                 attacking=true;spent=false;attackAt=now;
                 lead=(lead+1)%canes.Count;

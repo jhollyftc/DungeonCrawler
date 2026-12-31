@@ -120,7 +120,7 @@ namespace DungeonGen
             float dist=delta.magnitude;
             if(phase==Phase.Rest && dist>16)return;
             bool sees=player && !player.IsDead && Mathf.Abs(height)<1.6f && dist<10 &&
-                !Physics.Linecast(transform.position+Vector3.up*.59f,player.transform.position,walls,QueryTriggerInteraction.Ignore);
+                CreatureSight.Clear(transform.position+Vector3.up*.59f,player.transform.position,walls);
             bool attack=phase==Phase.Bite || phase==Phase.Lash;
             if(sees && dist>.05f && !hp.IsDead && !attack && phase!=Phase.Recoil)
                 transform.rotation=Quaternion.RotateTowards(transform.rotation,Quaternion.LookRotation(delta),310*dt);
@@ -185,7 +185,8 @@ namespace DungeonGen
                     {
                         struck=true;
                         Sound(tongue?lashHit:bite,tongue?.66f:.74f,1);
-                        if(sees && dist<(tongue?2.16f:1.31f) && Vector3.Dot(strike,delta.normalized)>(tongue?.89f:.65f))
+                        if(sees && dist<(tongue?2.16f:1.31f) && Vector3.Dot(strike,delta.normalized)>(tongue?.89f:.65f) &&
+                            !Physics.Linecast(transform.position+Vector3.up*.59f,player.transform.position,walls,QueryTriggerInteraction.Ignore))
                         {
                             player.TakeDamage(new DamageInfo{amount=tongue?9:15,poiseDamage=16,
                                 direction=strike,point=player.transform.position,type=DamageType.Melee,

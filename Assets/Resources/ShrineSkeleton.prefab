@@ -8,6 +8,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 2264563538145097972, guid: 0d2c38fb4b4f84648a4575a7792fc69b, type: 3}
+      propertyPath: max
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 2848328985437258989, guid: 0d2c38fb4b4f84648a4575a7792fc69b, type: 3}
       propertyPath: jawOpenAngle
       value: 149

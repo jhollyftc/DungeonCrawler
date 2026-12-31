@@ -36,7 +36,8 @@ namespace DungeonGen
             var reserved = new HashSet<Vector3Int>(doorCells);
             if(gen.Cavern!=null)reserved.Add(gen.Cavern.Cell);
             if(gen.Refuge!=null)reserved.Add(gen.Refuge.cell);
-            if(gen.Passage!=null)reserved.Add(gen.Passage.cell);
+            if(gen.Ascent!=null)reserved.Add(gen.Ascent.cell);
+            if(gen.Descent!=null)reserved.Add(gen.Descent.cell);
             if(gen.Road!=null)reserved.Add(gen.Road.cell);
 
             // The corridor tile in front of each alcove is reserved too: debris piled exactly

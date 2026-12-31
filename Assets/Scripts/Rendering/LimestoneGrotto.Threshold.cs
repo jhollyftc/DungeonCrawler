@@ -6,6 +6,25 @@ namespace DungeonGen
 {
     public sealed partial class LimestoneGrotto
     {
+        bool dressedPortal;
+
+        // A 3m Wall_04 cut around the arch, with its own blocks turned into
+        // voussoirs. Submesh 1 is the hallway's cobblestone_tiled broken off
+        // in staggered courses. Both retain the original atlas UVs.
+        void FitMasonry(Stonework kit)
+        {
+            if(kit==null || !kit.originalWall || !kit.originalFloor)return;
+            var mesh=Resources.Load<Mesh>("CavernMasonry");
+            if(!mesh)return;
+            var frame=new GameObject("Cavern masonry");
+            frame.transform.SetParent(transform,false);
+            frame.transform.localPosition=new Vector3(0,3,-run);
+            frame.AddComponent<MeshFilter>().sharedMesh=mesh;
+            frame.AddComponent<MeshRenderer>().sharedMaterials=new[]{kit.originalWall,kit.originalFloor};
+            // Set before carving starts. The worker only reads this flag.
+            dressedPortal=true;
+        }
+
         // Stitch the actual open boundary of the surface net to the arch.
         // Keep the floor level and tuck the outside lip under the adjacent kit.
         void LinePortal(List<Vector3> points,List<int> faces)
@@ -25,8 +44,9 @@ namespace DungeonGen
                 int start=points.Count;
                 rings.Add(index,start);
                 points.Add(inner+Vector3.forward*Lerp(-.05f,.29f,Clamp01((inner.y-3)*4)));
-                points.Add(inner-Vector3.forward*.176f);
-                points.Add(new Vector3(dir.x*outside,4.62f+dir.y*outside,-run-.126f));
+                // Recess the continuous stone backing behind the cut blocks.
+                points.Add(inner-Vector3.forward*(dressedPortal ? .091f : .176f));
+                points.Add(new Vector3(dir.x*outside,4.62f+dir.y*outside,-run+(dressedPortal ? .056f : -.126f)));
                 return start;
             }
             void Stitch(int a,int b,int c,int d){
@@ -89,11 +109,14 @@ namespace DungeonGen
             }
 
             int first=faces.Count;
+            // Keep the inside of the vault solid. The exposed stone faces
+            // project in front of this lining without narrowing the opening.
+            float inset=dressedPortal ? .077f : 0;
             for(int side=-1;side<=1;side+=2){
                 for(int j=0;j<4;j++)
-                    Stone(At(side*1.29f,.184f+j*.367f,.06f),new Vector3(Range(.4f,.49f),.36f,.66f),
+                    Stone(At(side*(1.29f-inset),.184f+j*.367f,.06f+inset),new Vector3(Range(.4f,.49f)-inset,.36f,.66f-2*inset),
                         Quaternion.Euler(0,Range(-4,4),Range(-2,2)));
-                Stone(At(side*1.24f,1.54f,.065f),new Vector3(.51f,.16f,.73f),Quaternion.identity);
+                Stone(At(side*(1.24f-inset*.5f),1.54f,.065f+inset),new Vector3(.51f-inset,.16f,.73f-2*inset),Quaternion.identity);
                 for(int j=0;j<5;j++){
                     int courses=Max(0,RoundToInt(Range(4,6)-j*1.1f));
                     for(int row=0;row<courses;row++)
@@ -104,13 +127,13 @@ namespace DungeonGen
             for(int j=-5;j<=5;j++){
                 float angle=j*PI/11;
                 float r=j==0?1.14f:Range(1.14f,1.19f);
-                Stone(At(Sin(angle)*r,1.62f+Cos(angle)*r,.06f),
-                    new Vector3(.329f,j==0?.47f:.44f,Range(.56f,.73f)),
+                Stone(At(Sin(angle)*r,1.62f+Cos(angle)*r,.06f+inset),
+                    new Vector3(.329f,(j==0?.47f:.44f)-inset,Range(.56f,.73f)-2*inset),
                     Quaternion.Euler(0,0,-angle*Rad2Deg),.18f);
             }
             for(int i=first;i<faces.Count;i++)solid.Add(faces[i]);
 
-            for(int row=0;row<7;row++)
+            for(int row=dressedPortal?6:0;row<7;row++)
             for(int col=-2;col<=2;col++){
                 if(row>1 && Range(0,7)<row)continue;
                 Stone(At(col*.47f,-.041f,.21f+row*.43f),new Vector3(.458f,.135f,.42f),

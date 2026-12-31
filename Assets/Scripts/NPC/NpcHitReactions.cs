@@ -249,7 +249,10 @@ namespace DungeonGen
             if (ragdoll != null && ragdoll.isActiveAndEnabled && ragdoll.HasRagdoll)
             {
                 Vector3 impulse = info.direction * (info.impulse + 3f);
-                if (!useRagdollForReactions && ((goblin && goblin.CanReact) || (skeleton && skeleton.CanReact)))
+                // A brittle skeleton breaks at contact, even mid-swing. The
+                // full-body collapse is for enemies that stay in one piece.
+                if (!(remains && remains.Brittle) && !useRagdollForReactions &&
+                    ((goblin && goblin.CanReact) || (skeleton && skeleton.CanReact)))
                     StartCoroutine(Collapse(info, impulse));
                 else ragdoll.Die(info.point, impulse);
                 return;
@@ -261,6 +264,20 @@ namespace DungeonGen
         }
 
         bool gearReleased;
+        internal void RestoreDisarmed()
+        {
+            gearReleased=true;
+            if(TryGetComponent<PatrolGuard>(out var guard) && guard.Shield)
+            {
+                guard.Shield.gameObject.SetActive(false);
+                guard.LoseShield();
+            }
+            if(!TryGetComponent<RandomMeshSelector>(out var selector) || selector.meshObjects==null)return;
+            selector.enabled=false;
+            foreach(var item in selector.meshObjects)
+                if(item && item.TryGetComponent<MeshRenderer>(out var mesh))mesh.enabled=false;
+        }
+
         internal void DropEquipment(DamageInfo blow)
         {
             if (gearReleased) return;

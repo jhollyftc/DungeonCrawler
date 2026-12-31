@@ -125,7 +125,7 @@ namespace DungeonGen
         public bool RefreshFor(Vector3 viewerWorldPos)
         {
             Vector3Int c = CellOf(viewerWorldPos);
-            if(gen.Passage!=null && gen.Passage.Contains(viewerWorldPos-origin))c=gen.Passage.cell;
+            if(gen.StairAt(viewerWorldPos-origin) is {} stair)c=stair.cell;
             else if(gen.Road!=null && gen.Road.Contains(viewerWorldPos-origin,out _))c=gen.Road.cell;
             else if(gen.Refuge!=null && gen.Refuge.InWing(viewerWorldPos-origin,out _))c=gen.Refuge.cell;
             else if(gen.Cavern!=null && gen.Cavern.Contains(viewerWorldPos-origin))c=gen.Cavern.Cell;
@@ -173,6 +173,7 @@ namespace DungeonGen
                     if (!gen.Grid.InBounds(n) || !IsOpen(n)) continue;
                     int f = gen.Grid.Index(n);
                     if (stamp[f] == currentStamp) continue;
+                    if (gen.HasPartition(cur, n)) continue;
                     stamp[f] = currentStamp;
                     frontier.Enqueue(n);
                     frontierDepth.Enqueue(depth + 1);

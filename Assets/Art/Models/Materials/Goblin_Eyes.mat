@@ -135,6 +135,7 @@ Material:
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
+    - _IrisGlow: 13
     - _RimAmount: 0.56
     - _RimThreshold: 0.18
     - _ShadowSoftness: 0.7

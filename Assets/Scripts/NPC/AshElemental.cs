@@ -147,7 +147,7 @@ namespace DungeonGen
             var flat=Vector3.ProjectOnPlane(delta,Vector3.up);
             float range=flat.magnitude;
             bool visible=range<13 && Abs(delta.y)<1.75f &&
-                !Physics.Linecast(Chest,target,solid,QueryTriggerInteraction.Ignore);
+                CreatureSight.Clear(Chest,target,solid);
             if(attack==Attack.None)
             {
                 if(visible && range>.01f)

@@ -117,7 +117,8 @@ namespace DungeonGen
         /// </summary>
         bool GateAlive => gate != null && gateBehaviour != null;
 
-        public string Prompt => GateAlive ? "Pull lever" : "Rusted lever (stuck)";
+        public string Prompt => !GateAlive ? "Rusted lever (stuck)" :
+            gateBehaviour is DepthCrossing stair && stair.AwaitingAnswer ? "Answer and pull lever" : "Pull lever";
 
         public void Interact(Transform interactor)
         {
@@ -131,7 +132,15 @@ namespace DungeonGen
                 return;
             }
 
-            if(gateBehaviour is DepthCrossing crossing && !crossing.CanPull(this,interactor))return;
+            if(gateBehaviour is DepthCrossing crossing)
+            {
+                if(!crossing.CanPull(this,interactor))return;
+                if(crossing.AwaitingAnswer)
+                {
+                    interactor.GetComponentInParent<PrisonAscent>()?.story?.AnswerAt(this);
+                    return;
+                }
+            }
             gate.Toggle();
             target = target > 0.5f ? 0f : 1f;   // handle mirrors the gate's state
 

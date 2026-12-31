@@ -108,6 +108,8 @@ namespace DungeonGen
             Destroy(gameObject,11);
         }
 
+        bool Sees(Vector3 feet)=>Abs(feet.y-transform.position.y)<1.25f &&
+            CreatureSight.Clear(transform.position+Vector3.up*.5f,feet+Vector3.up*.68f,walls);
         bool Clear(Vector3 feet)=>Abs(feet.y-transform.position.y)<1.25f &&
             !Physics.Linecast(transform.position+Vector3.up*.5f,feet+Vector3.up*.68f,walls,QueryTriggerInteraction.Ignore);
 
@@ -135,7 +137,7 @@ namespace DungeonGen
                 case Phase.Watch:
                     if(Time.time<nextLook)break;
                     nextLook=Time.time+.2f;
-                    if(target && !target.IsDead && dist<8 && (feet-home).sqrMagnitude<121 && Clear(feet)){
+                    if(target && !target.IsDead && dist<8 && (feet-home).sqrMagnitude<121 && Sees(feet)){
                         heading=dist>.08f?delta.normalized:transform.forward;
                         if(dist>2.05f && dist<5.1f && cooldown<=0){
                             cooldown=5.6f;contacted=false;

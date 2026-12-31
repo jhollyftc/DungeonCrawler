@@ -53,7 +53,7 @@ namespace DungeonGen
 
         void Update()
         {
-            if (leaving) return;
+            if (leaving || MemorySession.Playing) return;
             fade = Mathf.Min(2.4f, fade + Time.unscaledDeltaTime);
             foreground.alpha = Mathf.SmoothStep(0,1,fade/1.15f);
             if (menuMusic) menuMusic.volume = musicLevel * options.Music * Mathf.SmoothStep(0,1,fade/2.4f);

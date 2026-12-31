@@ -288,7 +288,7 @@ namespace DungeonGen
                     {
                         var before=s.navMeshData;
                         s.BuildNavMesh();
-                        if(Application.isPlaying && gen.Passage!=null && s.navMeshData && s.navMeshData!=before)
+                        if(Application.isPlaying && gen.HasStairs && s.navMeshData && s.navMeshData!=before)
                             landings[key]=(vis.seed,gen.Config.legacyAscent,s.agentTypeID,s.navMeshData);
                         continue;
                     }
@@ -600,7 +600,7 @@ namespace DungeonGen
                     if(gen.IsPitOpening(cell) || gen.IsManholeOpening(cell) ||
                        gen.IsPitOpening(cell+Vector3Int.left) || gen.IsPitOpening(cell+Vector3Int.right) ||
                        gen.IsPitOpening(cell+Vector3Int.forward) || gen.IsPitOpening(cell+Vector3Int.back))return false;
-                    if(gen.Passage!=null && (cell-gen.Passage.cell).sqrMagnitude<=4 ||
+                    if(gen.NearStair(cell,4) ||
                        gen.Refuge!=null && (cell-gen.Refuge.cell).sqrMagnitude<=4)return false;
                 }
                 foreach (Transform other in root)

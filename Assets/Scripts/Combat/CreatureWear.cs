@@ -116,6 +116,8 @@ namespace DungeonGen
                 Regions|=1<<(int)Last;
                 Side=site.x<0?-1:1;
                 Mark(p,hit);
+                if(hide==Hide.Bone && hit.type is DamageType.Melee or DamageType.Projectile or DamageType.Thrown)
+                    Fracture(hit,site);
             }
             Advance(hit);
             nextDraw=0;
@@ -184,6 +186,7 @@ namespace DungeonGen
             Last=Zone.Torso;
             if(hide==Hide.Wood)GetComponentInChildren<MimicMouth>()?.Crack(0);
             if(brokenBody && intact)brokenBody.sharedMesh=intact;
+            RestoreBones();
             Paint(0,true);
             enabled=false;
         }

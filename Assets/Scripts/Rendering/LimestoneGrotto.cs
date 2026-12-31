@@ -58,6 +58,7 @@ namespace DungeonGen
             site.run=plan.Run+1.6f;
             go.transform.localRotation=Quaternion.LookRotation(plan.Direction);
             go.transform.localPosition=plan.Entrance+(Vector3)plan.Direction*site.run-Vector3.up*3;
+            if(dungeon.roomStyle)site.FitMasonry(dungeon.roomStyle.stonework);
             return site;
         }
 
@@ -134,7 +135,9 @@ namespace DungeonGen
                 float f=SmoothStep(0,1,InverseLerp(-run,-run+1.3f,z));
                 float width=1.5f-f*(.23f+.095f*Sin(z*1.83f+y)+.06f*Sin(y*4+x));
                 float roof=6-f*(.31f+.12f*Sin(z*2.2f+x)+.16f*x*x);
-                return Max(Abs(x)-width,Max(y-roof,3+.035f*f*Sin(z*2+x)-y));
+                float grade=3+.035f*f*Sin(z*2+x);
+                if(dressedPortal)grade=Lerp(2.985f,grade,SmoothStep(0,1,InverseLerp(1.3f,2.6f,z+run)));
+                return Max(Abs(x)-width,Max(y-roof,grade-y));
             }
             x*=Hand;
             float a=x+warp+.33f*Sin(1.62f*y+.4f*z)+.14f*Sin(y*4+x);
@@ -278,6 +281,8 @@ namespace DungeonGen
         {
             rock=new Material(Resources.Load<Shader>("GrottoStone"));
             rock.SetVector("_Origin",transform.position);
+            // Signed axial distance to the threshold, in metres for every orientation.
+            if(branch!=null)rock.SetFloat("_PortalRun",run);
             var data=carving==null?CarveData():carving.GetAwaiter().GetResult();
             carving=null;
             shell=Make("Limestone shell",data.points,data.faces);
@@ -295,7 +300,8 @@ namespace DungeonGen
             DressCavern(wall);
             if(Application.isPlaying)BuildHazards(wall);
             if(branch!=null){
-                Lamp(0,4.8f,-run-.86f,4.8f,3,new Color(.58f,.78f,.87f));
+                // Keep the cool cue inside the bore. The hall lights own the facade.
+                Lamp(0,4.8f,-run+2.48f,3.9f,1.35f,new Color(.58f,.78f,.87f));
                 for(float z=-run+5;z<0;z+=5)Lamp(.6f,4.7f,z,5,1.85f,new Color(.45f,.73f,.82f));
             }
             Lamp(0,4.75f,2.8f,5,2.2f, new Color(1,.52f,.21f));

@@ -119,7 +119,7 @@ namespace DungeonGen
                     spider.Pose(State.Run,elapsed);
                 }
                 if(!target || target.IsDead || toward.magnitude>(ambushRange>0?ambushRange:pounce?4f:5.4f) || Abs(eye.y-home.y-1.2f)>.95f ||
-                   !Clear(Body,eye))return;
+                   !CreatureSight.Clear(Body,eye,walls))return;
                 overhead=Perch.Coil;
                 elapsed=0;
                 hunt.Chitter(.39f,.91f);

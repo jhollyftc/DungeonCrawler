@@ -6,6 +6,7 @@ from pathlib import Path
 from shutil import copyfile
 import bpy
 import bmesh
+import sys
 from mathutils import Vector
 
 source = Path.home() / 'Downloads'
@@ -31,8 +32,17 @@ sets = {
         ('TheRuinedAbbey', (531, 92, 1185, 497)),
         ('Candlebearer', (84, 616, 413, 1203)),
         ('TheAstronomer', (531, 683, 1183, 1144))]),
-    'HoodedFlame': ('Forgotten_ Hooded Flame Beneath Gothic Arches.png', [
-        ('HoodedFlame', (0, 0, 1774, 887))])}
+    # These masters live in the project. Never replace the new mural with
+    # the first draft from Downloads when rebuilding the original pictures.
+    'HoodedFlame': (None, [('HoodedFlame', (0, 0, 1774, 887), 4)]),
+    'Moss': (None, [('ThomasMoss', (12, 11, 708, 1075), 0),
+                    ('AdaMoss', (744, 11, 1440, 1075), 0)]),
+    'Venn': (None, [('EleanorVenn', (12, 11, 708, 1075), 2),
+                    ('EliasVenn', (740, 11, 1436, 1075), 2)]),
+    'Dawn': (None, [('KingsVigil', (10, 6, 758, 505), 3),
+                    ('ChapelOfTheUnnamed', (778, 6, 1526, 505), 3),
+                    ('WardensPromise', (10, 520, 758, 1019), 3),
+                    ('FirstLight', (778, 520, 1526, 1019), 3)])}
 
 
 def make_picture(donor, material, style, name, region):
@@ -95,6 +105,8 @@ def make_picture(donor, material, style, name, region):
 
 
 for group, (sheet, subjects) in sets.items():
+    if sheet and '--story' in sys.argv:
+        continue
     bpy.ops.wm.read_factory_settings(use_empty=True)
     wide = group == 'HoodedFlame'
     kit = 'largeWideFrame' if wide else 'PictureFrames'
@@ -103,8 +115,10 @@ for group, (sheet, subjects) in sets.items():
     donor.active_material.name = kit
     for suffix in ['normal', 'basecolor', 'rm']:
         image = bpy.data.images[kit + '_' + suffix]
-        (art / (image.name + '.jpg')).write_bytes(image.packed_file.data)
-    copyfile(source / sheet, art / (group + '.png'))
+        if sheet:
+            (art / (image.name + '.jpg')).write_bytes(image.packed_file.data)
+    if sheet:
+        copyfile(source / sheet, art / (group + '.png'))
     material = bpy.data.materials.new(group + ' oils')
     material.use_nodes = True
     bsdf = material.node_tree.nodes.get('Principled BSDF')
@@ -115,16 +129,22 @@ for group, (sheet, subjects) in sets.items():
     pigment.image = bpy.data.images.load(str(art / (group + '.png')))
     material.node_tree.links.new(pigment.outputs[0], bsdf.inputs['Base Color'])
     frames = []
-    for i, (name, region) in enumerate(subjects):
-        piece = make_picture(donor, material, 4 if wide else i, name, region)
+    for i, (name, region, *style) in enumerate(subjects):
+        piece = make_picture(donor, material, style[0] if style else i, name, region)
         frames.append(piece)
         bpy.ops.object.select_all(action='DESELECT')
         piece.select_set(True)
         bpy.context.view_layer.objects.active = piece
-        bpy.ops.export_scene.fbx(filepath=str(art / (name + '.fbx')), use_selection=True,
-                                 object_types={'MESH'}, path_mode='STRIP', bake_space_transform=True,
-                                 bake_anim=False)
-        if not wide:
+        # The eight story prefabs reuse the existing Unity meshes with
+        # material tiling/offset. Bake equivalent windows for portable GLBs.
+        if sheet or (wide and not (art / (name + '.fbx')).exists()):
+            bpy.ops.export_scene.fbx(filepath=str(art / (name + '.fbx')), use_selection=True,
+                                     object_types={'MESH'}, path_mode='STRIP', bake_space_transform=True,
+                                     bake_anim=False)
+        if not sheet and not wide:
+            piece.location.x = (1 if i % 2 else -1) * (1 if group == 'Dawn' else .67)
+            piece.location.z = (.76 if i < 2 else -.76) - piece.dimensions.z * .5
+        elif not wide:
             piece.location.x = .61 if i % 2 else -.98
             piece.location.z = (1.01 if i < 2 else -.71) - piece.dimensions.z * .5
     bpy.data.objects.remove(donor, do_unlink=True)

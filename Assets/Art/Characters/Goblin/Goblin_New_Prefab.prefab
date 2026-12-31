@@ -2624,6 +2624,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 106d2579bcc27b04cb5aea82eb5de256, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.NpcBrain
+  goblinFlightChance: 0.16
   temperament: 1
   allyAlertRadius: 8
   woundedThreshold: 0.35
@@ -2985,7 +2986,7 @@ MonoBehaviour:
     scleraBrightness: 0.76
   - name: Angry
     minAwareness: 0.8
-    eyebrowRange: {x: 85, y: 95}
+    eyebrowRange: {x: 74, y: 81}
     jawRange: {x: 90, y: 110}
     eyebrowSpeed: 1
     jawSpeed: 1.4
@@ -2997,11 +2998,11 @@ MonoBehaviour:
   woundedExpression:
     name: Wounded
     minAwareness: 0
-    eyebrowRange: {x: 85, y: 95}
+    eyebrowRange: {x: 74, y: 81}
     jawRange: {x: 90, y: 110}
     eyebrowSpeed: 1
     jawSpeed: 0.3
-    pupilColor: {r: 1, g: 0, b: 0, a: 1}
+    pupilColor: {r: 0, g: 0, b: 0, a: 1}
     pupilSize: 0.3
     scleraColor: {r: 0.6037736, g: 0.3199404, b: 0, a: 1}
     scleraBrightness: 0.615

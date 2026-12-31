@@ -72,7 +72,7 @@ namespace DungeonGen
                 case Gesture.Fear:return Cue.Fear;
                 case Gesture.Victory:return Cue.Victory;
             }
-            if(brain.IsEscaping)return Cue.Fear;
+            if(brain.Disarmed || brain.IsEscaping)return Cue.Fear;
             if(health.Health01<=brain.woundedThreshold)return Cue.Wounded;
             if(body.Examining)return Cue.Fear;
             if(brain.IsAlerted || senses.Awareness01>=.8f)return Cue.Angry;

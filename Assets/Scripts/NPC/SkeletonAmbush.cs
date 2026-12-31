@@ -20,6 +20,16 @@ namespace DungeonGen
         Animator animator;
         SkeletonBreakup parts;
         Mesh skin;
+        // While scattered, the renderer uses the ragdoll skin. A blade can
+        // remove bones before the ambush has finished assembling.
+        internal Mesh Reassembling=>!joined && !finished?skin:null;
+
+        void JoinSkin()
+        {
+            if(!skin)return;
+            parts.body.sharedMesh=parts.Brittle && hp.Wear ? hp.Wear.FallenSkin(skin) : skin;
+            skin=null;
+        }
         CreatureAudio sounds;
         AudioClip wakeSound;
         SkeletonEyes eyes;
@@ -173,7 +183,7 @@ namespace DungeonGen
             foreach(var entry in interpolation)
                 if(entry.body) entry.body.interpolation=entry.mode;
             hp.OnDamaged-=Struck;
-            if (skin) parts.body.sharedMesh=skin;
+            JoinSkin();
             capsule.height=height; capsule.center=centre;
             animator.cullingMode=culling;
             animator.enabled=true;
@@ -196,8 +206,8 @@ namespace DungeonGen
                 check=Time.time+.16f;
                 Vector3 delta=CoopSession.Closest(transform.position,tracker.player).position-transform.position;
                 if (Mathf.Abs(delta.y)>1.85f || delta.sqrMagnitude>radius*radius) return;
-                if (!Physics.Linecast(transform.position+Vector3.up*.55f,CoopSession.Closest(transform.position,tracker.player).position+Vector3.up*.4f,
-                    LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible"),QueryTriggerInteraction.Ignore)) Wake();
+                if (CreatureSight.Clear(transform.position+Vector3.up*.55f,CoopSession.Closest(transform.position,tracker.player).position+Vector3.up*.4f,
+                    LayerMask.GetMask("Default","Doors","Props","Destructible"))) Wake();
                 return;
             }
             float age=Time.time-start;
@@ -205,7 +215,7 @@ namespace DungeonGen
             float sit=Pose==Rest.Seated ? 0 : .58f;
             if (!joined && age>=gather)
             {
-                if (skin) parts.body.sharedMesh=skin;
+                JoinSkin();
                 joined=true;
             }
             float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(gather+sit+.12f,gather+sit+1.12f,age));

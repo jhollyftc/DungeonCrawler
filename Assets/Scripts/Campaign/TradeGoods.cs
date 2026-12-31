@@ -56,7 +56,7 @@ namespace DungeonGen
         internal static void AtWell(SoulWell well,CampaignInventory bag)
         {
             if(!well || bag.Ledger.orra || RepairPart.Signet.Secured() || RepairPart.Signet.Carried(bag.Items) ||
-                Campaign.Run.adjacent?.loose?.Exists(item=>item.kind==Ring)==true)return;
+                Campaign.Run.visited.Exists(m=>m.loose.Exists(item=>item.kind==Ring)))return;
             foreach(var item in Object.FindObjectsByType<RelicPickup>())
                 if(item.key==Ring)return;
             var at=well.Mouth+well.Facing*.63f+well.transform.right*.42f+Vector3.up*.31f;

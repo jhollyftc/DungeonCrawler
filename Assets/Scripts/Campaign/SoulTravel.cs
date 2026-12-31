@@ -320,7 +320,7 @@ namespace DungeonGen
             var snap=index.Remember(Feet,true);
             if(!snap.Valid(run))return false;
             Record(snap);
-            run.gear.Bank(bag.Items);
+            run.Bank(bag.Items);
             index.ReturnBoundGear(run.gear);
             run.secured=run.carried;
             run.onFoot=true;

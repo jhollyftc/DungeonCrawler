@@ -41,11 +41,15 @@ namespace DungeonGen
         Texture2D emblem;
         GUIStyle title, caption;
         string heading, direction;
+        bool awakening;
+        int knocks;
+        float lastKnock;
+        const float KnockSpacing = 1.75f, AfterKnocks = 1.55f, CellReveal = 2.25f;
 
         public static bool Begin(int from, int to, int? seed, float fadeSeconds = .35f, bool returningHome = false, bool resumeLink = false)
         {
             if(Campaign.Active && (!DepthAtlas.Current.Playable(to) ||
-                to>from && Campaign.Run.gear?.RouteClear(to)!=true))return false;
+                to>from && (Campaign.Run.gear?.RouteClear(to)!=true || Campaign.Run.OwesAnswer(to))))return false;
             if (Active || !CoopSession.Travel(from,to,ref seed)) return false;
             Scene scene = SceneManager.GetActiveScene();
             if (scene.buildIndex < 0 && (!Application.isEditor || string.IsNullOrEmpty(scene.path)))
@@ -93,7 +97,9 @@ namespace DungeonGen
         {
             try
             {
-                emblem = Resources.Load<Texture2D>("FloorEmblem");
+                awakening = Campaign.Active && Campaign.Run.stage == Campaign.Stage.Cell &&
+                    !Campaign.Run.Saw(StoryBeat.Awakening);
+                if (!awakening) emblem = Resources.Load<Texture2D>("FloorEmblem");
                 yield return Fade(0f, 1f, duration);
                 // Present the fully opaque frame before scene activation. Generation
                 // and the NavMesh bake still require the main thread.
@@ -125,7 +131,29 @@ namespace DungeonGen
                     yield return null;
                     yield return null;
                 }
-                yield return Fade(1f, 0f, .45f);
+                if (awakening)
+                {
+                    var sound=gameObject.AddComponent<AudioSource>();
+                    sound.playOnAwake=false;
+                    AudioBus.Route(sound,null);
+                    // Let scene activation settle in darkness before counting either beat.
+                    var first=MossStory.Tap(0);
+                    var second=MossStory.Tap(1);
+                    yield return new WaitForSecondsRealtime(.55f);
+                    for(int i=0;i<2;i++)
+                    {
+                        knocks=i+1;
+                        lastKnock=Time.unscaledTime;
+                        sound.PlayOneShot(i==0?first:second,.67f);
+                        yield return new WaitForSecondsRealtime(i==0?KnockSpacing:AfterKnocks);
+                    }
+                    if(Campaign.Active)
+                    {
+                        Campaign.Run.story|=StoryBeat.Awakening;
+                        Campaign.Save();
+                    }
+                }
+                yield return Fade(1f, 0f, awakening ? CellReveal : .45f);
             }
             finally
             {
@@ -161,9 +189,21 @@ namespace DungeonGen
             GUI.depth = -30000;
             float w = Screen.width, h = Screen.height;
             float scale = Mathf.Min(w / 1100f, h / 900f);
-            GUI.color = new Color(0.025f, 0.042f, 0.063f, opacity);
+            GUI.color = awakening ? new Color(0, 0, 0, opacity) : new Color(0.025f, 0.042f, 0.063f, opacity);
             GUI.DrawTexture(new Rect(0, 0, w, h), Texture2D.whiteTexture);
-            if(binding)
+            if (awakening && knocks > 0)
+            {
+                float age = Time.unscaledTime - lastKnock;
+                float pulse = 1f - Mathf.SmoothStep(0f, 1f, age / .75f);
+                float captionAlpha = 1f - Mathf.SmoothStep(0f, 1f, (age - .85f) / .62f);
+                GUI.color = new Color(1, 1, 1, captionAlpha);
+                caption ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                caption.normal.textColor = Color.Lerp(new Color(.88f, .74f, .5f), Color.white, pulse);
+                caption.fontSize = Mathf.Max(17, Mathf.RoundToInt(23 * scale));
+                GUI.Label(new Rect(0, h / 2 + 153 * scale, w, 52 * scale),
+                    knocks == 1 ? "A knock beyond the wall   ·" : "Beyond the wall   ·   ·", caption);
+            }
+            if (binding || awakening)
             {
                 GUI.color=oldColor;
                 GUI.depth=oldDepth;

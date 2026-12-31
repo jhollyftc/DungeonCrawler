@@ -49,7 +49,7 @@ namespace DungeonGen
         void WaitInPool(Vector3 feet,Vector3 delta,float dist,float dt)
         {
             if(!pool){Enter(Phase.Watch);return;}
-            bool visible=target && !target.IsDead && dist<6 && Clear(feet);
+            bool visible=target && !target.IsDead && dist<6 && Sees(feet);
             bool frozen=pool.PoolFrozen(transform.position);
             if(PatrolWater(dt,frozen || visible || dist<4.6f || phase!=Phase.Submerged)){
                 LookAtPlayer(dt);

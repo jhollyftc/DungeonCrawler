@@ -43,8 +43,9 @@ namespace DungeonGen
             if(!bag.Home)
             {
                 var ascent=bag.GetComponent<PrisonAscent>();
-                if(ascent)Type((Campaign.Run.Bound?"Depth "+Campaign.Run.depth+"   ·   ":"")+ascent.Journal,424,26,452,78,20,Gold);
+                if(ascent)Type(ascent.Journal,364,24,333,82,17,Gold);
             }
+            if(!crafting)Command("Second Roll",708,44,162,()=>{showRoll=true;Redraw();},true);
             if(Campaign.Run.Bound)
                 Command("Repairs   "+RepairCount()+" / "+RepairTotal,891,44,175,()=>{showRepairs=true;Redraw();});
             else Type("D E P T H    "+Campaign.Run.depth,923,45,135,46,19,Sea,false,TextAnchor.MiddleRight);

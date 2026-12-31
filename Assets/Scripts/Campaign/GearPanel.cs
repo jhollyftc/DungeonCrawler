@@ -255,6 +255,7 @@ namespace DungeonGen
             help=null;
             if(bag.Brewing || bag.Ritual || bag.BowSequence || (bag.Station && bag.Station.Sequence)){SmithingView();return;}
             shade.color=C(2,7,11,221);
+            if(showRoll){Journal();return;}
             if(!bag.Routes && !bag.Retiring)Box(66,23,1467,84,C(4,10,13,205));
             if(showRepairs){Repairs();return;}
             if(showStock){Materials();return;}

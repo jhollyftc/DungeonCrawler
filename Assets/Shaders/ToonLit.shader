@@ -21,6 +21,9 @@ Shader "Dungeon/ToonLit"
         [Toggle(_BLADE_BLOOD)] _UseBladeBlood ("Sword coating", Float) = 0
         [Toggle(_TUNNEL_COAT)] _TunnelCoat ("Tunnel coat", Float) = 0
         [Toggle(_CREATURE_EYES)] _UseCreatureEyes ("Textured creature eyes", Float) = 0
+        _IrisGlow ("Red iris glow", Range(0,16)) = 0
+        [Toggle(_SPIDER_EYES)] _UseSpiderEyes ("Stone spider eyes", Float) = 0
+        _SpiderGlint ("Living eye reflection", Range(0,1)) = 0
         [HideInInspector] _BladeBlood ("Edges, point, freshness", Vector) = (0,0,0,0)
         [HideInInspector] _Fittings ("Furniture tint and restoration", Vector) = (1,1,1,0)
         [HideInInspector] _EdgeMagic ("Enchantment", Vector) = (0,0,0,0)
@@ -144,6 +147,8 @@ Shader "Dungeon/ToonLit"
             half4  _RimColor;
             half   _RimAmount;
             half   _RimThreshold;
+            half   _IrisGlow;
+            half   _SpiderGlint;
             half4  _EmissionColor;
             half   _FlickerAmount;
             half   _FlickerSpeed;
@@ -225,7 +230,7 @@ Shader "Dungeon/ToonLit"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES _TUNNEL_COAT _SLIME_GEL _FOUNTAIN_STONE
+            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES _SPIDER_EYES _TUNNEL_COAT _SLIME_GEL _FOUNTAIN_STONE
             #if defined(_AGED_STONE) || defined(_STONE_FINISH)
             #include "WeatherStone.hlsl"
             #endif
@@ -398,7 +403,7 @@ Shader "Dungeon/ToonLit"
                 #endif
                 #if defined(_CREATURE_EYES)
                 // The iris mask travels with the eye. NpcFace drives dilation
-                // and the wounded tint independently for each goblin.
+                // and expression tint independently for each goblin.
                 float radius = length(input.uv * 2 - 1);
                 float edge = max(fwidth(radius) * .62, .009);
                 float dilation = .155 + .48 * _RimThreshold;
@@ -484,8 +489,55 @@ Shader "Dungeon/ToonLit"
                                 smoothness, specTint, diffuse, specular);
                 half3 color = albedo * diffuse + specular;
 
+                #if defined(_SPIDER_EYES)
+                // Shell.jpg packs the paired eyes into separate UV islands.
+                // Work in original atlas pixels so mip selection can't light the shell.
+                float2 p=float2(input.uv.x,1-input.uv.y)*1024;
+                float d=min(length(p-float2(63,687))/12, length(p-float2(19,939))/11);
+                half frontPair=1-smoothstep(.73,1.04,d);
+                d=min(d,min(length(p-float2(846,197)),length(p-float2(865,204)))/7.4);
+                d=min(d,min(length(p-float2(46,668)),length(p-float2(724,839)))/6.8);
+                d=min(d,length(p-float2(737,852))/4.6);
+                half glass=(1-smoothstep(.73,1.04,d))*_SpiderGlint;
+
+                // A curved, polished dome. Project the normal relative to the eye
+                // ray so the catchlight slides over the UVs as the viewer moves.
+                float2 lens=mul((float3x3)UNITY_MATRIX_V,geometricWS-viewDir).xy;
+                float2 footprint=fwidth(lens);
+                UNITY_BRANCH if(glass>0)
+                {
+                    // Filter the reflections when the whole eye is only a few pixels.
+                    float aa=clamp(max(footprint.x,footprint.y)*.65,.018,.28);
+                    float x=lens.x-.035;
+                    float y=lens.y+.29*x*x-.09*x;
+                    float2 q=abs(float2(x,y-.292))-float2(.251,.078);
+                    float pane=length(max(q,0))+min(max(q.x,q.y),0)-.132;
+                    half glint=1-smoothstep(-.036-aa,.05+aa,pane);
+                    half sky=1-smoothstep(-.12,.36,pane);
+                    // A second, narrow reflection catches the outward-facing eyes.
+                    float2 side=float2((abs(x)-.59)*1.48,y-.235);
+                    half glimmer=1-smoothstep(.04,.20+aa,length(side));
+                    half floorLight=(1-smoothstep(.018,.18+aa,abs(y+.278)))*
+                                    (1-smoothstep(.13,.77,abs(x+.115)));
+                    half facing=saturate(dot(geometricWS,viewDir));
+                    half edge=4*facing*(1-facing);
+                    half3 jade=half3(.002,.012,.007)+half3(.006,.042,.016)*edge;
+                    // Let room lights tint the glass and leave the centre dark.
+                    half3 wet=jade*(.55h+diffuse)+color*.11h+specular*.24h;
+                    wet+=half3(.023,.174,.12)*floorLight+half3(.016,.095,.05)*sky;
+                    wet+=half3(.104,.64,.309)*glimmer*(1-.78h*frontPair);
+                    wet+=lerp(half3(.32,1.36,.82),half3(.043,.178,.151),
+                              smoothstep(.125,.52,y))*glint;
+                    color=lerp(color,wet,glass);
+                }
+                #endif
+
                 #if defined(_CREATURE_EYES)
                 color += red * paint.a * half3(.68h,.01h,.002h) * grain * (1-.94h*pupil);
+                // Leave amber visible at low aggression. The strongest
+                // emission comes late in the ramp, only inside the iris.
+                half irisLight = _IrisGlow * red * red * paint.a * (1-pupil) * (.16h + .84h*grain);
+                color += irisLight * half3(1,.006h,.002h);
                 #else
                 if (_RimAmount > 0.001h)
                 {

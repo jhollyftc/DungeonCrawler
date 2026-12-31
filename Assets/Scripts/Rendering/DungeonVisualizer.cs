@@ -64,6 +64,7 @@ namespace DungeonGen
         public bool debugSurfaceRefine = false;
         [Tooltip("The prefab kit — every piece the dungeon is built from, grouped by ORIGIN CONVENTION. Read the header comments inside before assigning offsets; the kit has two independent conventions and getting either backwards puts a piece half a cell out.")]
         public DungeonKit kit = new DungeonKit();
+        internal WallFaceRegistry WallFaces { get; private set; }
 
         [Header("═══ STYLE & ATMOSPHERE ═══")]
         [Tooltip("The whole per-space look: walls, floors, ceilings, openings and props for every room type, plus hallways, alcoves, prison cells and pits. Also the torch palette that drives fog and emissive tinting. Empty = the kit's generic pieces everywhere and uniform warm torches.")]
@@ -469,9 +470,9 @@ namespace DungeonGen
             {
                 maxSteps = Mathf.CeilToInt(instanced.renderDistance / Mathf.Max(0.01f, cellSize)) + 2
             };
-            if(Application.isPlaying && Campaign.Active && config.depth is 2 or 3 &&
+            if(Application.isPlaying && Campaign.Active && config.depth>=2 &&
                 geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
-                gen.Passage ??= DescentPort.Plan(gen,config.depth);
+                DescentPort.Reserve(gen,config.depth,Campaign.Run.memory);
             if(Application.isPlaying && config.depth>1 && geometryMode!=GeometryMode.GeneratedMesh && kit!=null && Mathf.Approximately(cellSize,3))
             {
                 if(DepthCrossing.Streaming)
@@ -490,7 +491,7 @@ namespace DungeonGen
             // Per-face restrictions from RoomStyle.WallAsset flags. Filled by
             // the kit placer as walls emit, queried by the torch and prop
             // placers below (empty in GeneratedMesh mode = no restrictions).
-            var wallFaces = new WallFaceRegistry();
+            var wallFaces = WallFaces = new WallFaceRegistry();
             windowSites.Clear();
             roomAccents.Clear();
 
@@ -800,7 +801,10 @@ namespace DungeonGen
 
             if(sharedInstancer && DepthCrossing.Streaming)sharedInstancer.enabled=true;
             yield return "visibility";
-            if(gen.Passage!=null && !DepthCrossing.Streaming)
+            // A self-contained rehearsal. No campaign, save writes or network state.
+            if(Application.isPlaying && !Campaign.Active && !CoopSession.Live && config.depth==4)
+                RunPass("Ada at the wall", () => AdaEncounter.Place(this));
+            if(gen.HasStairs && !DepthCrossing.Streaming)
                 DepthCrossing.Install(this);
             // Keep the edit-mode preview out of the saved scene.
             MarkNotPersisted();

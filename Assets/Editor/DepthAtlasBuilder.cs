@@ -135,7 +135,7 @@ public static class DepthAtlasBuilder
         Chapter("The Forgotten Prison",0x879fa9,.08f,1);
         Add("The Lower Cells",0,"Reach the Sanctuary arch");
         Add("The Gaolers’ Walk",1,"Descend to Depth 3",H.Slime,H.Infestation,H.Water,H.Occupation,H.Dawn);
-        Add("The High Gallery",2,"Defeat the Warden",H.Haunted,H.Garrison,H.Desecration,H.Corruption);
+        Add("The High Gallery",2,"Find the Warden’s register",H.Haunted,H.Garrison,H.Desecration,H.Corruption);
         Guard("Prison Warden",S.Warden);
         Chapter("The Buried Catacombs",0x9c9d80,.3f,1.05f);
         Add("The Burial Halls",2,"Cross the burial vaults",H.Desecration,H.Haunted,H.Infestation);

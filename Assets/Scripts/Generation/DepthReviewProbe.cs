@@ -11,10 +11,12 @@ using Object=UnityEngine.Object;
 namespace DungeonGen
 {
     // Opt-in local QA only. Never read or write the player's actual campaign.
-    internal sealed class DepthReviewProbe : MonoBehaviour
+    internal sealed partial class DepthReviewProbe : MonoBehaviour
     {
         internal static readonly bool Active=Environment.GetCommandLineArgs().Contains("-depthReview");
         static string Root=>Path.GetFullPath(Path.Combine(Application.dataPath,Application.isEditor?"..":"../../.."));
+        internal static readonly bool RouteTest=Active && Environment.GetCommandLineArgs().Contains("-travelReview");
+        static readonly bool StoryTest=Active && Environment.GetCommandLineArgs().Contains("-storyReview");
         static readonly bool Tour=Environment.GetCommandLineArgs().Contains("-regionTour");
         static readonly bool Ecology=Environment.GetCommandLineArgs().Contains("-ecology");
         static readonly bool Clips=Ecology && Application.isEditor && Environment.GetCommandLineArgs().Contains("-ecologyFilm");
@@ -24,7 +26,7 @@ namespace DungeonGen
         static string Frames=>Path.Combine(Root,Application.isEditor?"Logs/RegionFilm":"Logs/PlayerRegionFilm");
         static string Folder=>Clips?Path.Combine(Root,"Logs/EcologyFilm"):Path.Combine(Root,Application.isEditor?"AssetReview/DepthProfiles":"Logs/PlayerRegions",Ecology?"Ecology":Tour?"Tour":"");
         static readonly string TestName=Guid.NewGuid().ToString("N")+".json";
-        internal static string SaveFile=>Path.Combine(Root,"Library/DepthReview",Application.isEditor && !Application.isPlaying?
+        internal static string SaveFile=>Path.Combine(Root,"Library/DepthReview",RouteTest || StoryTest?TestName:Application.isEditor && !Application.isPlaying?
             TestName:Application.isEditor?"Editor.json":"Standalone.json");
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Install()
@@ -37,12 +39,12 @@ namespace DungeonGen
         static void Check(bool ok,string label)
         {
             if(!ok)throw new Exception("Depth review failed "+label);
-            Debug.Log("7A OK "+label);
+            Debug.Log((StoryTest?"9A OK ":RouteTest?"7B OK ":"7A OK ")+label);
         }
         static Button Button(string text)=>Object.FindObjectsByType<Button>().First(b=>b.GetComponent<Text>()?.text==text);
         static void Finish(int result)
         {
-            Debug.Log("7A review exit "+result);
+            Debug.Log((StoryTest?"9A review exit ":RouteTest?"7B review exit ":"7A review exit ")+result);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(result);
 #else
@@ -51,7 +53,9 @@ namespace DungeonGen
         }
         IEnumerator Start()
         {
-            var test=Test();
+            var test=StoryTest?StoryReview():RouteTest?TravelReview():Test();
+            if((StoryTest || RouteTest) && Environment.GetCommandLineArgs().Contains("-adaWallReview"))test=AdaReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-memoryReview"))test=MemoriesReview();
             while(true)
             {
                 try{if(!test.MoveNext())break;}
@@ -270,6 +274,7 @@ namespace DungeonGen
             Check(Campaign.Begin(false),"isolated save");
             var r=Campaign.Run;
             r.depth=2;r.seed=12345;r.stage=Campaign.Stage.Expedition;
+            r.story=StoryBeat.MetTom|StoryBeat.Answer; // measure an ordinary, already answered lever
             r.secured=r.carried=new Campaign.Kit{weapon="Weapon_Sword_01"};
             r.health=100;r.mana=PlayerMana.Capacity;r.collapsed=true;
             r.gear=GearLedger.Begin(r);r.gear.highestLanding=2;r.gear.FinishRoute(1);

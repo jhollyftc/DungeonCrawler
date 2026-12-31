@@ -66,8 +66,8 @@ namespace DungeonGen
                 origin=vis.transform.position;
                 size=vis.cellSize;
                 startCell=start.InteriorFloorCell;
-                entry=gen.Passage?.Upper==false ? gen.Passage.cell : gen.Refuge?.cell ?? start.InteriorFloorCell;
-                goal=gen.Road?.cell ?? (gen.Passage?.Upper==true ? gen.Passage.cell :
+                entry=gen.Ascent?.cell ?? gen.Refuge?.cell ?? start.InteriorFloorCell;
+                goal=gen.Road?.cell ?? (gen.Descent?.cell ??
                     gen.Rooms.Find(r=>r.Type==RoomType.Exit)?.InteriorFloorCell ?? start.InteriorFloorCell);
                 // Follow the dungeon graph even beyond closed gates. The NPC NavMesh
                 // only knows the currently open portion of the player's route.

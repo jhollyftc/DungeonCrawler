@@ -25,6 +25,12 @@ namespace DungeonGen
         [Range(0f,1f)] public float feintChance = 0.18f;
         [Range(0f,1f)] public float dodgeChance = 0.42f;
         [Range(0,1)] public float shieldChance=.36f, parryChance=.34f;
+        // Seeing a target changes the expression. Only a landed blow or
+        // another goblin's distress call can raise aggression.
+        internal enum Aggression : byte { Calm, Provoked, Furious }
+        internal Aggression Temper { get; private set; }
+        float coolAt;
+
         internal PatrolGuard Defense {get; private set;}
         internal GoblinCombat Combat { get; private set; }
         internal bool UsesCombat => isActiveAndEnabled && fullBody && expressiveCombat &&
@@ -137,8 +143,41 @@ namespace DungeonGen
 
         void OnHit(DamageInfo info)
         {
+            if (health.LastDamage > 0 && health.LastOutcome == DamageOutcome.None &&
+                (info.type is DamageType.Melee or DamageType.Projectile or DamageType.Thrown) &&
+                info.instigator && (FactionMember.Of(info.instigator.transform) == Faction.Player ||
+                    info.instigator.GetComponentInParent<FirstPersonController>()))
+                Provoke(Temper == Aggression.Calm ? Aggression.Provoked : Aggression.Furious);
             Personality.Stop(true);
             if (!CanReact) quietUntil = Time.time + 0.35f;
+        }
+
+        internal void Provoke(Aggression level)
+        {
+            if (CoopSession.Guest || brain.Disarmed || brain.IsEscaping || health.Current <= 0) return;
+            coolAt = Time.time + 6f;
+            SetTemper(level);
+        }
+
+        internal void SetTemper(Aggression level)
+        {
+            if (Temper == level) return;
+            Temper = level;
+            CoopSession.GoblinTemper(health, level);
+        }
+
+        void UpdateTemper()
+        {
+            if (Temper == Aggression.Calm || CoopSession.Guest) return;
+            if (brain.Disarmed || brain.IsEscaping || health.IsDead)
+                SetTemper(Aggression.Calm);
+            else if (brain.IsAlerted)
+                coolAt = Time.time + 6f;
+            else if (Time.time >= coolAt)
+            {
+                SetTemper(Temper == Aggression.Furious ? Aggression.Provoked : Aggression.Calm);
+                coolAt = Time.time + 2f;
+            }
         }
 
         internal float React(DamageInfo info, bool major, bool dying)
@@ -190,6 +229,8 @@ namespace DungeonGen
 
         void LateUpdate()
         {
+            // Read this frame's retreat decision even when the mesh is off camera.
+            UpdateTemper();
             if ((!collapsing && (!brain.isActiveAndEnabled || (health != null && health.IsDead))) ||
                 !anim.isActiveAndEnabled || !anim.isInitialized ||
                 (anim.cullingMode != AnimatorCullingMode.AlwaysAnimate && skin != null && !skin.isVisible)) return;

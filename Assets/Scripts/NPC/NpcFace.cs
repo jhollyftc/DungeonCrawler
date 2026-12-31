@@ -22,7 +22,7 @@ namespace DungeonGen
     /// speeds, and the face blends between them.
     ///
     /// CreatureEyes turns the eye bones. This component blends dilation, sclera
-    /// and the wounded iris tint through the eye slot's material property block,
+    /// and iris tint through the eye slot's material property block,
     /// so goblins sharing a material can show different expressions.
     ///
     /// [ExecuteAlways] so you can tune each expression's look in edit mode — with no
@@ -48,7 +48,7 @@ namespace DungeonGen
             public float jawSpeed = 0.5f;
 
             [Header("Eyes")]
-            [Tooltip("Black keeps the textured iris. Red shifts it to the wounded appearance.")]
+            [Tooltip("Black keeps the textured iris. Red tints it. Goblins use their aggression level during play.")]
             public Color pupilColor = Color.black;
             [Tooltip("Higher values dilate the pupil. Lower values narrow it for focus.")]
             [Range(0f, 1f)] public float pupilSize = 0.2f;
@@ -163,6 +163,8 @@ namespace DungeonGen
         static readonly int PropRimThreshold = Shader.PropertyToID("_RimThreshold");
 
         NpcPerception perception;
+        GoblinBodyLanguage goblin;
+        float eyeCharge;
         Health health;
         // Reused target for the mood+injury blend — see LerpInto.
         readonly Expression blendScratch = new Expression();
@@ -181,6 +183,7 @@ namespace DungeonGen
         void OnEnable()
         {
             perception = GetComponent<NpcPerception>();
+            goblin = GetComponent<GoblinBodyLanguage>();
             health = GetComponent<Health>();
             if (health != null)
             {
@@ -272,13 +275,29 @@ namespace DungeonGen
                 eyebrow.localRotation = Quaternion.AngleAxis(Mathf.Lerp(ebMin, ebMax, ebValue), eyebrowAxis.normalized);
             }
 
-            // Eyes blend through the SAME k (mood or hit-shock) as jaw/eyebrow — a hit
-            // dilates the pupils in lockstep with the brow flying up, not on its own clock.
-            pupilColorCur = Color.Lerp(pupilColorCur, target.pupilColor, k);
+            // Keep the flinch, brow and dilation responsive while the red
+            // builds independently of awareness and health.
+            pupilColorCur = goblin && Application.isPlaying
+                ? GoblinIris() : Color.Lerp(pupilColorCur, target.pupilColor, k);
             pupilSizeCur = Mathf.Lerp(pupilSizeCur, target.pupilSize, k);
             scleraColorCur = Color.Lerp(scleraColorCur, target.scleraColor, k);
             scleraBrightCur = Mathf.Lerp(scleraBrightCur, target.scleraBrightness, k);
             ApplyEyes();
+        }
+
+        Color GoblinIris()
+        {
+            float target = dead ? 0f : goblin.Temper switch
+            {
+                GoblinBodyLanguage.Aggression.Provoked => .51f,
+                GoblinBodyLanguage.Aggression.Furious => 1f,
+                _ => 0f
+            };
+            float speed = target == 0f ? 3.8f : target < eyeCharge ? .7f : 1.25f;
+            eyeCharge = Mathf.MoveTowards(eyeCharge, target, speed * Time.deltaTime);
+            if (eyeCharge <= 0f) return Color.black;
+            float pulse = .97f + .03f * Mathf.Sin(Time.time * 8f);
+            return Color.Lerp(Color.black, Color.red, Mathf.SmoothStep(0f, 1f, eyeCharge) * pulse);
         }
 
         /// <summary>

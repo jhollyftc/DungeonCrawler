@@ -74,7 +74,7 @@ namespace DungeonGen
                    room?.Type==RoomType.Exit)continue;
                 foreach(var d in dirs)
                 {
-                    if(plan.Cavern?.Direction==d || plan.Passage!=null && plan.Passage.Conflicts(c,d))continue;
+                    if(plan.Cavern?.Direction==d || plan.StairConflict(c,d))continue;
                     int n=0;
                     var p=c+d;
                     for(;g.InBounds(p) && g[p]==CellType.Empty && !plan.IsCrawlwayCell(p) && !plan.IsManholeOpening(p);p+=d)n++;

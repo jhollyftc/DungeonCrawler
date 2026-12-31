@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DungeonGen
@@ -7,8 +8,8 @@ namespace DungeonGen
     // Solo campaign checkpoints. One suspended route can exist while at home.
     internal static class Campaign
     {
-        internal const int Summit=DepthAtlas.PlaytestLimit;
-        internal const int SaveVersion=22;
+        internal static int Summit=>DepthAtlas.CampaignLimit;
+        internal const int SaveVersion=24;
         internal static readonly bool GateDemo=(Application.isEditor || Debug.isDebugBuild) &&
             Array.IndexOf(Environment.GetCommandLineArgs(),"-gateDemo")>=0;
         internal enum Stage { Cell, Pick, Escape, Sanctuary, Expedition }
@@ -41,6 +42,13 @@ namespace DungeonGen
             [NonSerialized] internal string originalPath;
             public Kit secured, carried;
             public GearLedger gear;
+            // Story belongs to this campaign, independent of the active expedition.
+            // A pre-24 save starts with no witnessed scenes and keeps its earned routes.
+            public StoryBeat story;
+            internal bool Saw(StoryBeat beat)=>(story & beat)==beat;
+            internal bool OwesAnswer(int destination)=>stage==Stage.Expedition && !trial &&
+                depth==2 && destination==3 && gear!=null && gear.highestLanding<3 &&
+                !Saw(StoryBeat.Answer);
             public float health, mana, explorationSeconds;
             internal void Report(string milestone)
             {
@@ -48,9 +56,68 @@ namespace DungeonGen
                     Debug.Log($"[Ascent] {milestone} | Depth {depth} | seed {seed} | {explorationSeconds:F1}s active exploration | {brokenSeals} seals broken");
             }
             public ExpeditionMemory memory;
-            // Only two adjacent depths participate. This slot is the suspended
-            // half of this expedition. Recall has its own active snapshot.
-            public ExpeditionMemory adjacent;
+            // Current landing stays separate for recall, Continue and old checkpoints.
+            public ExpeditionMemory adjacent; // version 22 and earlier, read once
+            public List<ExpeditionMemory> visited=new();
+
+            internal ExpeditionMemory Landing(int id)=>id==depth?memory:visited.Find(m=>m.depth==id);
+            internal bool CanTravel(int id)=>stage==Stage.Expedition && !trial && depth>=2 &&
+                id>=2 && Math.Abs(id-depth)==1 && gear!=null && gear.RouteClear(id);
+
+            internal bool RestoreLandings()
+            {
+                visited??=new();
+                if(adjacent?.depth>0)
+                {
+                    if(version>=23 || depth is not (2 or 3) || adjacent.depth!=5-depth)return false;
+                    visited.Add(adjacent);
+                }
+                adjacent=null;
+                if(visited.Count==0)return true;
+                if(depth<2 || gear==null || visited.Count>Summit-2)return false;
+                int seen=1<<depth;
+                foreach(var slot in visited)
+                {
+                    if(slot==null || slot.depth<2 || slot.depth>gear.highestLanding ||
+                       !gear.RouteClear(slot.depth) || (seen & (1<<slot.depth))!=0 ||
+                       !slot.Valid(slot.depth,slot.seed))return false;
+                    seen|=1<<slot.depth;
+                }
+                return true;
+            }
+
+            // The caller checkpoints the source before unloading it. Never give a
+            // neighbour a second record or reuse the outgoing floor's well.
+            internal void Exchange(int destination,int newSeed)
+            {
+                bool shortcut=onFoot && depth>=2 && destination!=depth && CanStart(destination);
+                if(OwesAnswer(destination) || (!shortcut && !CanTravel(destination)) || memory==null || !memory.Valid(this))
+                    throw new InvalidOperationException("Invalid expedition crossing");
+                var next=Landing(destination);
+                if(next!=null)
+                {
+                    if(next.seed!=newSeed)throw new InvalidOperationException("Landing seed changed");
+                    visited.Remove(next);
+                }
+                visited.Add(memory);
+                memory=next;
+                wellPoint=next?.wellPoint??default;
+                wellFacing=next?.wellFacing??default;
+                wellSpent=next?.wellSpent==true;
+                legacyAscent=next?.legacyAscent==true;
+                if(stage==Stage.Expedition && destination>depth)gear.FinishRoute(depth);
+                depth=destination;
+                seed=newSeed;
+                gear.highestLanding=Mathf.Max(destination,gear.highestLanding);
+            }
+
+            internal void Bank(Equipment items)
+            {
+                // Bound gear left on a different floor returns to the stash once.
+                foreach(var saved in visited)
+                    saved.loose.RemoveAll(drop=>!string.IsNullOrEmpty(drop.identity) && gear.home.Holds(drop.identity));
+                gear.Bank(items);
+            }
             public bool legacyAscent, legacyRegions;
             // ExpeditionMemory identifies spawned actors by hierarchy. Keep a suspended
             // expedition on its original placement rules until the next fresh run.
@@ -101,7 +168,7 @@ namespace DungeonGen
                 if(!CanOpen || memory==null || !memory.Valid(this))return false;
                 linked=true;
                 charge=0;
-                gear.Bank(gear.landing);
+                Bank(gear.landing);
                 secured=carried;
                 stage=Stage.Sanctuary;
                 return true;
@@ -121,7 +188,7 @@ namespace DungeonGen
             internal void ClearDepth()
             {
                 memory=null;
-                adjacent=null;
+                visited.Clear();
                 legacyAscent=legacyRegions=false;
                 legacyPopulation=false;
                 legacyLoot=legacyArmoury=legacyTwoHanded=legacyWorkshop=false;
@@ -133,7 +200,7 @@ namespace DungeonGen
             {
                 originalPath=originalPath,version=SaveVersion,depth=1,brokenOnDepth=Bound?brokenOnDepth&2:0,collapsed=Bound,stairOpen=stairOpen,smith=smith,sawGate=sawGate,
                 learnedTonics=learnedTonics,learnedControls=learnedControls,heardStillness=heardStillness,heardWell=heardWell,gear=Bound?gear:null,seed=Bound?Guid.NewGuid().GetHashCode():seed,
-                stage=Bound?Stage.Sanctuary:Stage.Cell, secured=Bound?secured:default
+                story=story,stage=Bound?Stage.Sanctuary:Stage.Cell, secured=Bound?secured:default
             };
 
             internal bool Bound => stage >= Stage.Sanctuary && !trial;
@@ -179,7 +246,7 @@ namespace DungeonGen
                     var r = JsonUtility.FromJson<Record>(File.ReadAllText(path));
                     // Do not fall back onto a shallower backup over a newer campaign.
                     if(r!=null && (r.version>SaveVersion || r.depth>Summit || r.gear?.highestLanding>Summit ||
-                        r.adjacent?.depth>Summit || r.memory?.depth>Summit || (r.gear?.completedDepths??0)>>Summit!=0))
+                        r.adjacent?.depth>Summit || r.memory?.depth>Summit || r.visited?.Exists(m=>m?.depth>Summit)==true || (r.gear?.completedDepths??0)>>Summit!=0))
                     {
                         LaterSave=true;
                         return null;
@@ -187,9 +254,7 @@ namespace DungeonGen
                     // Inline serialized classes in older Unity saves may deserialize as
                     // empty instances instead of null. No depth zero exists.
                     if(r!=null && r.memory!=null && r.memory.depth==0 && !r.linked)r.memory=null;
-                    if(r?.adjacent!=null && r.adjacent.depth==0)r.adjacent=null;
-                    if(r?.adjacent!=null && (r.depth+r.adjacent.depth!=5 || r.depth<2 || r.depth>3 ||
-                        !r.adjacent.Valid(r.adjacent.depth,r.adjacent.seed)))continue;
+                    if(r==null || !r.RestoreLandings())continue;
                     if(r!=null && r.version<21 && r.tonic==Tonic.Stoneblood && r.doses is 1 or 2)
                     {
                         r.tonicSeconds=r.doses*Alchemy.Duration/2;
@@ -217,14 +282,14 @@ namespace DungeonGen
                             r.collapsed=true;
                             r.gear.highestLanding=Mathf.Max(2,r.gear.highestLanding);
                         }
-                        if(r.Bound && (r.gear==null || r.gear.highestLanding<Mathf.Min(Summit,r.depth) ||
+                        if(r.Bound && (r.gear==null || r.version>=22 && !r.gear.RouteClear(r.depth) || r.gear.highestLanding<Mathf.Min(Summit,r.depth) ||
                             r.gear.highestLanding>Summit || (r.brokenOnDepth & ~6)!=0))continue;
                         if(r.Bound && r.version<8 && r.version!=1 && !r.gear.ConvertStores())continue;
-                        if(r.version<11 && (r.memory!=null || r.adjacent!=null))r.legacyPopulation=true;
-                        if(r.version<14 && (r.memory!=null || r.adjacent!=null))r.legacyArmoury=true;
-                        if(r.version<15 && (r.memory!=null || r.adjacent!=null))r.legacyTwoHanded=true;
-                        if(r.version<16 && (r.memory!=null || r.adjacent!=null))r.legacyWorkshop=true;
-                        if(r.version<12 && (r.memory!=null || r.adjacent!=null))r.legacyLoot=true;
+                        if(r.version<11 && (r.memory!=null || r.visited.Count>0))r.legacyPopulation=true;
+                        if(r.version<14 && (r.memory!=null || r.visited.Count>0))r.legacyArmoury=true;
+                        if(r.version<15 && (r.memory!=null || r.visited.Count>0))r.legacyTwoHanded=true;
+                        if(r.version<16 && (r.memory!=null || r.visited.Count>0))r.legacyWorkshop=true;
+                        if(r.version<12 && (r.memory!=null || r.visited.Count>0))r.legacyLoot=true;
                         if(r.version<13 && r.gear!=null && r.Bound)
                         {
                             r.gear.reinforced=true;
@@ -235,7 +300,7 @@ namespace DungeonGen
                         }
                         if(r.version<22)
                         {
-                            r.legacyRegions=r.memory!=null || r.adjacent!=null;
+                            r.legacyRegions=r.memory!=null || r.visited.Count>0;
                             if(r.gear!=null && !GateDemo)r.gear.MigratePrison(r.Bound);
                             r.originalPath=path;
                         }
@@ -271,7 +336,7 @@ namespace DungeonGen
                     if(!File.Exists(path+".pre-regions"))File.Copy(Run.originalPath,path+".pre-regions");
                     Run.originalPath=null;
                 }
-                File.WriteAllText(path + ".tmp", JsonUtility.ToJson(Run, true));
+                File.WriteAllText(path + ".tmp", JsonUtility.ToJson(Run));
                 if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak");
                 else File.Move(path + ".tmp", path);
                 return true;
@@ -356,16 +421,23 @@ namespace DungeonGen
         internal static void Depart(GameObject player, int depth, int seed)
         {
             var live=player.GetComponent<CampaignInventory>().Items;
-            if(Run.stage==Stage.Sanctuary)
+            if(Run.onFoot && Run.depth>=2 && Run.CanStart(depth) && depth!=Run.depth)
             {
+                Run.Exchange(depth,seed);
+                Run.onFoot=false;
+                Run.gear.home=live.Copy();
+                Run.secured=Kit.Read(player);
+            }
+            else if(Run.stage==Stage.Sanctuary)
+            {
+                Run.ClearDepth();
                 Run.brokenOnDepth&=2; // keep the one-time Lower Cells treasury reward
                 Run.springSpent=false;
                 Run.explorationSeconds=0;
                 Run.gear.home=live.Copy();
                 Run.secured=Kit.Read(player);
             }
-            if(Run.stage==Stage.Expedition && depth==Run.depth+1)Run.gear.FinishRoute(Run.depth);
-            Run.ClearDepth(); // A fresh expedition discards the other landing as well.
+            else Run.ClearDepth(); // Leaving the prison cell block.
             Run.gear.highestLanding=Mathf.Max(depth,Run.gear.highestLanding);
             Run.gear.landing=live.Copy();
             Run.stage = Stage.Expedition;

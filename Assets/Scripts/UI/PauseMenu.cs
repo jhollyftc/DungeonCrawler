@@ -13,6 +13,7 @@ namespace DungeonGen
         MenuOptions menu;
         bool open, resuming, leaving, viewingMap;
         bool audioWasPaused;
+        internal bool BeforePack=>audioWasPaused;
         DungeonMapper atlas;
         CampaignInventory bag;
 
@@ -40,6 +41,7 @@ namespace DungeonGen
 
         void Update()
         {
+            if(MemorySession.Playing)return;
             if(bag)
             {
                 if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.I) || FloorTransition.Active)CloseBag();

@@ -21,9 +21,9 @@ namespace DungeonGen
                 (local.z<46.5f ? Mathf.Abs(local.x-3)<=1.5f : local.x>=-5 && local.x<=21);
         }
 
-        internal static SanctuaryRoad Plan(DungeonGenerator plan,int passageDepth=0)
+        internal static SanctuaryRoad Plan(DungeonGenerator plan,bool stair=false,bool entrance=false,ExpeditionMemory.Link saved=default)
         {
-            var end=passageDepth==3?RoomType.Start:RoomType.Exit;
+            var end=entrance?RoomType.Start:RoomType.Exit;
             var exit=plan.Rooms.Find(r=>r.Type==end);
             if(exit==null)return null;
             var grid=plan.Grid;
@@ -50,7 +50,7 @@ namespace DungeonGen
                    plan.IsAlcoveCell(c) || plan.IsChamberCell(c) || plan.PitAt(c)!=null ||
                    !plan.NeedsSlabBetween(c+Vector3Int.down,c))continue;
                 var r=plan.RoomAt(c);
-                if(pass==0 && r!=exit || r!=null && (r.SecretVault || r.Type==RoomType.ChestVault || r.Type==(passageDepth==3?RoomType.Exit:RoomType.Start)))continue;
+                if(pass==0 && r!=exit || r!=null && (r.SecretVault || r.Type==RoomType.ChestVault || r.Type==(entrance?RoomType.Exit:RoomType.Start)))continue;
                 foreach(var dir in directions)
                 {
                     var p=c+dir;
@@ -61,10 +61,11 @@ namespace DungeonGen
                         n++;
                     }
                     if(grid.InBounds(p))continue;
-                    int extra=passageDepth==0?Mathf.Max(0,n-3):n;
-                    float score=extra*2+Vector3.Distance(c,target)+n*.15f;
+                    int extra=!stair?Mathf.Max(0,n-3):n;
+                    float score=saved.Matches(c,dir)?-1:extra*2+Vector3.Distance(c,target)+n*.15f;
                     if(score>=cost)continue;
                     var test=new SanctuaryRoad {cell=c,direction=dir,extra=extra};
+                    if(stair && plan.Ascent?.Overlaps(test)==true)continue;
                     if(plan.Refuge is SanctuaryLink home && Mathf.Abs(c.y-home.cell.y)<=4)
                     {
                         // A matching direction can put the new nave in the

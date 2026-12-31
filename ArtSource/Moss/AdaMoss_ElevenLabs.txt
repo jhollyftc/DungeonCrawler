@@ -1,0 +1,61 @@
+FORGOTTEN — THE KEEPER OF NAMES
+Ada Moss | ElevenLabs recording sheet
+
+Ada is eight. Match Tom's accent and speak to one older brother through a wall.
+She cares about winning the game. Let her slow down when she realizes he may
+need more time. Keep the voice natural, close and clear, even in the quiet takes.
+Use the same voice throughout. Record each tagged line separately.
+Copy only the line beginning with [ into ElevenLabs. Leave the knocks, room
+echo, long pauses and ghost effects to the game. Dry WAV or MP3 is fine.
+
+DEPTHS 4–6   /   A SECOND PLACE   /   PROPOSED EARLY LINES
+Start with 01, 03 and 05 to check the voice. Let Tom's silence do the work.
+
+01   Ada_Search.wav   /   She expects the answer any second.
+[softly] [expectant] Tom?
+
+02   Ada_Game.wav   /   A familiar rule. She is trying to catch him cheating.
+[playfully stern] You can't pretend you're asleep. I know when you're pretending.
+
+03   Ada_Count.wav   /   One continuous take. Quick at first, then giving him time.
+[playfully] One, two, three, four, five... [slowing down] six... seven... [quietly] eight... nine...
+
+04   Ada_Ten.wav   /   Keep this separate so the silence before ten can breathe.
+[very softly] Ten.
+
+05   Ada_Again.wav   /   She decides to give him another chance.
+[trying to sound cheerful] It's all right. [softly] I'll start again.
+
+06   Ada_Listen.wav   /   Alternate distant call for a player who keeps walking.
+[calling softly] Tom? [listening] Are you still there?
+
+DEPTHS 13–14   /   THE FIRST PROMISE   /   APPROVED DIALOGUE
+Record these as fresh takes. She has just heard two familiar knocks.
+The lines in parentheses are cues for the actor only.
+
+07   Ada_PromiseTom.wav   /   She answers the two knocks with three of her own.
+[suddenly hopeful] Tom?
+
+08   Ada_Where.wav   /   (Elias says her brother is waiting.)
+[eagerly] Where is he?
+
+09   Ada_Warning.wav   /   (Elias asks her to tell them who she is.)
+[hesitant] [quietly insistent] He told me not to.
+
+10   Ada_Yes.wav   /   (Elias says Tom sent him, then calls her full name.)
+Let the game hold the hesitation before this clip. A small trusting answer.
+[softly] [hopeful] Yes.
+
+11   Ada_Now.wav   /   (He has signed the order and is walking away.)
+She believes she has done everything he asked. A simple, practical question.
+[quietly] [expectant] Can I see him now?
+
+DEPTH 19   /   SOMEONE ON THE OTHER SIDE
+No spoken line. Let Ada's decision be heard in the original two knocks.
+
+GATE OF DAWN   /   APPROVED DIALOGUE
+
+12   Ada_Dawn.wav   /   She has won their game. For once, she knows he can hear her.
+[smiling] [gently teasing] You took too long.
+
+Tom laughs and answers, “You counted too fast.” His recording is separate.

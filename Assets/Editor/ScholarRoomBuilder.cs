@@ -40,11 +40,16 @@ public static partial class OrganicRoomBuilder
         // Determine handedness after FBX conversion from the long shank.
         foreach(int side in new[]{-1,1})
         {
-            var hook=Mesh(r,"LibraryHook",.49f+side*.346f-.089f,2.127f,.299f,90);
+            var hook=Mesh(r,"LibraryHook",.49f+side*.346f,2.166f,.30f,90);
             var m=hook.GetComponentInChildren<MeshFilter>();
-            var shaft=m.sharedMesh.vertices.Select(v=>m.transform.TransformPoint(v))
-                .Where(p=>p.y<2.32f).Average(p=>p.z);
-            if(shaft<hook.position.z)hook.Rotate(Vector3.up,180,Space.World);
+            // The origin sits under the curl. Centre the straight shank on the
+            // timber instead and carry the rail's lean through the mounting plate.
+            var shaft=m.sharedMesh.vertices.Select(v=>m.transform.TransformPoint(v)-hook.position)
+                .Where(p=>p.y<.27f).ToArray();
+            float sign=shaft.Average(p=>p.z)<0?-1:1;
+            if(sign<0)hook.Rotate(Vector3.up,180,Space.World);
+            hook.position-=Vector3.right*(sign*shaft.Average(p=>p.x));
+            hook.rotation=Quaternion.Euler(-12,0,0)*hook.rotation;
             PrefabUtility.RecordPrefabInstancePropertyModifications(hook);
         }
         var lean=new GameObject("Ladder rails");

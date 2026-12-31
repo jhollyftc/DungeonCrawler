@@ -265,10 +265,19 @@ namespace DungeonGen
         internal ExpeditionLoot Loot {get;set;}
         internal SanctuaryLink Refuge {get;set;}
         internal LimestoneGrotto PreparedCave {get;set;}
-        internal DescentPort Passage {get;set;}
+        internal DescentPort Ascent {get;set;}
+        internal DescentPort Descent {get;set;}
+        internal bool HasStairs=>Ascent!=null || Descent!=null;
+        internal DescentPort StairAt(Vector3 local)=>Ascent?.Contains(local)==true?Ascent:
+            Descent?.Contains(local)==true?Descent:null;
+        internal bool NearStair(Vector3Int c,int squareRadius)=>
+            Ascent!=null && (c-Ascent.cell).sqrMagnitude<=squareRadius ||
+            Descent!=null && (c-Descent.cell).sqrMagnitude<=squareRadius;
+        internal bool StairConflict(Vector3Int c,Vector3Int d)=>
+            Ascent?.Conflicts(c,d)==true || Descent?.Conflicts(c,d)==true;
         internal SanctuaryRoad Road {get;set;}
         internal bool OutsidePassage(Vector3Int c,Vector3Int d) =>
-            Passage?.Opens(c,d)==true || Cavern?.Opens(c,d)==true || Refuge?.Opens(c,d)==true || Road!=null && Road.cell==c && Road.direction==d;
+            Ascent?.Opens(c,d)==true || Descent?.Opens(c,d)==true || Cavern?.Opens(c,d)==true || Refuge?.Opens(c,d)==true || Road!=null && Road.cell==c && Road.direction==d;
         public List<Room> Rooms { get; } = new List<Room>();
         public List<DEdge> DelaunayEdges { get; private set; } = new List<DEdge>();
         public List<DEdge> MstEdges { get; private set; } = new List<DEdge>();
@@ -307,6 +316,42 @@ namespace DungeonGen
         public bool IsPitOpening(Vector3Int c) => pitOpenings.ContainsKey(c);
         /// <summary>The pit owning a carved interior cell, or null.</summary>
         public PitSpec PitAt(Vector3Int c) => pitCells.TryGetValue(c, out var p) ? p : null;
+
+        // A shaft can touch another carved space below the owning room. Neither
+        // cell is rock, but that side was never a passage. Only below-floor cells
+        // are in pitCells, so this leaves the lip, bridge and ladder exits open.
+        public bool IsPitPartition(Vector3Int a, Vector3Int b)
+        {
+            if (a.y != b.y || pitCells.Count == 0) return false;
+            return PitAt(a) != PitAt(b) && Grid.InBounds(a) && Grid.InBounds(b)
+                && Grid[a] != CellType.Empty && Grid[b] != CellType.Empty;
+        }
+
+        // Two open cells can share a solid wall. In particular a single path can
+        // double back above its own lower landing before its stairs are committed.
+        // Preserve that layout, but only open the walkable ends of the flight.
+        internal bool HasPartition(Vector3Int a, Vector3Int b)
+        {
+            if (a.y != b.y || !Grid.InBounds(a) || !Grid.InBounds(b)) return false;
+            var ta = Grid[a];
+            var tb = Grid[b];
+            if (ta == CellType.Empty || tb == CellType.Empty) return false;
+            if (IsPitPartition(a, b)) return true;
+            if (ta is CellType.StairLower or CellType.StairUpper) return ClosedStairFace(a, b);
+            if (tb is CellType.StairLower or CellType.StairUpper) return ClosedStairFace(b, a);
+            return false;
+        }
+
+        bool ClosedStairFace(Vector3Int tread, Vector3Int other)
+        {
+            if (!Stairs.TryGetValue(Grid.Index(tread), out var flight)) return false;
+            if (other == flight.Entry || other == flight.Entry + flight.Dir * 3 + Vector3Int.up ||
+                Stairs.TryGetValue(Grid.Index(other), out var adjacent) && flight == adjacent) return false;
+            // A room's own staircase is open to its surrounding gallery.
+            var room = RoomAt(tread);
+            return room == null || !room.Contains(other);
+        }
+
         /// <summary>A bridge spans this opening, so it IS walkable despite having no floor.</summary>
         public bool IsBridgeCell(Vector3Int c) =>
             pitOpenings.TryGetValue(c, out var p) && p.BridgeCells.Contains(c);
@@ -495,11 +540,11 @@ namespace DungeonGen
         // cut from Start can strand someone arriving through a different wall.
         internal void ProtectArrivals()
         {
-            if(Gates.Count==0 || Refuge==null && Passage==null && Road==null)return;
-            var entry=Refuge?.cell ?? (Passage?.Upper==false ? Passage.cell : (Vector3Int?)null);
+            if(Gates.Count==0 || Refuge==null && !HasStairs && Road==null)return;
+            var entry=Refuge?.cell ?? Ascent?.cell;
             var distances=entry.HasValue?OpenDistancesFrom(entry.Value):null;
             bool Crowds(Vector3Int c)=>distances!=null && distances.TryGetValue(c,out var steps) && steps<=3 ||
-                Passage!=null && (c-Passage.cell).sqrMagnitude<=1 ||
+                NearStair(c,1) ||
                 Road!=null && (c-Road.cell).sqrMagnitude<=1;
             var start=Rooms.Find(r=>r.Type==RoomType.Start);
             bool Unsafe(GateSpec gate)
@@ -520,11 +565,11 @@ namespace DungeonGen
                 var edges=new HashSet<(Vector3Int,Vector3Int)>();
                 foreach(var gate in Gates)Block(gate,cells,edges);
                 var reachable=Reachable(entry.Value,cells,edges);
-                var returning=Passage?.Upper==true && !reachable.Contains(Passage.cell)
-                    ? Reachable(Passage.cell,cells,edges) : null;
+                var returning=Descent!=null && !reachable.Contains(Descent.cell)
+                    ? Reachable(Descent.cell,cells,edges) : null;
                 foreach(var gate in Gates)
                 {
-                    gate.RequiresReturnLever=returning!=null && !gate.NearCells.Contains(Passage.cell);
+                    gate.RequiresReturnLever=returning!=null && !gate.NearCells.Contains(Descent.cell);
                     gate.Levers.RemoveAll(l=>OutsidePassage(l.Cell,l.WallDir) ||
                         (l.NearSide ? !reachable.Contains(l.Cell) : gate.RequiresReturnLever && !returning.Contains(l.Cell)));
                 }
@@ -774,6 +819,7 @@ namespace DungeonGen
             {
                 if (seen.Contains(nb) || !Grid.InBounds(nb) || Grid[nb] == CellType.Empty) return;
                 if (blockedCells.Contains(nb) || blockedCells.Contains(c)) return;
+                if (HasPartition(c, nb)) return;
                 if (blockedEdges.Contains(EdgeKey(c, nb))) return;
                 seen.Add(nb);
                 q.Enqueue(nb);
@@ -3990,6 +4036,7 @@ namespace DungeonGen
                 {
                     Vector3Int nb = c + hd;
                     if (dist.ContainsKey(nb) || !allowed.Contains(nb)) continue;
+                    if (HasPartition(c, nb)) continue;
                     dist[nb] = nd;
                     q.Enqueue(nb);
                 }
@@ -4199,6 +4246,7 @@ namespace DungeonGen
                 {
                     Vector3Int nb = c + hd;
                     if (dist.ContainsKey(nb) || !Grid.InBounds(nb) || Grid[nb] == CellType.Empty) continue;
+                    if (HasPartition(c, nb)) continue;
                     dist[nb] = nd;
                     q.Enqueue(nb);
                 }

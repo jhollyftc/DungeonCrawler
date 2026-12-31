@@ -9,7 +9,7 @@ namespace DungeonGen
     {
         DungeonGenerator plan;
         DungeonMapper map;
-        int goalFloor;
+        int goalFloor,registerFloor;
         bool hasClue;
         SoulTravel travel;
         Campaign.Record run;
@@ -18,26 +18,38 @@ namespace DungeonGen
         Vector3 center, facing;
         bool opened;
         internal Health Warden {get;private set;}
+        internal AnsweringKnock story;
+        AdaEncounter ada;
         internal static string Name(int depth)=>DepthAtlas.Current.At(depth)?.title??"The prison depths";
-        string MainGoal=>run.depth>=Campaign.Summit && !run.Guarded?"Return to Sanctuary":
+        bool HasNext=>DepthAtlas.Current.Playable(run.depth+1);
+        bool NeedsMark=>plan.Descent==null || DepthCrossing.Unavailable;
+        bool SearchPending=>run.depth==DepthAtlas.WardenDepth && !HasNext && !Campaign.GateDemo &&
+            !run.Guarded && !run.Saw(StoryBeat.WetInk) && story;
+        string MainGoal=>SearchPending?"Search the register for Ada Moss":!HasNext && !run.Guarded?"Return to Sanctuary":
+            run.depth==DepthAtlas.WardenDepth && !run.Guarded?"Descend to Depth "+(run.depth+1):
             DepthAtlas.Current.At(run.depth)?.objective??"Explore the dungeon";
-        string Objective=>MainGoal+(map?"   ·   Floor "+map.FloorNumber(goalFloor):"");
+        string Objective=>MainGoal+(map?"   ·   Floor "+map.FloorNumber(SearchPending?registerFloor:goalFloor):"");
         internal string Journal=>Objective+"\n"+Trail;
         string Trail
         {
             get
             {
-                if(run.trial && plan.Road==null || run.depth==2 && (plan.Passage==null || DepthCrossing.Unavailable))
+                if(run.trial && plan.Road==null || !run.trial && HasNext && !run.Guarded && NeedsMark)
                     return "Use the brass mark in the last hall.";
                 if(run.trial && !opened)return "Fight or sneak past the patrols. Look for the blue arch in the last hall.";
-                if(run.depth>Campaign.Summit)return "Return home to choose a landing.";
+                if(!run.Guarded && run.depth==DepthAtlas.WardenDepth && Campaign.GateDemo &&
+                   (run.gear.recoveredSeals&DawnSeals.Key)==0)return "Take the seal from the Warden’s mark.";
+                if(SearchPending)return "The book is on Rusk’s desk. You can also search it later in Sanctuary.";
+                if(!HasNext && !run.Guarded)return returnMark?
+                    "Use the brass mark in the first hall or recall to Sanctuary.":"Walk back or recall to Sanctuary.";
                 if(run.depth==DepthAtlas.WardenDepth)
                 {
-                    if(!run.Guarded)return Campaign.GateDemo && (run.gear.recoveredSeals&DawnSeals.Key)==0?"Take the seal from the Warden’s mark.":"Walk back or recall. Read the register at the Sanctuary route stone.";
-                    return run.brokenSeals switch { 2=>"Both seals broken.", 1=>"One seal broken.", _=>"Two seals guard the Warden." };
+                    if(!run.Guarded)return "The Warden’s lock is open. Follow the stairs down.";
+                    return "Rusk guards the prison records in the last hall. " +
+                        (run.brokenSeals switch { 2=>"Both seals broken.", 1=>"One seal broken.", _=>"Two seals protect him." });
                 }
                 if(opened)return "Treasury open. Search the chest.";
-                if(run.depth==2 && plan.Passage!=null)return "Seek the carved arch. Pull the iron lever between the two flights.";
+                if(plan.Descent!=null)return "Seek the carved arch. Pull the iron lever between the two flights.";
                 if(plan.SecretDoor==null)return "Follow the carved arch down.";
                 if(plan.SecretMapped)return "Floor "+(map?map.FloorNumber(plan.SecretDoor.HallwayCell.y):1)+"   ·   Turn the skull at the map cross.";
                 if(!hasClue)return "Search the bookshelves for a loose skull.";
@@ -58,6 +70,8 @@ namespace DungeonGen
             if(run.trial && plan.Road!=null)
             {
                 goalFloor=plan.Road.cell.y;
+                story=AnsweringKnock.Place(this,vis,vis.transform.position+plan.Road.Origin+
+                    plan.Road.Rotation*new Vector3(3,0,plan.Road.Start),plan.Road.direction);
                 ShowGoal();
                 return;
             }
@@ -69,7 +83,9 @@ namespace DungeonGen
                 return;
             }
             center=FindMark(vis,room);
-            goalFloor=run.depth==2 && plan.Passage!=null?plan.Passage.cell.y:room.Bounds.yMin;
+            registerFloor=room.Bounds.yMin;
+            goalFloor=!HasNext && !run.Guarded && plan.Ascent!=null ? plan.Ascent.cell.y :
+                plan.Descent?.cell.y??room.Bounds.yMin;
             memorial=PrisonBronze.Mark(vis.transform,center);
             facing=Vector3.back;
             foreach(var door in plan.Doors)
@@ -81,7 +97,10 @@ namespace DungeonGen
                     break;
                 }
             opened=plan.SecretOpened && (run.depth>=DepthAtlas.WardenDepth || (run.brokenOnDepth & (1<<run.depth))!=0);
-            if(run.trial || run.depth==2 && plan.Passage==null)OpenFallback();
+            if(run.trial || HasNext && NeedsMark)OpenFallback();
+            if(run.depth<=3)story=AnsweringKnock.Place(this,vis,center,-facing);
+            if(run.depth==4)ada=AdaEncounter.Place(vis,this);
+            if(run.depth>2 && plan.Ascent==null)OpenFallback(true);
             if(run.Bound)
             {
                 PlaceRecipes(vis);
@@ -102,23 +121,35 @@ namespace DungeonGen
             ShowGoal();
         }
 
-        // Emergency doorway for an enclosed legacy layout with no exterior
-        // wall. It can only advance the prologue or descend. It cannot bank loot.
-        internal void OpenFallback()
+        // A legacy or unusually enclosed grid may lack an exterior wall.
+        // Provide a local bypass only for the missing flight, in either direction.
+        Transform returnMark;
+        internal void OpenFallback(bool returning=false)
         {
-            if(!memorial || memorial.TryGetComponent<CampaignAction>(out _))return;
-            var node=memorial.gameObject;
+            if(!memorial)return;
+            if(returning)
+            {
+                if(returnMark || run.depth<=2)return;
+                var vis=FindAnyObjectByType<DungeonVisualizer>();
+                var first=plan.Rooms.Find(r=>r.Type==RoomType.Start);
+                if(first==null)return;
+                returnMark=PrisonBronze.Mark(vis.transform,FindMark(vis,first));
+            }
+            else if(!run.trial && (!HasNext || !run.gear.RouteClear(run.depth+1)))return;
+            var node=(returning?returnMark:memorial).gameObject;
+            if(node.TryGetComponent<CampaignAction>(out _))return;
             node.layer=LayerMask.NameToLayer("Props");
             var use=node.AddComponent<CampaignAction>();
             use.kind=CampaignAction.Kind.Passage;
-            use.label=run.trial?"Enter Sanctuary":"Descend to Depth 3";
+            use.returning=returning;
+            use.label=run.trial?"Enter Sanctuary":returning?"Climb to Depth "+(run.depth-1):"Descend to Depth "+(run.depth+1);
             var hit=node.AddComponent<BoxCollider>();
             hit.center=new Vector3(0,.06f,0);
             hit.size=new Vector3(1.6f,.1f,1.6f);
             hit.isTrigger=true;
         }
 
-        internal void UseFallback()
+        internal void UseFallback(bool returning)
         {
             if(!Campaign.Active || Campaign.Run!=run || run.stage!=Campaign.Stage.Expedition ||
                FloorTransition.Active || player.IsDead || !GetComponent<CampaignInventory>().ReadyForRecall)return;
@@ -126,10 +157,16 @@ namespace DungeonGen
             {
                 if(FloorTransition.Begin(1,1,run.seed,.43f,true))Campaign.ReachSanctuary(gameObject);
             }
-            else if(run.depth==2 && (plan.Passage==null || DepthCrossing.Unavailable))
+            else if(!run.trial && !DepthCrossing.Streaming && (returning?returnMark!=null:NeedsMark))
             {
-                int seed=DungeonExitPortal.DeriveSeed(run.seed,3);
-                if(FloorTransition.Begin(2,3,seed,.62f))Campaign.Depart(gameObject,3,seed);
+                int next=run.depth+(returning?-1:1);
+                if(!run.CanTravel(next) || travel.Channeling)return;
+                if(run.OwesAnswer(next)){story?.AnswerAt(null);return;}
+                if(!travel.Checkpoint())return;
+                int seed=run.Landing(next)?.seed??DungeonExitPortal.DeriveSeed(run.seed,next);
+                if(!FloorTransition.Begin(run.depth,next,seed,.62f))return;
+                run.Exchange(next,seed);
+                Campaign.Save();
             }
         }
 
@@ -152,7 +189,7 @@ namespace DungeonGen
                 // Leave the arrival tile clear. The tool should be visible ahead of the spawn.
                 if(room.Type==RoomType.Start && c==middle)score+=36;
                 if(zones.Reserved.Contains(c) || PropSnap.NearStair(plan.Grid,c))score+=100;
-                if(plan.Passage?.cell==c || plan.Road?.cell==c)score+=400;
+                if(plan.NearStair(c,0) || plan.Road?.cell==c)score+=400;
                 if(room.Type==RoomType.Start && (plan.IsCrawlwayMouth(c) ||
                     Physics.CheckSphere(p+Vector3.up*.41f,.4f,LayerMask.GetMask("Props"),QueryTriggerInteraction.Collide)))score+=500;
                 if(Physics.CheckBox(p+Vector3.up*1.08f,new Vector3(1.12f,.95f,1.12f),Quaternion.identity,mask,QueryTriggerInteraction.Ignore))score+=1000;
@@ -180,8 +217,11 @@ namespace DungeonGen
         internal void ReleaseDepth()
         {
             enabled=false;
+            if(story){story.gameObject.SetActive(false);Destroy(story.gameObject);}
+            if(ada){ada.gameObject.SetActive(false);Destroy(ada.gameObject);}
             if(Warden)Destroy(Warden.gameObject);
             if(memorial)Destroy(memorial.gameObject);
+            if(returnMark)Destroy(returnMark.gameObject);
             if(layer)Destroy(layer.gameObject);
             Destroy(this);
         }
@@ -219,7 +259,7 @@ namespace DungeonGen
             }
             if(place==center && NavMesh.SamplePosition(center,out var near,1.8f,filter))place=near.position;
             var mob=Instantiate(template,place,Quaternion.LookRotation(facing));
-            mob.name="The Prison Warden";
+            mob.name="Warden Rusk";
             var brain=mob.GetComponent<NpcBrain>();
             brain.temperament=NpcBrain.Temperament.Persistent;
             brain.post=new DungeonPopulation.Post(DungeonPopulation.Duty.Guard,place,facing,center);
@@ -323,6 +363,7 @@ namespace DungeonGen
         void Defeated(DamageInfo blow)
         {
             if(!Campaign.Active || Campaign.Run!=run || player.IsDead || !run.Guarded || FloorTransition.Active)return;
+            if(ruskVoice)ruskVoice.Stop();
             crown.gameObject.SetActive(false);
             circle.gameObject.SetActive(false);
             cast=0;
@@ -334,12 +375,15 @@ namespace DungeonGen
                 BindingShrine.Scatter(transform.parent,point,new Color(.22f,.96f,.85f));
                 DawnSeals.Sound(point,"Undercroft/Seat",.64f,1.08f);
             }
+            if(HasNext && NeedsMark)OpenFallback();
+            if(!HasNext && plan.Ascent!=null)goalFloor=plan.Ascent.cell.y;
             run.Report("Warden defeated");
             run.gear.stored.Add(Possession.New("Gatewarden"));
             WorldCue.Gate.Play(Warden.transform.position,.72f,.73f);
             Notice("The chains fall","Gatewarden sent to your stash",Campaign.GateDemo?
                 "Claim the seal at the brass mark. Take the stairs home or recall.":
-                "Warden seal earned. Walk back or recall to Sanctuary.",9);
+                HasNext?"Warden seal earned. The stair to Depth "+(run.depth+1)+" is open.":
+                "Seal earned. Search Rusk’s register for Ada Moss, or return to Sanctuary.",9);
             if(!travel.Checkpoint())PlayerMessage.Show("Could not save the Warden victory");
         }
 
@@ -352,11 +396,38 @@ namespace DungeonGen
         const float Warning=1.58f;
         Vector3 site;
 
+        AudioSource ruskVoice;
+        float greeting;
+
+        void IntroduceRusk(float dt,bool seen)
+        {
+            if(!ruskVoice)
+            {
+                if(!seen)return;
+                ruskVoice=Warden.gameObject.AddComponent<AudioSource>();
+                ruskVoice.playOnAwake=false;
+                ruskVoice.spatialBlend=.32f;
+                ruskVoice.minDistance=6;
+                ruskVoice.dopplerLevel=0;
+                ruskVoice.priority=AudioPriority.PlayerAction;
+                AudioBus.Route(ruskVoice,null);
+                ruskVoice.clip=Resources.Load<AudioClip>("Memories/RuskPrison");
+                if(ruskVoice.clip)ruskVoice.Play();
+                greeting=5.98f;
+            }
+            greeting=Mathf.Max(0,greeting-dt);
+            if(greeting>0)engaged=Mathf.Max(engaged,greeting);
+        }
+
+        internal bool RuskSpeaking=>greeting>0 && Warden && !Warden.IsDead;
+
         void LateUpdate()
         {
             if(layer)layer.enabled=Campaign.Active && Campaign.Run==run && run.stage==Campaign.Stage.Expedition &&
                 !player.IsDead && !FloorTransition.Active && !Hitstop.Paused;
             if(!Warden || Warden.IsDead || !crown || !eyes)return;
+            if(greeting>0 && layer && layer.enabled && !FieldHUD.Hidden)
+                FieldHUD.Caption("Warden Rusk   ·   "+(greeting>2.21f?"There are no prisoners here.":"Not anymore."),1,true);
             var forward=Warden.transform.forward;
             crown.SetPositionAndRotation(eyes.bounds.center-forward*.268f+Vector3.up*.073f,
                 Quaternion.LookRotation(forward)*Quaternion.Euler(-90,0,0));
@@ -389,6 +460,7 @@ namespace DungeonGen
             bool seen=senses.VisibleTargetEye && delta.sqrMagnitude<196;
             if(seen)engaged=3;
             else engaged=Mathf.Max(0,engaged-dt);
+            IntroduceRusk(dt,seen);
             if(snap>0)
             {
                 snap=Mathf.Max(0,snap-dt);

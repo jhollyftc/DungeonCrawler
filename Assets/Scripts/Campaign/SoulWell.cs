@@ -61,7 +61,8 @@ namespace DungeonGen
                 float across=delta.x*outward.z-delta.z*outward.x;
                 return Mathf.Abs(delta.y)<.75f && Mathf.Abs(across)<.69f && along>-.93f && along<1.65f;
             }
-            return !(gen.Passage is DescentPort port && Blocks(port.cell,port.direction) ||
+            return !(gen.Descent is DescentPort port && Blocks(port.cell,port.direction) ||
+                     gen.Ascent is DescentPort up && Blocks(up.cell,up.direction) ||
                      gen.Refuge is SanctuaryLink link && Blocks(link.cell,link.outside) ||
                      gen.Road is SanctuaryRoad road && Blocks(road.cell,road.direction) ||
                      gen.Cavern is {} cave && Blocks(cave.Cell,cave.Direction));
@@ -73,8 +74,8 @@ namespace DungeonGen
             var vis=FindAnyObjectByType<DungeonVisualizer>();
             var floor=landing-Vector3.up*.96f;
             var gen=vis.Generator;
-            var entry=gen.Passage;
-            if(entry!=null && entry.Contains(floor-vis.transform.position))
+            var entry=gen.StairAt(floor-vis.transform.position);
+            if(entry!=null)
                 floor=vis.transform.position+((Vector3)entry.cell+new Vector3(.5f,0,.5f))*vis.cellSize;
             bool foundStart=NavMesh.SamplePosition(floor,out var start,2,NavMesh.AllAreas);
             bool saved=run.wellPoint!=default && ClearOfPassages(vis,run.wellPoint) &&

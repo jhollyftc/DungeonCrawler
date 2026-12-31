@@ -197,12 +197,25 @@ namespace DungeonGen
                     w.Write((byte)victim.LastOutcome);w.Write(periodic);Write(w,site);w.Write(current.frame);w.Write(victim.max);});
             return false;
         }
+        // The host decides which blows landed, who heard a cry and who fled.
+        // Send only changes, leaving each client to animate its own eye material.
+        internal static void GoblinTemper(Health life,GoblinBodyLanguage.Aggression level)
+        {
+            if (!Sharing || !current.host || !life || life.IsDead) return;
+            current.Send(Msg.GoblinTemper,w=>{w.Write(current.Register(life));w.Write((byte)level);});
+        }
+
         void ReadWorld(Msg op,BinaryReader b)
         {
             // Resolve reliable events against objects spawned since the previous registry scan.
             if(pending.Count!=0 && op!=Msg.Pose && op!=Msg.Actors)RefreshObjects();
             switch(op)
             {
+                case Msg.GoblinTemper:
+                    if (!host && actors.TryGetValue(b.ReadInt32(),out var guard) && guard.life &&
+                        guard.life.TryGetComponent<GoblinBodyLanguage>(out var goblin))
+                        goblin.SetTemper((GoblinBodyLanguage.Aggression)b.ReadByte());
+                    return;
                 case Msg.GoblinTalk:
                     if (!host) HearTalk(b);
                     return;

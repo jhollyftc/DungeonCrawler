@@ -11,6 +11,7 @@ namespace DungeonGen
         [Range(0,1)] public float voiceLevel = .58f, stepLevel = .31f, contactLevel = .8f;
         public AudioClip[] lunge, lash, swing;
         public AudioClip[] heave, armedSteps;
+        public AudioClip[] fractures;
         public AudioClip stoneBreak, stoneImpact;
         public SurfaceLibrary surfaces;
         Health health;
@@ -96,6 +97,13 @@ namespace DungeonGen
         void Speak(AudioClip[] bank, float gain, bool interrupt = false)
         {
             if (AudioCull.TooFar(transform, 19)) return;
+            if (health.Wear && health.Wear.Voiceless)
+            {
+                if(voice)voice.Stop();
+                if(bank==attack || bank==hurt || bank==stagger)
+                    Emit(fractures,combatBus,gain*contactLevel);
+                return;
+            }
             var clip = Pick(bank, previous);
             if (!clip) return;
             if (goblin && existing)
@@ -116,6 +124,8 @@ namespace DungeonGen
                     voice.dopplerLevel = 0;
                     AudioSpatial.Default.ApplyTo(voice);
                     AudioBus.Route(voice, voiceBus);
+                    if(fractures is {Length:>0} && TryGetComponent<NpcFace>(out var face) && !face.voiceSource)
+                        face.voiceSource=voice;
                 }
             }
             if (!voice || (voice.isPlaying && !interrupt)) return;
@@ -244,6 +254,7 @@ namespace DungeonGen
 
         void Hurt(DamageInfo hit)
         {
+            if(health.Wear && health.Wear.Voiceless && this.voice)this.voice.Stop();
             if (goblin && brain) brain.BreakConversation();
             if (goblin && health.Current > 0 && Voice is { Wary: false } voice)
             {
@@ -268,7 +279,8 @@ namespace DungeonGen
         {
             if (existing) return;
             if (voice) voice.Stop();
-            Emit(death, voiceBus, voiceLevel);
+            if(health.Wear && health.Wear.Voiceless)Emit(fractures,combatBus,contactLevel);
+            else Emit(death, voiceBus, voiceLevel);
         }
 
         internal void Fall() => Emit(fall, combatBus, contactLevel);

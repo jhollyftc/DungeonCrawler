@@ -212,7 +212,13 @@ namespace DungeonGen
 
         GameObject fingerBone;
 
-        Vector3 Remains(Vector3 at,float facing,bool pinned,bool own=false)
+        internal Vector3 RememberBody(Vector3 at,bool missingFinger=true)
+        {
+            art=Resources.Load<CampaignKit>("CampaignKit");
+            return Remains(at,167,false,true,true,missingFinger);
+        }
+
+        Vector3 Remains(Vector3 at,float facing,bool pinned,bool own=false,bool memory=false,bool missingFinger=true)
         {
             // Bake the seated mesh once without enabling AI, physics or resurrection.
             var staging = new GameObject("Seat prisoner");
@@ -262,7 +268,7 @@ namespace DungeonGen
                     var a = mesh.vertices;
                     var b = lifted.vertices;
                     Destroy(lifted);
-                    Mesh loose=own && Campaign.Run.stage==Campaign.Stage.Cell?Instantiate(mesh):null;
+                    Mesh loose=own && missingFinger && (memory || Campaign.Run.stage==Campaign.Stage.Cell)?Instantiate(mesh):null;
                     for (int j=0;j<mesh.subMeshCount;j++)
                     {
                         var tris = mesh.GetTriangles(j);
@@ -273,7 +279,7 @@ namespace DungeonGen
                         for (int k=0;k<tris.Length;k+=3)
                         {
                             if (tris[k]>=a.Length || tris[k+1]>=a.Length || tris[k+2]>=a.Length) continue;
-                            if (own && (a[tris[k]]-b[tris[k]]).sqrMagnitude>.05f)
+                            if (own && missingFinger && (a[tris[k]]-b[tris[k]]).sqrMagnitude>.05f)
                             {
                                 selected.Add(tris[k]);selected.Add(tris[k+1]);selected.Add(tris[k+2]);
                                 continue;
@@ -289,6 +295,7 @@ namespace DungeonGen
                     {
                         remains.Add(loose);
                         fingerBone=new GameObject("Index finger");
+                        if(memory)fingerBone.SetActive(false);
                         fingerBone.transform.SetParent(transform,false);
                         fingerBone.transform.SetPositionAndRotation(skin.transform.position,skin.transform.rotation);
                         fingerBone.AddComponent<MeshFilter>().sharedMesh=loose;

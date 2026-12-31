@@ -709,7 +709,8 @@ namespace DungeonGen
             int py = c.z * rasterStep;
             int t = Mathf.Min(wallThickness, rasterStep / 2);
 
-            bool Closed(Vector3Int d)=>!gen.OutsidePassage(c,d) && IsSolid(gen,c+d);
+            bool Closed(Vector3Int d) => !gen.OutsidePassage(c,d) &&
+                (IsSolid(gen, c + d) || gen.HasPartition(c, c + d));
             if (scroll)
             {
                 foreach (var d in CompassEdges)

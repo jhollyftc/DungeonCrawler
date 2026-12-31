@@ -49,6 +49,25 @@ namespace DungeonGen
             return null;
         }
         public Chapter For(Entry d)=>d!=null && (uint)d.chapter<chapters.Count ? chapters[d.chapter] : null;
-        public bool Playable(int depth)=>depth>=1 && depth<=PlaytestLimit && At(depth)?.campaignReady==true;
+        // The disposable route test is the only exception. Never change the
+        // serialized atlas (including in an Editor with domain reload disabled).
+        internal static int CampaignLimit
+        {
+            get
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                if(DepthReviewProbe.RouteTest)return 4;
+#endif
+                return PlaytestLimit;
+            }
+        }
+        public bool Playable(int depth)
+        {
+            if(depth<1 || depth>CampaignLimit || At(depth) is not {} entry)return false;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if(DepthReviewProbe.RouteTest && depth==4)return true;
+#endif
+            return entry.campaignReady;
+        }
     }
 }

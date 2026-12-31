@@ -108,8 +108,8 @@ namespace DungeonGen
                 if (PursuingTrail && Mathf.Abs(delta.y)<1.45f) delta.y=0;
                 bool close=delta.sqrMagnitude<=stop*stop;
                 bool checkCorner=!stoppedAgent && Time.time>=nextPeek;
-                bool hidden=(close || checkCorner) && Physics.Linecast(transform.position+Vector3.up*senses.eyeHeight,
-                    investigatePoint+Vector3.up*.18f,searchMask,QueryTriggerInteraction.Ignore);
+                bool hidden=(close || checkCorner) && !CreatureSight.Clear(transform.position+Vector3.up*senses.eyeHeight,
+                    investigatePoint+Vector3.up*.18f,searchMask);
                 if (Time.time<travelUntil && (hidden || !close))
                 {
                     if (stoppedAgent)
@@ -258,8 +258,8 @@ namespace DungeonGen
                 // Probe beside the vantage point for a wall edge, pillar or furniture.
                 var side=Vector3.Cross(Vector3.up,dir)*(i%2==0?1:-1);
                 var probe=p+chest+side*1.45f;
-                bool reveals=Physics.Linecast(eye,probe,searchMask,QueryTriggerInteraction.Ignore)
-                    && !Physics.Linecast(p+chest,probe,searchMask,QueryTriggerInteraction.Ignore);
+                bool reveals=!CreatureSight.Clear(eye,probe,searchMask)
+                    && CreatureSight.Clear(p+chest,probe,searchMask);
                 bool edge=Physics.Raycast(p+chest,-side,1.55f,searchMask,QueryTriggerInteraction.Ignore);
                 if (!reveals && !edge) continue;
                 float score=(reveals?5:2)+Vector3.Dot(dir,scanForward)-i*.04f;

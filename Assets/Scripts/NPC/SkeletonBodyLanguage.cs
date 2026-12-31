@@ -423,13 +423,44 @@ namespace DungeonGen
         {
             float t = combat.PoseTime, s = t-combat.Impact, end = combat.ReturnTime;
             bool heavy = combat.Current == SkeletonCombat.Move.Smash;
-            float release = heavy ? 0.25f : combat.Current==SkeletonCombat.Move.Pounce ? .22f : 0.19f;
+            float release = heavy ? 0.25f : combat.Current==SkeletonCombat.Move.Pounce ? .22f : combat.Wide?.29f:.19f;
             float drive = Ramp(-release-0.08f,-0.015f,s);
             float arm = Ramp(-release,0,s);
             float follow = Ramp(0,heavy ? 0.21f : 0.15f,s);
             float settle = Ramp(end*0.28f,end,s);
             weight = combat.Strength * Ramp(0,combat.Impact-release-0.055f,t) * (1-settle);
             if (weight <= 0) return;
+            if(combat.Wide)
+            {
+                // Uncoil from the pelvis. The fingertips pass centre on the hit
+                // frame and carry across the opposite shoulder before recovery.
+                bool useRight=combat.Current==SkeletonCombat.Move.Rake;
+                if(health.Wear && health.Wear.MissingArm(useRight))useRight=!useRight;
+                float sign=useRight?1:-1;
+                var upper=useRight?right:left;
+                var fore=useRight?elbowR:elbowL;
+                var palm=useRight?handR:handL;
+                float unwind=Ramp(-.36f,.04f,s);
+                float cut=Ramp(-.245f,.19f,s);
+                float high= combat.Current==SkeletonCombat.Move.Rake?1:-1;
+                plantedHips=hips.localPosition;
+                shifting=true;
+                hips.position+=basis*new Vector3(sign*(.048f-.095f*drive),-.045f-.035f*arm,
+                    -.055f+.147f*drive-.06f*follow)*weight;
+                Torso(-9+58*unwind+7*follow,sign*(66-95*unwind-32*follow),sign*(-11+25*arm));
+                float azimuth=sign*Mathf.Lerp(109,-81,cut);
+                void Reach(Transform a,Transform b,float yaw,float vertical)
+                {
+                    Vector3 goal=basis*Quaternion.Euler(vertical,yaw,0)*Vector3.forward;
+                    a.rotation=Quaternion.Slerp(Quaternion.identity,Quaternion.FromToRotation(b.position-a.position,goal),weight)*a.rotation;
+                }
+                Reach(upper,fore,azimuth,8-high*(27-46*cut));
+                Reach(fore,palm,azimuth+sign*(22-39*cut),-9-high*(32-54*cut)+19*follow);
+                Turn(palm,-17+36*arm,sign*(24-52*arm),-sign*18);
+                Aim(useRight?left:right,useRight?elbowL:elbowR,64-99*drive,-sign*(.23f+1.18f*drive));
+                Aim(useRight?elbowL:elbowR,useRight?handL:handR,109-85*drive,sign*(.51f-.74f*drive));
+                return;
+            }
             switch (combat.Current)
             {
                 case SkeletonCombat.Move.Pounce:
@@ -483,10 +514,11 @@ namespace DungeonGen
                     thighL.rotation = lean * thighL.rotation;
                     thighR.rotation = lean * thighR.rotation;
                     Torso(-15+65*drive+10*follow,-6+9*drive,3-7*drive);
-                    float upper = 136-75*arm-33*follow;
-                    float lower = 156-87*arm-28*follow;
-                    Aim(left,elbowL,upper,-0.34f+0.29f*arm);
-                    Aim(right,elbowR,upper+3,0.34f-0.29f*arm);
+                    float upper = 136-75*arm-33*follow+(combat.Bare?19*(1-arm)-13*follow:0);
+                    float lower = 156-87*arm-28*follow+(combat.Bare?26*(1-arm)-12*follow:0);
+                    float flare=.34f-.29f*arm+(combat.Bare?.49f*(1-arm)+.44f*follow:0);
+                    Aim(left,elbowL,upper,-flare);
+                    Aim(right,elbowR,upper+3,flare);
                     Aim(elbowL,handL,lower,0.43f-0.19f*arm);
                     Aim(elbowR,handR,lower+2,-0.43f+0.19f*arm);
                     Turn(handL,-15*arm+32*follow,0,-10);

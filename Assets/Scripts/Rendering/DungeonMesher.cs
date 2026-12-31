@@ -89,7 +89,7 @@ namespace DungeonGen
                 // flush with the (invisible) nominal grid boundary.
                 foreach (var d in HDirs)
                 {
-                    if (Open(c + d)) continue;
+                    if (Open(c + d) && !gen.HasPartition(c, c + d)) continue;
                     // A crawlway grate replaces this whole face — the mouth PREFAB carries the
                     // ring of collision around its 1.5m bore, because a quad is all-or-nothing
                     // and the mesher has no way to punch a smaller hole. Gated inside the

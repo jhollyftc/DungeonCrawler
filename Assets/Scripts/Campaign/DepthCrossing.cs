@@ -8,40 +8,63 @@ namespace DungeonGen
     [DefaultExecutionOrder(465)]
     internal sealed partial class DepthCrossing : MonoBehaviour, IGateLock
     {
-        static DepthCrossing live;
-        internal static bool Streaming=>live && live.busy;
-        internal static bool Unavailable=>live && live.unavailable;
-        internal static bool InPassage(Transform player)=>live && live.port.Contains(player.position-live.vis.transform.position);
+        static DepthCrossing up,down,streamer;
+        internal static bool Streaming=>streamer;
+        internal static bool Unavailable=>down && down.unavailable;
+        internal static bool InPassage(Transform player)=>up && up.Inside(player) || down && down.Inside(player);
+        bool Inside(Transform player)=>vis && port.Contains(player.position-vis.transform.position);
         DungeonVisualizer vis;
         DescentPort port;
         DungeonGenerator pending;
         int targetSeed;
-        bool busy,preparing,opening,awaitingCross,unavailable;
+        bool busy,preparing,opening,awaitingCross,unavailable,guarded;
         internal string Phase {get;private set;}
         CampaignPlayer traveller;
         int Side=>port.Upper?0:1;
         public bool IsOpen=>busy || bars.IsOpen;
         public Transform SoundOrigin=>bars.transform;
         internal Lever Control=>handles[Side];
+        internal bool AwaitingAnswer=>Campaign.Active && port.Upper && Campaign.Run.depth==port.depth &&
+            !unavailable && Campaign.Run.OwesAnswer(port.destination);
         internal DescentPort Port=>port;
         internal bool Prepared=>pending!=null;
         internal Portcullis Grille=>bars;
 
-        internal static void Install(DungeonVisualizer dungeon)
+        static void Retire(DepthCrossing stair)
         {
-            if(live){live.gameObject.SetActive(false);Destroy(live.gameObject);}
-            var stair=new GameObject("The descent").AddComponent<DepthCrossing>();
-            stair.vis=dungeon;
-            stair.port=dungeon.Generator.Passage;
-            stair.transform.SetPositionAndRotation(dungeon.transform.position+stair.port.origin,stair.port.rotation);
-            stair.BuildCore();
-            stair.BuildFlight();
-            live=stair;
+            if(!stair)return;
+            stair.gameObject.SetActive(false);
+            Destroy(stair.gameObject);
+        }
+
+        internal static void Install(DungeonVisualizer dungeon,DepthCrossing occupied=null)
+        {
+            var gen=dungeon.Generator;
+            DepthCrossing Make(DescentPort connection)
+            {
+                if(connection==null)return null;
+                if(occupied && connection==occupied.port)return occupied;
+                var stair=new GameObject(connection.Upper?"The descent":"The return stair").AddComponent<DepthCrossing>();
+                stair.vis=dungeon;
+                stair.port=connection;
+                stair.transform.SetPositionAndRotation(dungeon.transform.position+connection.origin,connection.rotation);
+                stair.BuildCore();
+                stair.BuildFlight();
+                stair.guarded=connection.Upper && Campaign.Run.gear?.RouteClear(connection.destination)==false;
+                if(stair.guarded)stair.SetPanel(stair.Side,0);
+                return stair;
+            }
+            if(up!=occupied)Retire(up);
+            if(down!=occupied)Retire(down);
+            up=Make(gen.Ascent);
+            down=Make(gen.Descent);
         }
 
         void OnDestroy()
         {
-            if(live==this)live=null;
+            if(up==this)up=null;
+            if(down==this)down=null;
+            if(streamer==this)streamer=null;
             if(masonry)Destroy(masonry);
             if(iron)Destroy(iron);
         }
@@ -53,7 +76,13 @@ namespace DungeonGen
             if(!traveller)traveller=FindAnyObjectByType<CampaignPlayer>();
             if(!traveller || Campaign.Run.stage!=Campaign.Stage.Expedition)return;
             var p=transform.InverseTransformPoint(traveller.transform.position);
-            if(busy)return;
+            if(Streaming)return;
+            if(guarded)
+            {
+                if(!Campaign.Run.CanTravel(port.destination))return;
+                guarded=false;
+                StartCoroutine(RaiseShutter());
+            }
             if(awaitingCross && (port.Upper?p.x<5.75f:p.x>6.25f))
             {
                 awaitingCross=false;
@@ -64,13 +93,13 @@ namespace DungeonGen
                 StartCoroutine(Plan());
             if(bars.IsOpen && (port.Upper?p.x<3:p.x>9))bars.Toggle();
         }
-        bool portMatches()=>busy || vis.Generator.Passage==port;
+        bool portMatches()=>busy || vis.Generator?.Ascent==port || vis.Generator?.Descent==port;
 
         IEnumerator Plan()
         {
             preparing=true;
-            var previous=Campaign.Run.adjacent;
-            int depth=5-port.depth;
+            int depth=port.destination;
+            var previous=Campaign.Run.Landing(depth);
             targetSeed=previous?.seed ?? DungeonExitPortal.DeriveSeed(vis.seed,depth);
             var copy=vis.config.Next(depth);
             copy.legacyAscent=previous?.legacyAscent==true;
@@ -78,8 +107,8 @@ namespace DungeonGen
             copy.recipeRooms=previous?.recipeRooms ?? true;
             var next=new DungeonGenerator(copy,targetSeed);
             foreach(var stage in next.GenerateSteps(preparePassages:true))yield return null;
-            next.Passage=DescentPort.Plan(next,depth);
-            if(next.Passage!=null)
+            DescentPort.Reserve(next,depth,previous);
+            if((port.Upper?next.Ascent:next.Descent)!=null)
             {
                 next.PreparedCave=LimestoneGrotto.Prepare(vis,next,targetSeed,transform);
                 pending=next;
@@ -87,7 +116,7 @@ namespace DungeonGen
             else
             {
                 unavailable=true;
-                if(port.Upper)traveller.GetComponent<PrisonAscent>()?.OpenFallback();
+                traveller.GetComponent<PrisonAscent>()?.OpenFallback(!port.Upper);
                 Debug.LogWarning("No exterior wall available for the next stair.");
             }
             preparing=false;
@@ -95,7 +124,7 @@ namespace DungeonGen
 
         internal bool CanPull(Lever handle,Transform user)
         {
-            if(busy || opening || !Campaign.Active || Campaign.Run.stage!=Campaign.Stage.Expedition ||
+            if(Streaming || opening || guarded || !Campaign.Active || Campaign.Run.stage!=Campaign.Stage.Expedition ||
                 !traveller || user.GetComponentInParent<CampaignPlayer>()!=traveller || handle!=Control ||
                 !traveller.GetComponent<CampaignInventory>().ReadyForRecall)return false;
             var p=transform.InverseTransformPoint(traveller.transform.position);
@@ -103,7 +132,7 @@ namespace DungeonGen
             {PlayerMessage.Show("Step closer to the lever");return false;}
             if(unavailable)
             {
-                PlayerMessage.Show("The stair is sealed. Seek the brass mark.");
+                PlayerMessage.Show(port.Upper?"Seek the brass mark in the last hall.":"Seek the brass mark in the first hall.");
                 return false;
             }
             if(!pendingReady())
@@ -115,16 +144,21 @@ namespace DungeonGen
             if(travel.Channeling || !travel.Checkpoint())return false;
             return true;
         }
-        bool pendingReady()=>pending!=null && !preparing && Campaign.Active && Campaign.Run.gear.RouteClear(5-port.depth);
+        bool pendingReady()=>pending!=null && !preparing && !guarded && Campaign.Active &&
+            Campaign.Run.depth==port.depth && Campaign.Run.CanTravel(port.destination);
         public void Toggle()
         {
-            if(!busy && !opening && pendingReady() && traveller)StartCoroutine(Cross());
+            if(!Streaming && !opening && !AwaitingAnswer && pendingReady() && traveller)StartCoroutine(Cross());
         }
 
         IEnumerator Cross()
         {
             Phase="latch";
             busy=true;
+            streamer=this;
+            // Dispose the other exit and any unfinished prefetched neighbour.
+            if(port.Upper){Retire(up);up=null;}
+            else {Retire(down);down=null;}
             awaitingCross=false;
             var transfer=Transfer();
             while(true)
@@ -138,6 +172,7 @@ namespace DungeonGen
                     // The previous landing remains the atomic checkpoint until
                     // the new well, actors and memory have all initialized.
                     busy=false;
+                    streamer=null;
                     if(Campaign.Begin(true))
                         FloorTransition.Begin(Campaign.Run.depth,Campaign.Run.depth,Campaign.Run.seed);
                     yield break;
@@ -154,7 +189,7 @@ namespace DungeonGen
             var from=Side;
             var next=pending;
             pending=null;
-            int depth=5-port.depth;
+            int depth=port.destination;
             stops[from].enabled=true;
             WorldCue.Gate.Play(seals[from].position,.55f,.8f);
             for(float t=0;t<1;t+=Time.deltaTime*1.65f)
@@ -171,24 +206,15 @@ namespace DungeonGen
             MoveLanding(new Vector3(-450,60,-450),transform.rotation);
             Phase="unhook";
             travel.LeaveGrid();
-            var returning=run.adjacent;
-            run.adjacent=run.memory;
-            run.memory=returning;
-            run.wellPoint=returning?.wellPoint??default;
-            run.wellFacing=returning?.wellFacing??default;
-            run.wellSpent=returning?.wellSpent==true;
-            run.legacyAscent=next.Config.legacyAscent;
-            if(depth>run.depth)run.gear.FinishRoute(run.depth);
-            run.depth=depth;
-            run.seed=targetSeed;
-            run.gear.highestLanding=Mathf.Max(depth,run.gear.highestLanding);
+            run.Exchange(depth,targetSeed);
             yield return null;
             Phase="carving";
             while(next.PreparedCave && !next.PreparedCave.GeometryReady)yield return null;
             foreach(var stage in vis.Stream(next,targetSeed,depth)){Phase=stage;yield return null;}
             if(vis.FailedPasses.Count!=0)throw new System.InvalidOperationException("Incomplete destination");
             Phase="arrival";
-            port=next.Passage;
+            port=port.Upper?next.Ascent:next.Descent;
+            Install(vis,this);
             MoveLanding(vis.transform.position+port.origin,port.rotation);
             BuildFlight();
             SetHandles();
@@ -202,9 +228,16 @@ namespace DungeonGen
             Phase="checkpoint";
             yield return null;
             awaitingCross=true;
-            opening=true;
             busy=false;
+            streamer=null;
             if(!travel.Checkpoint())PlayerMessage.Show("Checkpoint unavailable");
+            var animation=RaiseShutter();
+            while(animation.MoveNext())yield return animation.Current;
+        }
+
+        IEnumerator RaiseShutter()
+        {
+            opening=true;
             WorldCue.Gate.Play(seals[Side].position,.55f,.92f);
             for(float t=0;t<1;t+=Time.deltaTime*1.15f)
             {

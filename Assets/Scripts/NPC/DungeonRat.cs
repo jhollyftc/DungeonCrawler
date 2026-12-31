@@ -382,6 +382,11 @@ namespace DungeonGen
                 return;
             }
             if(hunt){
+                // Each live spider shares the shell material. Extinguish only this pair of eye clusters.
+                var eyes=new MaterialPropertyBlock();
+                skin.GetPropertyBlock(eyes);
+                eyes.SetFloat("_SpiderGlint",0);
+                skin.SetPropertyBlock(eyes);
                 spider.Flip=rng.Next(2)==0;
                 if(overhead!=Perch.None)DropDead();
                 else hunt.Collapse();
@@ -623,7 +628,7 @@ namespace DungeonGen
             var toward=Flat(delta);
             float dist=toward.magnitude;
             if(Giant && (!target || target.transform!=player))target=player.GetComponent<Health>();
-            bool Visible()=>Mathf.Abs(delta.y)<1.65f && !Physics.Linecast(here+Vector3.up*.28f,player.position,walls,QueryTriggerInteraction.Ignore);
+            bool CanBite()=>Mathf.Abs(delta.y)<1.65f && !Physics.Linecast(here+Vector3.up*.28f,player.position,walls,QueryTriggerInteraction.Ignore);
             Vector3 face=agent.desiredVelocity;
             if(state==State.Web)
             {
@@ -657,7 +662,7 @@ namespace DungeonGen
                     Stop(State.Recover,hunt?.46f:.67f);
                     if(hunt)hunt.Bite();
                     else gnash.Play(Mouth,.37f);
-                    if(target && !target.IsDead && dist<(hunt?1.39f:1.23f) && Vector3.Dot(toward.normalized,strike)>.35f && Visible())
+                    if(target && !target.IsDead && dist<(hunt?1.39f:1.23f) && Vector3.Dot(toward.normalized,strike)>.35f && CanBite())
                     {
                         target.TakeDamage(new DamageInfo{amount=7,poiseDamage=9,
                             affliction=Giant && !hunt?Affliction.Disease:Affliction.None,point=player.position-Vector3.up*.22f,
@@ -675,9 +680,9 @@ namespace DungeonGen
                 if(now>=next)Stop(State.Idle,.08f);
             }
             else if(now>=next || (now>=sense && dist<(Giant?Detection:3)))
-                Think(toward,dist,dist<Detection && (Visible() ||
+                Think(toward,dist,dist<Detection && ((Mathf.Abs(delta.y)<1.65f && CreatureSight.Clear(here+Vector3.up*.28f,player.position,walls)) ||
                     (hunt && dist>1.65f && Mathf.Abs(delta.y)<1.65f &&
-                     !Physics.Linecast(here+Vector3.up*.41f,player.position+Vector3.up*.55f,walls,QueryTriggerInteraction.Ignore))));
+                     CreatureSight.Clear(here+Vector3.up*.41f,player.position+Vector3.up*.55f,walls))));
             if (followingNoise && state==State.Idle)
             {
                 if (now<listenUntil) face=lastSight-here;

@@ -8,12 +8,14 @@ namespace DungeonGen
     {
         public enum Move { None, Rake, Thrust, Smash, Sweep, Lunge, Cleave, Pounce }
         public SkeletonGuard Guard { get; private set; }
+        internal bool Bare {get; private set;}
+        internal bool Wide => Bare && Current is Move.Rake or Move.Thrust;
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
         public float Age => (float)(Time.timeAsDouble - start);
         public float Impact => Current switch {
             Move.Sweep => 0.75f, Move.Lunge => 0.60f, Move.Cleave => 1f,
-            Move.Pounce => .56f, Move.Smash => 0.83f, Move.Thrust => 0.52f, _ => 0.61f
+            Move.Pounce => .56f, Move.Smash => Bare?.91f:.83f, Move.Thrust => Bare?.66f:.52f, _ => Bare?.73f:.61f
         };
         public float ReturnTime => Current switch {
             Move.Cleave => 1.14f, Move.Lunge => 0.75f, Move.Sweep => 0.87f,
@@ -43,6 +45,7 @@ namespace DungeonGen
             rig = GetComponent<SkeletonBodyLanguage>();
             animator = GetComponent<Animator>();
             Guard = GetComponent<SkeletonGuard>();
+            Bare = !Guard && !GetComponent<ShrineNecromancer>();
             if (obstacles==0) obstacles=LayerMask.GetMask("Default","Doors","DoorBarred","Props","Destructible");
             baseDamage = melee.damage;
             baseRecovery = melee.recovery;
@@ -154,6 +157,20 @@ namespace DungeonGen
                 return;
             }
             bool smash = Current == Move.Smash, thrust = Current == Move.Thrust;
+            if(Bare)
+            {
+                // The two open-hand cuts have the same reach as their animation.
+                // The tall overhead punishes holding ground but can be sidestepped.
+                melee.damage=baseDamage*(smash?3.5f:thrust?2.35f:2.65f);
+                melee.recovery=baseRecovery*(smash?1.42f:1.12f);
+                melee.knockback=smash?4.6f:3.3f;
+                melee.poiseDamage=smash?26:17;
+                melee.originHeight=smash?1.02f:1.24f;
+                melee.sweepUpExtent=melee.sweepDownExtent=smash?.31f:.15f;
+                melee.sweepRadius=smash?.22f:.17f;
+                melee.range=(smash?1.31f:1.36f)-melee.sweepRadius;
+                return;
+            }
             melee.damage = baseDamage * (smash ? 2f : thrust ? 1.15f : 1.35f);
             melee.recovery = baseRecovery * (smash ? 1.35f : thrust ? 0.9f : 1);
             melee.knockback = smash ? 4 : 2;
@@ -212,7 +229,7 @@ namespace DungeonGen
             {
                 landed = true;
                 if (TryGetComponent<CreatureAudio>(out var sound) && sound.isActiveAndEnabled) sound.Swing();
-                melee.PoseImpact();
+                melee.PoseImpact(Wide ? 38 : 0);
             }
             if (Age >= Impact + ReturnTime) Current = Move.None;
         }

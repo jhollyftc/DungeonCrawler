@@ -23,10 +23,11 @@ namespace DungeonGen
         int pieces;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetSections()=>Parts.Clear();
+        static void ResetSections(){Parts.Clear();ResetBones();}
 
         internal Mesh FallenSkin(Mesh source)
         {
+            if(lost!=0 && source && anatomy!=null)return anatomy.Skin(source,lost);
             if(!source || !source.isReadable || !intact || intact.name!="Skeleton_Wrists")return source;
             for(int i=0;i<pieces;i++)
             {
@@ -151,32 +152,40 @@ namespace DungeonGen
             }
         }
 
-        void Eject(int[] indices,Vector3 direction)
+        GameObject Eject(int[] indices,Vector3 direction,SkinnedMeshRenderer skin=null,Transform carriedBy=null)
         {
+            if(!skin)skin=brokenBody;
+            if(indices.Length==0 || !skin)return null;
             var pose=new Mesh();
-            brokenBody.BakeMesh(pose,false);
+            skin.BakeMesh(pose,false);
             pose.GetVertices(posePoints);
             pose.GetNormals(poseNormals);
             pose.GetUVs(0,poseUV);
             Destroy(pose);
-            if(poseNormals.Count!=posePoints.Count || poseUV.Count!=posePoints.Count)return;
+            if(poseNormals.Count!=posePoints.Count || poseUV.Count!=posePoints.Count)return null;
             chipPoints.Clear();
             chipNormals.Clear();
             chipUV.Clear();
             chipFaces.Clear();
             var center=Vector3.zero;
-            var tr=brokenBody.transform;
+            var tr=skin.transform;
+            // BakeMesh(false) has already removed the renderer scale. Reapplying
+            // the FBX's 100x import scale sends the loose bones outside the room.
+            var toWorld=Matrix4x4.TRS(tr.position,tr.rotation,Vector3.one);
             for(int j=0;j<indices.Length;j++)
             {
                 int v=indices[j];
-                var point=tr.TransformPoint(posePoints[v]);
+                var point=toWorld.MultiplyPoint3x4(posePoints[v]);
                 center+=point;
                 chipPoints.Add(point);
                 chipUV.Add(poseUV[v]);
                 chipNormals.Add(tr.TransformDirection(poseNormals[v]));
                 chipFaces.Add(j);
             }
-            for(int j=indices.Length-1;j>=0;j--)chipFaces.Add(j);
+            // Only the torn shell needs a back face. Duplicating closed bones
+            // lets the inverted-hull outline cover their entire surface.
+            if(anatomy==null)
+                for(int j=indices.Length-1;j>=0;j--)chipFaces.Add(j);
             center/=indices.Length;
             for(int i=0;i<chipPoints.Count;i++)chipPoints[i]-=center;
             var chip=new Mesh{name="Dislodged fragment"};
@@ -189,16 +198,23 @@ namespace DungeonGen
             go.transform.SetParent(transform.parent,true);
             go.transform.position=center;
             go.AddComponent<MeshFilter>().sharedMesh=chip;
-            go.AddComponent<MeshRenderer>().sharedMaterial=brokenBody.sharedMaterial;
+            go.AddComponent<MeshRenderer>().sharedMaterial=skin.sharedMaterial;
             go.AddComponent<FallenFragment>().mesh=chip;
             var box=go.AddComponent<BoxCollider>();
-            box.size=Vector3.Max(chip.bounds.size*.65f,Vector3.one*.035f);
+            box.center=chip.bounds.center;
+            box.size=Vector3.Max(chip.bounds.size*(anatomy==null?.65f:.9f),Vector3.one*.035f);
             box.excludeLayers=LayerMask.GetMask("Player","NPC","Projectile","Ignore Raycast");
+            if(carriedBy)
+            {
+                go.transform.SetParent(carriedBy,true);
+                return go;
+            }
             var rb=go.AddComponent<Rigidbody>();
             rb.mass=.28f;
             rb.linearVelocity=direction.normalized*.75f+Vector3.up*.58f+transform.right*(pieces==0?-1:1);
             rb.angularVelocity=transform.forward*6;
             go.AddComponent<DebrisCleanup>().lifetime=9;
+            return go;
         }
     }
 

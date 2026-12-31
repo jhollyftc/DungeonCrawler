@@ -17,11 +17,11 @@ namespace DungeonGen
         bool OnDuty => isActiveAndEnabled && senses && senses.isActiveAndEnabled &&
             !Disarmed && !defeated && (!health || !health.IsDead);
 
-        bool SamePatrol(NpcPerception other,out NpcBrain mate)
+        bool SamePatrol(NpcPerception other,out NpcBrain mate,float range=10f)
         {
             mate=null;
             if(!other || other==senses || other.faction!=senses.faction ||
-               (other.transform.position-transform.position).sqrMagnitude>100)return false;
+               (other.transform.position-transform.position).sqrMagnitude>range*range)return false;
             return other.TryGetComponent(out mate) && mate.OnDuty &&
                 ((goblin && mate.goblin) || (kobold && mate.kobold));
         }
@@ -45,6 +45,23 @@ namespace DungeonGen
             respondAt=Time.time+.25f+distance*.055f;
             nextReply=Time.time+5;
             return true;
+        }
+
+        void HearDistress(Vector3 clue,float distance)
+        {
+            // Supersede queued patrol chatter and clues, but never turn away
+            // from a visible player to pursue an older report.
+            respondAt=0;
+            nextReply=Time.time+5;
+            goblin.Provoke(GoblinBodyLanguage.Aggression.Furious);
+            BreakConversation();
+            if (discovery) LeaveBody();
+            if (senses.SeesTarget || IsAlerted) return;
+
+            body.Stop();
+            senses.ForceAlert(clue,.92f);
+            Enter(State.Investigate,rushingToHelp:true);
+            reactUntil=Time.time+.14f+distance*.025f;
         }
 
         void TickPatrolSignals()

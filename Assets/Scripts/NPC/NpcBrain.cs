@@ -542,14 +542,16 @@ namespace DungeonGen
                 && body.SetDestination(hit.position);
         }
 
-        void WarnAllies(Vector3 threat, bool bodyFound = false)
+        void WarnAllies(Vector3 threat, bool bodyFound = false, float distress = 0)
         {
-            if ((!bodyFound && Time.time < nextCall) || !NpcPerception.HearingEnabled || allyAlertRadius <= 0f) return;
+            if ((!bodyFound && !Disarmed && Time.time < nextCall) || !NpcPerception.HearingEnabled || allyAlertRadius <= 0f) return;
             if (!bodyFound) nextCall = Time.time + 6f;
             bool warned = false;
+            NpcBrain first=null, second=null;
+            float nearest=float.PositiveInfinity, runnerUp=float.PositiveInfinity;
             foreach (var ally in NpcPerception.All)
             {
-                if (ally == null || ally == senses || ally.faction != senses.faction || ally.SeesTarget) continue;
+                if (ally == null || ally == senses || ally.faction != senses.faction || (ally.SeesTarget && distress<=0)) continue;
                 NpcBrain receiver=null;
                 if ((goblin || kobold) && !SamePatrol(ally,out receiver)) continue;
                 if (bodyFound && (receiver.IsInvestigating || receiver.IsAlerted)) continue;
@@ -565,6 +567,27 @@ namespace DungeonGen
                 var clue=loss==0 ? threat : door ?? transform.position;
                 if (door.HasValue) clue.y=ally.transform.position.y;
                 float strength=Mathf.Max(.55f*(1-.55f*loss), ally.investigateThreshold);
+                if (distress>0 && receiver)
+                {
+                    // Everyone who heard the cry runs. Only the nearest two
+                    // voices answer, in order, even in a crowded barracks.
+                    receiver.HearDistress(clue,delta.magnitude);
+                    if (!receiver.talkAudio || !receiver.talkAudio.isActiveAndEnabled ||
+                        receiver.talkAudio.Goblin==null) continue;
+                    if (delta.sqrMagnitude<nearest)
+                    {
+                        second=first;
+                        runnerUp=nearest;
+                        first=receiver;
+                        nearest=delta.sqrMagnitude;
+                    }
+                    else if (delta.sqrMagnitude<runnerUp)
+                    {
+                        second=receiver;
+                        runnerUp=delta.sqrMagnitude;
+                    }
+                    continue;
+                }
                 if(receiver)
                 {
                     if(!receiver.HearWarning(clue,strength,delta.magnitude))continue;
@@ -572,7 +595,15 @@ namespace DungeonGen
                 else ally.ForceAlert(clue,strength);
                 warned = true;
             }
-            if (bodyFound) return;
+            if (first)
+            {
+                var role=second ? GoblinVoice.Response.Lead :
+                    first.senses.SeesTarget ? GoblinVoice.Response.Cover : GoblinVoice.Response.Solo;
+                float end=first.talkAudio.Goblin.AnswerHelp(distress+.1f,role);
+                if (second) end=second.talkAudio.Goblin.AnswerHelp(end+.12f,GoblinVoice.Response.Cover);
+                if (talkAudio) talkAudio.Goblin?.Listen(end+.55f);
+            }
+            if (bodyFound || Disarmed) return;
             if (warned && goblin && TryGetComponent<CreatureAudio>(out var caller)) caller.WarnPack();
             if (warned && melee != null && !melee.Suppressed && !body.IsPlowed &&
                 (threat - transform.position).sqrMagnitude > 5f)
@@ -875,10 +906,10 @@ namespace DungeonGen
 
         // ---------------- Transitions ----------------
 
-        void Enter(State next)
+        void Enter(State next, bool rushingToHelp = false)
         {
             bool pursue = goblin && state == State.Alerted && next == State.Investigate && senses.HasLastKnown;
-            trailUntil = pursue ? Time.time + 6f : 0;
+            trailUntil = pursue || rushingToHelp ? Time.time + 6f : 0;
             trailDirection = pursue ? senses.LastMotion : Vector3.zero;
             if (debugBrain && next != state) Debug.Log($"[NPC] {name}: {state} → {next}.", this);
             bool wandering = state == State.WanderIdle || state == State.WanderWalk;
@@ -900,7 +931,7 @@ namespace DungeonGen
                     break;
                 case State.Investigate:
                     if (kobold) kobold.Sentry = false;
-                    BeginInvestigation(wandering);
+                    BeginInvestigation(wandering && !rushingToHelp);
                     break;
                 case State.Alerted:
                     listenUntil=0;

@@ -104,7 +104,7 @@ namespace DungeonGen
                 var candidate = nearbyProps[i];
                 if (candidate.distance <= limit && candidate.collider.isTrigger &&
                     candidate.collider.TryGetComponent<IInteractable>(out var loot) &&
-                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is RelicPickup || loot is CampaignAction || loot is SoulWell || loot is GrottoBloom || loot is GlowcapPatch || loot is SurveyJournal))
+                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is RelicPickup || loot is CampaignAction || loot is AdaEncounter || loot is SoulWell || loot is GrottoBloom || loot is GlowcapPatch || loot is SurveyJournal))
                 {
                     current = loot;
                     limit = candidate.distance;

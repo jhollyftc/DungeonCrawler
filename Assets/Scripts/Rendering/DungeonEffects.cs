@@ -224,10 +224,11 @@ namespace DungeonGen
             insectIndices.Clear(); vertices.Clear(); indices.Clear(); colors.Clear(); uv.Clear();
             float now = Time.time;
             chipCount=0;
+            // Finish the overlay batch before adding world-space geometry.
+            Viewmodel(cam, now);
             DrawWaves(cam,now);
             DrawPuddles(cam,now);
             DrawChestGlints(now);
-            Viewmodel(cam, now);
             DrawSpells(now);
             DrawElementals(now);
             DrawAfflictions(now);

@@ -375,7 +375,9 @@ namespace DungeonGen
             bool enchanted=melee && melee.isActiveAndEnabled && melee.Equipped && melee.Grip &&
                 melee.Grip.gameObject.activeInHierarchy && Luminous(melee.Equipped.power);
             if (!cutting) sampleCount=0;
-            if (!guarding && !cutting && !enchanted) return;
+            float wet=0;
+            var blade=melee && melee.isActiveAndEnabled ? melee.WetBlade(out wet) : null;
+            if (!guarding && !cutting && !enchanted && !blade && !hasDrips) return;
             if (!ribbon)
             {
                 var child = new GameObject("Sword afterimage");
@@ -397,6 +399,7 @@ namespace DungeonGen
             }
             if (cutting && !melee.RangedSwing) Blade(cam,now);
             if (enchanted) DrawFocus(now);
+            if (blade || hasDrips) DrawBladeDrips(blade,wet,now);
             if (vertices.Count==0) return;
             trailMesh.Clear();
             trailMesh.SetVertices(vertices); trailMesh.SetColors(colors); trailMesh.SetUVs(0,uv);

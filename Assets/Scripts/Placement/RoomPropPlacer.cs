@@ -97,7 +97,8 @@ namespace DungeonGen
             var doorRoomCells = new HashSet<Vector3Int>();
             // Include the return route in the same connected floor check as a door.
             if(gen.Refuge!=null && room.Contains(gen.Refuge.cell))doorRoomCells.Add(gen.Refuge.cell);
-            if(gen.Passage!=null && room.Contains(gen.Passage.cell))doorRoomCells.Add(gen.Passage.cell);
+            if(gen.Ascent!=null && room.Contains(gen.Ascent.cell))doorRoomCells.Add(gen.Ascent.cell);
+            if(gen.Descent!=null && room.Contains(gen.Descent.cell))doorRoomCells.Add(gen.Descent.cell);
             if(gen.Road!=null && room.Contains(gen.Road.cell))doorRoomCells.Add(gen.Road.cell);
             foreach (var door in gen.Doors)
             {

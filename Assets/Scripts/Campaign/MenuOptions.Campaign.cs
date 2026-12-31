@@ -5,14 +5,15 @@ namespace DungeonGen
 {
     internal sealed partial class MenuOptions
     {
-        RectTransform campaign,preview;
+        RectTransform campaign,preview,memories;
+        Button rehearse;
         Text location, heading;
         Button resumeStory, beginStory, practice;
         bool replacing;
 
         internal void SetupCampaign(MainMenuController menu)
         {
-            campaign = Panel(home.parent, "Campaign", 556);
+            campaign = Panel(home.parent, "Campaign", Debug.isDebugBuild ? 678 : 556);
             heading = Label(campaign, "C A M P A I G N", 0, 211, 570, 39, ivory);
             Rule(campaign, 157);
             location = Label(campaign, "", 0, 102, 588, 23, jade);
@@ -35,11 +36,47 @@ namespace DungeonGen
                 location.text = "Replace your saved campaign?";
                 resumeStory.gameObject.SetActive(false);
                 practice.gameObject.SetActive(false);
+                if(rehearse)rehearse.gameObject.SetActive(false);
                 beginStory.GetComponent<Text>().text = "REPLACE SAVE";
             });
             SetupPreview(menu);
-            Rule(campaign, -166);
-            Action(campaign, "B A C K", 0, -219, 310, Back);
+            if(Debug.isDebugBuild)SetupMemories(menu);
+            Rule(campaign, rehearse?-228:-166);
+            Action(campaign, "B A C K", 0, rehearse?-280:-219, 310, Back);
+        }
+
+        void SetupMemories(MainMenuController menu)
+        {
+            int index=0;
+            memories=Panel(home.parent,"Test memories",648);
+            Label(memories,"TEST MEMORIES",0,264,565,38,ivory);
+            Label(memories,"Story spoilers    ·    No campaign progress",0,213,570,22,gold);
+            Rule(memories,173);
+            var count=Label(memories,"",0,116,360,23,jade);
+            var title=Label(memories,"",0,53,587,34,ivory);
+            var place=Label(memories,"",0,-3,569,23,gold);
+            void Show(int step)
+            {
+                var all=MemorySession.Chapters;
+                index=(index+step+all.Length)%all.Length;
+                count.text=$"MEMORY   {index+1:00}   /   {all.Length:00}";
+                title.text=all[index].title;
+                place.text=all[index].place;
+            }
+            Action(memories,"‹",-209,117,104,()=>Show(-1)).GetComponent<Text>().fontSize=52;
+            Action(memories,"›",209,117,104,()=>Show(1)).GetComponent<Text>().fontSize=52;
+            Label(memories,"WASD   Move     ·     Mouse   Look     ·     E   Interact",0,-69,600,21,jade);
+            var play=Action(memories,"ENTER MEMORY",0,-151,494,()=>
+                MemorySession.Preview(index,menu,memories));
+            Rule(memories,-207);
+            Action(memories,"B A C K",0,-262,310,Back);
+            rehearse=Action(campaign,"TEST MEMORIES",0,-187,470,()=>
+            {
+                campaign.gameObject.SetActive(false);
+                memories.gameObject.SetActive(true);
+                Show(0);
+                play.Select();
+            });
         }
 
         void SetupPreview(MainMenuController menu)
@@ -55,9 +92,14 @@ namespace DungeonGen
             var regions=Label(preview,"Regions",0,-7,582,23,jade);
             Label(preview,"Seed",-206,-88,106,24,gold);
             var box=Tint(Rect(preview,"Seed value",-40,-88,206,52),new Color32(24,37,38,255));
+            box.raycastTarget=true;
             var entry=box.gameObject.AddComponent<InputField>();
             entry.targetGraphic=box;
             entry.textComponent=Label(box.transform,"",0,0,195,25,ivory);
+            entry.selectionColor=new Color32(83,196,182,105);
+            entry.customCaretColor=true;
+            entry.caretColor=ivory;
+            entry.caretWidth=2;
             entry.contentType=InputField.ContentType.IntegerNumber;
             entry.characterLimit=11;
             entry.text=Random.Range(100000,999999).ToString();
@@ -75,7 +117,7 @@ namespace DungeonGen
                 var d=atlas.At(depth);
                 number.text=$"Depth {depth:00}   /   {DepthAtlas.Finale}";
                 name.text=d.title;
-                chapter.text=atlas.For(d).title+(atlas.Playable(depth)?"":"   ·   Preview");
+                chapter.text=atlas.For(d).title+(depth==4?"   ·   Shift+F2 to visit Ada":atlas.Playable(depth)?"":"   ·   Preview");
                 enter.interactable=int.TryParse(entry.text,out int seed);
                 if(!enter.interactable){regions.text="Enter a valid whole number for the seed";return;}
                 var picks=DungeonGenerator.DrawRegions(d.count,d.regions.FindAll(r=>r.definition && r.weight>0 && r.minDepth<=depth),
@@ -114,6 +156,11 @@ namespace DungeonGen
             resumeStory.gameObject.SetActive(saved != null);
             beginStory.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, saved == null ? 9 : -44);
             practice.gameObject.SetActive(true);
+            if(rehearse)
+            {
+                rehearse.gameObject.SetActive(true);
+                rehearse.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,saved==null?-154:-187);
+            }
             practice.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, saved == null ? -85 : -118);
             (saved == null ? beginStory : resumeStory).Select();
         }

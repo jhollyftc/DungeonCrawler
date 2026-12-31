@@ -93,7 +93,7 @@ MonoBehaviour:
     id: 3
     chapter: 0
     campaignReady: 1
-    objective: Defeat the Warden
+    objective: Find the Warden’s register
     guardian: Prison Warden
     reward: 8
     generation: {fileID: 0}

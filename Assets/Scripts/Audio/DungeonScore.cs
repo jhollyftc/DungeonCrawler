@@ -28,7 +28,7 @@ namespace DungeonGen
         CampaignPlayer campaign;
         DungeonGenerator floor;
         System.Random random;
-        Cue current=Cue.Rest, location=Cue.Rest;
+        Cue current=Cue.Rest, tailCue=Cue.Rest, location=Cue.Rest;
         Cue exploration=Cue.Deep;
         float next, entered, ending, gain, dangerUntil, alertedAt, heavyUntil, hitUntil;
         int count;
@@ -69,7 +69,7 @@ namespace DungeonGen
             floor=null;
             if(source)source.Stop();
             if(tail)tail.Stop();
-            current=location=Cue.Rest;
+            current=tailCue=location=Cue.Rest;
             exploration=Cue.Deep;
             gain=count=0;
             clarity=1;
@@ -116,6 +116,21 @@ namespace DungeonGen
             return attackers>=3?Cue.Horde:Cue.Fight;
         }
         static bool Exploring(Cue cue)=>cue is Cue.Stone or Cue.Deep;
+
+        void SwapVoices()
+        {
+            (source,tail)=(tail,source);
+            (current,tailCue)=(tailCue,current);
+        }
+
+        // Rest has no clip or cursor. A short passage can end while the other
+        // voice is still fading, just as another threat interrupts the fade.
+        void Remember(float advance)
+        {
+            if(current!=Cue.Rest && source.isPlaying)
+                cursor[(int)current]=source.time+advance;
+        }
+
         // Keep the current voice intact while the other stream seeks.
         void Play(Cue cue,float now,float volume)
         {
@@ -128,27 +143,24 @@ namespace DungeonGen
             bool danger=Dangerous(cue);
             // A new threat can interrupt a room fade. Keep the louder voice
             // and, if combat just resumed, reverse the fade without seeking.
-            if(tail.isPlaying && tail.clip==clip){
-                cursor[(int)current]=source.time+1.25f;
-                (source,tail)=(tail,source);
+            if(tail.isPlaying && tailCue==cue){
+                Remember(1.25f);
+                SwapVoices();
                 tailVolume=tail.volume;
                 gain=2f/PI*Asin(Clamp01(source.volume/Max(.0001f,volume*Trim[i]*clarity)));
-                current=cue;
                 started=now;
                 duration=1.25f;
                 ending=cue==Cue.Sanctuary?float.PositiveInfinity:now+clip.length-source.time-.3f;
                 return;
             }
-            if(tail.isPlaying && tail.volume>source.volume){
-                cursor[(int)current]=source.time;
-                (source,tail)=(tail,source);
-                current=(Cue)System.Array.IndexOf(clips,source.clip);
+            if(tailCue!=Cue.Rest && tail.isPlaying && tail.volume>source.volume){
+                Remember(0);
+                SwapVoices();
             }
             duration=danger?1.25f:!source.isPlaying?2.6f:Dangerous(current)?3.1f:3.8f;
-            if(current!=Cue.Rest && source.isPlaying)
-                cursor[(int)current]=source.time+duration;
+            Remember(duration);
             tail.Stop();
-            (source,tail)=(tail,source);
+            SwapVoices();
             tailVolume=tail.volume;
             float start=cursor[i];
             if(start>clip.length-18)start=0;
@@ -248,9 +260,8 @@ namespace DungeonGen
             }
             if(!source.isPlaying){
                 retryAt[(int)current]=now+15;
-                if(tail.isPlaying){
-                    (source,tail)=(tail,source);
-                    current=(Cue)System.Array.IndexOf(clips,source.clip);
+                if(tailCue!=Cue.Rest && tail.isPlaying){
+                    SwapVoices();
                     gain=1;
                     ending=now+Min(20,source.clip.length-source.time);
                 }else{
@@ -270,8 +281,9 @@ namespace DungeonGen
                 if(now>=ending){
                     // Rotate after a complete passage, resume after interruptions.
                     if(Exploring(current))exploration=current==Cue.Deep?Cue.Stone:Cue.Deep;
-                    cursor[(int)current]=source.time;
+                    Remember(0);
                     source.Stop();
+                    tail.Stop();
                     current=Cue.Rest;
                     next=now+Range(5,11);
                     return;

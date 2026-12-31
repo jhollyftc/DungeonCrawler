@@ -109,6 +109,13 @@ namespace DungeonGen
 
         public void Back()
         {
+            if(memories && memories.gameObject.activeSelf)
+            {
+                memories.gameObject.SetActive(false);
+                ShowCampaign();
+                rehearse.Select();
+                return;
+            }
             if(preview && preview.gameObject.activeSelf)
             {
                 preview.gameObject.SetActive(false);

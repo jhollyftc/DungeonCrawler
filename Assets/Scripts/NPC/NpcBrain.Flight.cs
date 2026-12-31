@@ -5,9 +5,26 @@ namespace DungeonGen
 {
     public partial class NpcBrain
     {
-        [Range(0,1)] public float goblinFlightChance=.12f;
+        [Range(0,1)] public float goblinFlightChance=.16f;
         public bool Disarmed { get; private set; }
         bool courageTested, hiding;
+        internal bool CourageTested=>courageTested;
+        internal bool CalledForHelp=>calledForHelp;
+
+        // Loot already exists in the expedition. Do not reroll courage or
+        // create another copy of a surrendered weapon when returning.
+        internal void RestoreFlight(bool tested,bool disarmed,bool alreadyCalled,Transform player)
+        {
+            courageTested=tested || disarmed;
+            if(!disarmed)return;
+            Disarmed=true;
+            calledForHelp=alreadyCalled;
+            pursuer=player;
+            lastPursuer=player.position;
+            escapePath=new NavMeshPath();
+            if(TryGetComponent<NpcHitReactions>(out var gear))gear.RestoreDisarmed();
+        }
+
         float pushedUntil, nextRoute;
         Transform pursuer;
         NavMeshPath escapePath;
@@ -15,6 +32,10 @@ namespace DungeonGen
         Vector3 lastRouteOrigin, blockedDirection;
         float avoidUntil;
         static int coverMask;
+        NpcBrain refuge, blockedRefuge;
+        Vector3 lastPursuer, lastSeenThreat;
+        float retryRefugeAt, nextSearch, seekUntil;
+        bool calledForHelp;
 
         internal bool ShieldPush(Transform source, Vector3 away)
         {
@@ -35,6 +56,82 @@ namespace DungeonGen
             return true;
         }
 
+        // A guard behind a wall is a possible destination, not yet a listener.
+        // Keep the runner committed to a safe route until the guard moves or
+        // the way is blocked. A closed gate can still have navmesh under it.
+        bool SeekHelp(Vector3 here, Vector3 away)
+        {
+            if (Time.time<nextSearch) return false;
+            var agent=body.Agent;
+            if (refuge && (body.IsBlocked || (here-lastRouteOrigin).sqrMagnitude<.04f))
+            {
+                blockedRefuge=refuge;
+                retryRefugeAt=Time.time+4;
+            }
+            NpcBrain best=null;
+            float cost=26;
+            var danger=LimestoneGrotto.Feet(pursuer);
+            foreach (var other in NpcPerception.All)
+            {
+                if (!SamePatrol(other,out var mate,20) || !mate.goblin) continue;
+                Vector3 goal=mate.transform.position, delta=goal-here;
+                if (Mathf.Abs(delta.y)>1.8f) continue;
+                if (delta.sqrMagnitude<=3.5f*3.5f && CreatureSight.Clear(
+                    here+Vector3.up*senses.eyeHeight,goal+Vector3.up*other.eyeHeight,
+                    coverMask))
+                {
+                    calledForHelp=true;
+                    if (talkAudio && talkAudio.isActiveAndEnabled && talkAudio.Goblin != null)
+                        talkAudio.Goblin.CallForHelp(Rally);
+                    else Rally(1.7f);
+                    break;
+                }
+                if (mate==blockedRefuge && Time.time<retryRefugeAt) continue;
+                float bias=mate==refuge ? -2 : 0;
+                if (delta.magnitude+bias>=cost ||
+                    !agent.CalculatePath(goal,escapePath) || escapePath.status!=NavMeshPathStatus.PathComplete) continue;
+                int count=escapePath.GetCornersNonAlloc(escapeCorners);
+                if (count<2 || count==escapeCorners.Length) continue;
+                if (Vector3.Dot((escapeCorners[1]-here).normalized,away.normalized)<-.48f) continue;
+                float length=bias;
+                for (int i=1;i<count;i++)
+                {
+                    Vector3 from=escapeCorners[i-1], leg=escapeCorners[i]-from;
+                    float t=Mathf.Clamp01(Vector3.Dot(danger-from,leg)/Mathf.Max(.001f,leg.sqrMagnitude));
+                    // Don't double back through the player's melee range around a bend.
+                    if ((from+leg*t-danger).sqrMagnitude<Mathf.Min(4,away.sqrMagnitude*.8f))
+                    {
+                        length=float.PositiveInfinity;
+                        break;
+                    }
+                    length+=leg.magnitude;
+                }
+                if (length<cost) { best=mate; cost=length; }
+            }
+            if (best && !calledForHelp)
+            {
+                var target=best.transform.position;
+                if ((refuge==best && agent.hasPath && !body.HasArrived &&
+                     (agent.destination-target).sqrMagnitude<1) || body.SetDestination(target))
+                {
+                    hiding=false;
+                    lastRouteOrigin=here;
+                    refuge=best;
+                    return true;
+                }
+            }
+            if (refuge) body.Stop();
+            refuge=null;
+            nextSearch=Time.time+1.5f;
+            return false;
+        }
+
+        void Rally(float callSeconds)
+        {
+            if (isActiveAndEnabled && !health.IsDead)
+                WarnAllies(lastSeenThreat, distress:callSeconds);
+        }
+
         bool CheckFlight()
         {
             if (!Disarmed)
@@ -46,10 +143,13 @@ namespace DungeonGen
                 if (!pursuer && vis && vis.TryGetComponent<PlayerRoomTracker>(out var tracker)) pursuer=tracker.player;
                 if (!pursuer) return false;
                 Disarmed=true;
-                if (TryGetComponent<NpcCombatAudio>(out var voice)) voice.Goblin?.Retreat();
+                lastPursuer=pursuer.position;
+                lastSeenThreat=senses.HasLastKnown ? senses.LastKnownPosition : transform.position;
+                seekUntil=Time.time+12;
+                if (talkAudio) talkAudio.Goblin?.Retreat();
                 goblin.Combat?.Interrupt();
                 goblin.Personality?.Stop(true);
-                if (melee.IsSwinging) melee.CancelSwing();
+                if (melee && melee.IsSwinging) melee.CancelSwing();
                 strikeTarget=null;
                 body.Stop();
                 gear.DropEquipment(new DamageInfo{direction=-transform.forward,impulse=2});
@@ -61,9 +161,27 @@ namespace DungeonGen
             float distance=away.magnitude;
             nextRoute=Time.time+.55f;
             if (coverMask==0) coverMask=LayerMask.GetMask("Default","Props","Doors","DoorBarred","Destructible");
-            bool Hidden(Vector3 p)=>Physics.Linecast(threat+Vector3.up*.6f,p+Vector3.up*1.05f,
-                coverMask,QueryTriggerInteraction.Ignore);
-            if (distance>4 && (Hidden(here) || distance>16))
+            bool Hidden(Vector3 p)=>!CreatureSight.Clear(threat+Vector3.up*.6f,p+Vector3.up*1.05f,coverMask);
+            bool visible=distance<=16 && !Hidden(here);
+            Vector3 pursuit=Vector3.ProjectOnPlane(threat-lastPursuer,Vector3.up);
+            lastPursuer=threat;
+            if (visible)
+            {
+                lastSeenThreat=threat;
+                seekUntil=Time.time+12;
+            }
+
+            // Finish a run around a corner, but don't wake a hidden goblin
+            // for every passing patrol once the chase has gone cold.
+            bool runningToHelp=!calledForHelp && Time.time<seekUntil && SeekHelp(here,away);
+            // Being near a retreating goblin isn't a chase. The pursuer must
+            // actually advance behind it, on the same level with clear sight.
+            if (visible && distance<4.5f && distance>.05f && talkAudio &&
+                Mathf.Abs(LimestoneGrotto.Feet(pursuer).y-here.y)<1.6f &&
+                Vector3.Dot(pursuit,away)>.16f*distance && Vector3.Dot(transform.forward,away)>.12f*distance)
+                talkAudio.Goblin?.Plead();
+            if (runningToHelp) return true;
+            if (distance>4 && !visible)
             {
                 if (!hiding) body.Stop();
                 hiding=true;

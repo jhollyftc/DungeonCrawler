@@ -29,6 +29,11 @@ namespace DungeonGen
         void LateUpdate()
         {
             if (!embers) return;
+            if (health && health.Wear && health.Wear.Headless)
+            {
+                embers.enabled=false;
+                return;
+            }
             float dt = Time.deltaTime;
             bool dead = health && health.IsDead;
             Transform eye = !dead && senses ? senses.VisibleTargetEye : null;

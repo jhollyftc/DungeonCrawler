@@ -11,7 +11,21 @@ namespace DungeonGen
     [Serializable]
     internal sealed class ExpeditionMemory
     {
-        public int seed, depth;
+        public int seed, depth, generationVersion;
+        // Links are wall positions in grid coordinates, independent of the
+        // direction of travel. Old saves derive both from the original seed.
+        [Serializable]
+        internal struct Link
+        {
+            public Vector3Int cell,direction;
+            public Link(DescentPort port)
+            {
+                cell=port?.cell??default;
+                direction=port?.direction??default;
+            }
+            internal bool Matches(Vector3Int c,Vector3Int d)=>cell==c && direction==d;
+        }
+        public Link up,down;
         public Vector3 feet;
         public float facing;
         public List<Change> changes=new();
@@ -24,7 +38,7 @@ namespace DungeonGen
         public Vector3 wellPoint,wellFacing;
         public bool wellSpent,legacyAscent,recipeRooms;
         public bool Valid(Campaign.Record run)=>Valid(run.depth,run.seed);
-        internal bool Valid(int d,int s)=>depth==d && seed==s &&
+        internal bool Valid(int d,int s)=>depth==d && seed==s && generationVersion is >=0 and <=Campaign.SaveVersion &&
             float.IsFinite(wellPoint.sqrMagnitude) && float.IsFinite(wellFacing.sqrMagnitude) &&
             wardenLife>=0 && float.IsFinite(wardenLife) && float.IsFinite(wardenPosition.sqrMagnitude) &&
             float.IsFinite(feet.sqrMagnitude) && float.IsFinite(facing) && changes!=null && loose!=null &&
@@ -36,6 +50,7 @@ namespace DungeonGen
         {
             public int key;
             public bool gone, locked, open, gathered;
+            public bool courageTested, disarmed, calledForHelp;
             public float value;
             public Vector3 at;
             public Quaternion rotation;
@@ -168,7 +183,9 @@ namespace DungeonGen
         internal ExpeditionMemory Remember(Vector3 feet,bool bank)
         {
             var run=Campaign.Run;
-            var data=new ExpeditionMemory {seed=run.seed,depth=run.depth,feet=feet,
+            var data=new ExpeditionMemory {seed=run.seed,depth=run.depth,
+                generationVersion=run.memory?.generationVersion??Campaign.SaveVersion,
+                up=new(vis.Generator.Ascent),down=new(vis.Generator.Descent),feet=feet,
                 wellPoint=run.wellPoint,wellFacing=run.wellFacing,wellSpent=run.wellSpent,legacyAscent=run.legacyAscent,recipeRooms=vis.Generator.Config.recipeRooms,
                 facing=user.eulerAngles.y,chart=map?map.CopySurvey():null};
             data.mapped=vis.Generator.SecretMapped;
@@ -196,6 +213,12 @@ namespace DungeonGen
                         case Health h:
                             row.gone=h.IsDead;
                             row.value=h.Current;
+                            if(h.TryGetComponent<NpcBrain>(out var brain))
+                            {
+                                row.courageTested=brain.CourageTested;
+                                row.disarmed=brain.Disarmed;
+                                row.calledForHelp=brain.CalledForHelp;
+                            }
                             row.open=!h.TryGetComponent<SkeletonAmbush>(out var ambush) || ambush.Rising;
                             if(!row.gathered && !row.gone && !moved && row.value==h.max && !h.GetComponent<NpcBrain>())continue;
                             break;
@@ -294,6 +317,8 @@ namespace DungeonGen
                         if(row.open && h.TryGetComponent<SkeletonAmbush>(out var ambush))ambush.RestoreAwake();
                         h.SyncLife(row.value);
                         Place(h,row.at,row.rotation);
+                        if((row.courageTested || row.disarmed) && h.TryGetComponent<NpcBrain>(out var brain))
+                            brain.RestoreFlight(row.courageTested,row.disarmed,row.calledForHelp,user);
                         break;
                     case ChestHinge chest:
                         if(row.value>=2)

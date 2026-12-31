@@ -159,7 +159,7 @@ namespace DungeonGen
             float range=delta.magnitude;
             var toward=range>.01f?delta/range:heading;
             bool clear=Abs(eye.position.y-p.y)<2.15f &&
-                !Physics.Linecast(p+up*1.08f,eye.position,solid,QueryTriggerInteraction.Ignore);
+                CreatureSight.Clear(p+up*1.08f,eye.position,solid);
             lost=clear?0:lost+dt;
             if(player.IsDead || lost>.53f || range>8 || Time.time-born>12f){
                 Disperse(-heading);return;
@@ -207,7 +207,8 @@ namespace DungeonGen
                     if(!landed && age>=Contact){
                         landed=true;
                         strikes++;
-                        if(clear && range<2.13f && Vector3.Dot(locked,toward)>.75f){
+                        if(clear && range<2.13f && Vector3.Dot(locked,toward)>.75f &&
+                            !Physics.Linecast(p+up*1.08f,eye.position,solid,QueryTriggerInteraction.Ignore)){
                             player.TakeDamage(new DamageInfo{instigator=gameObject,type=DamageType.Melee,
                                 direction=locked,point=eye.position-up*.26f,amount=9,poiseDamage=12,impulse=1.35f});
                             if(player.LastOutcome==DamageOutcome.Parried){Disperse(-locked);return;}

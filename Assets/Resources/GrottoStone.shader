@@ -17,7 +17,14 @@ Shader "Dungeon/Grotto limestone"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Assets/Shaders/GrottoAir.hlsl"
+            // Match the ordinary hallway kit's light bands and fire bounce.
+            static const half _Bands=1.81h, _BandSoftness=1, _ShadowSoftness=.7h;
+            static const half _SpecPower=9, _SpecSoftness=.3h;
+            static const half3 _ShadowTint=half3(.13,.13,.13);
+            float4 _DungeonFireReturn;
+            #include "Assets/Shaders/DungeonLighting.hlsl"
             CBUFFER_START(UnityPerMaterial)
+            float _PortalRun;
             float4 _CaveAxis;
             float _CaveStart;
             float4 _Origin;
@@ -87,6 +94,18 @@ Shader "Dungeon/Grotto limestone"
                 LIGHT_LOOP_END
                 float rim=saturate(dot(n,view));
                 float3 col=(lit*base+shine)*lerp(.46,1,smoothstep(.03,.28,rim));
+                // All three surfaces (chipped arch, rubble and tunnel lining)
+                // share the same field, including the seams between separate meshes.
+                float depth=dot(p,_CaveAxis.xyz)+_PortalRun;
+                if(_PortalRun>0 && depth<4.8){
+                    half3 diffuse,spec;
+                    DungeonLighting(i.world,i.pos,n,view,.16h,half3(.03,.03,.03),diffuse,spec);
+                    // The grey kit texture has a midtone of 59/255 in sRGB.
+                    half3 ashlar=half3(.051,.046,.043)*(.52+.42*b+.27*c+.21*grain);
+                    half3 dressed=(ashlar*diffuse+spec)*lerp(.36,1,smoothstep(.025,.25,rim));
+                    float limestone=smoothstep(.42,4.25,depth+.74*(b-.5)+.27*(c-.5));
+                    col=lerp(dressed,col,limestone);
+                }
                 return half4(lerp(MixFog(col,i.fog), GrottoMist(col,i.world,_CaveAxis,_CaveStart),
                     GrottoImmersion(_CaveAxis,_CaveStart)),1);
             }

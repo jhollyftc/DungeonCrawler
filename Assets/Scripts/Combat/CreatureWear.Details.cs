@@ -60,7 +60,7 @@ namespace DungeonGen
                     OneShotAudioPool.Play(Resources.Load<AudioClip>("BoneStir"),p,.18f,.9f,null,AudioSpatial.Default);
                     nextRattle=Time.time+.72f;
                 }
-                BreakSection(band,hit);
+                if(hide!=Hide.Bone)BreakSection(band,hit);
             }
             if(hide!=Hide.Flesh && hide!=Hide.Gel)
                 Shed?.Invoke(hide,p,transform.position.y,hit.direction,default,life.Strain);

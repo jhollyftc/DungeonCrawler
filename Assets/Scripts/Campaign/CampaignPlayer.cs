@@ -287,8 +287,9 @@ namespace DungeonGen
             var r=Campaign.Run;
             if(!HandsFree || !Sheltered || !r.CanStart(depth))return;
             if(depth==2 && wing.Connected && !r.LegacyWalk){PlayerMessage.Show("Take the long stair through the ward");return;}
-            if(!FloorTransition.Begin(1,depth,r.seed,.62f))return;
-            Campaign.Depart(gameObject,depth,r.seed);
+            int seed=r.onFoot ? r.Landing(depth)?.seed??DungeonExitPortal.DeriveSeed(r.seed,depth) : r.seed;
+            if(!FloorTransition.Begin(1,depth,seed,.62f))return;
+            Campaign.Depart(gameObject,depth,seed);
         }
 
         void LateUpdate()

@@ -304,9 +304,9 @@ namespace DungeonGen
             LandSweep();
         }
 
-        internal void PoseImpact()
+        internal void PoseImpact(float halfArc=0)
         {
-            if (PoseDriven && IsSwinging) LandSweep();
+            if (PoseDriven && IsSwinging) ResolveSwing(halfArc);
         }
 
         void AnimationSweepTimedOut()
@@ -373,7 +373,8 @@ namespace DungeonGen
         }
 
         // NPC path: the timed landing of a TryAttack() swing.
-        void LandSweep()
+        void LandSweep()=>ResolveSwing(0);
+        void ResolveSwing(float halfArc)
         {
             // The sweep runs FIRST, while IsSwinging is still true. That ordering matters: a
             // victim's guard mitigates INSIDE TakeDamage, which happens inside DoSweep, and a
@@ -383,7 +384,7 @@ namespace DungeonGen
             // it had connected.
             // Resolve cover first, so a killing blow cannot also hit the
             // player behind it just because PhysX returned that collider last.
-            if (!StrikeCover()) DoSweep();
+            if (!StrikeCover()) DoSweep(halfArc);
 
             // Still swinging = nobody interrupted us, so resolve normally. If a guard
             // cancelled during the sweep, CancelSwing has already set recovery and raised

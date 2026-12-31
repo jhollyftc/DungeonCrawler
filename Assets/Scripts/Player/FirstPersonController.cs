@@ -368,7 +368,12 @@ namespace DungeonGen
                 if (Input.GetKeyDown(KeyCode.End)) warpTypeIndex = (warpTypeIndex + 1) % WarpTargetCount;
                 if (Input.GetKeyDown(KeyCode.F2))
                 {
-                    if (warpTypeIndex < warpRoomTypes.Length) WarpToRoomType(warpRoomTypes[warpTypeIndex]);
+                    if (dungeon && dungeon.config.depth==4 && !CoopSession.Live &&
+                        (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+                    {
+                        if(!VisitAda())PlayerMessage.Show("No clear place beside the ration list.");
+                    }
+                    else if (warpTypeIndex < warpRoomTypes.Length) WarpToRoomType(warpRoomTypes[warpTypeIndex]);
                     else WarpToSpace(warpTypeIndex - warpRoomTypes.Length);
                 }
             }
@@ -747,6 +752,33 @@ namespace DungeonGen
             verticalVelocity = 0;
         }
 
+        internal bool VisitAda()
+        {
+            if (Campaign.Active || CoopSession.Live || !dungeon || dungeon.config.depth!=4) return false;
+            var scene=dungeon.GetComponentInChildren<AdaEncounter>();
+            if (!scene || !scene.Ada) return false;
+            var ada=scene.Ada.transform;
+            var mask=LayerMask.GetMask("Default","Props","Doors","DoorBarred","Destructible");
+            foreach(float offset in new[]{.32f,0,.65f,-.21f})
+            {
+                var at=ada.position-ada.forward*1.6f+ada.right*offset;
+                if(!NavMesh.SamplePosition(at,out var ground,.4f,NavMesh.AllAreas))continue;
+                var p=ground.position;
+                if(Physics.CheckCapsule(p+Vector3.up*(cc.radius+.08f),p+Vector3.up*(cc.height-cc.radius),
+                    cc.radius,mask,QueryTriggerInteraction.Ignore))continue;
+                cc.enabled=false;
+                transform.position=p+Vector3.up*(cc.height*.5f+.06f)-transform.TransformVector(cc.center);
+                transform.rotation=Quaternion.LookRotation(Vector3.ProjectOnPlane(ada.position+ada.right*.14f-p,Vector3.up));
+                cc.enabled=true;
+                FaceOpening(16);
+                externalVelocity=Vector3.zero;
+                verticalVelocity=0;
+                scene.Rehearse();
+                return true;
+            }
+            return false;
+        }
+
         int nextRegion;
         internal void PreviewRegion()
         {
@@ -900,6 +932,7 @@ namespace DungeonGen
                 "F11 - Visit next region\n" +
                 "Home/End - Warp Target Room +/-\n" +
                 "F2 - Warp to Target Room\n" +
+                (dungeon && dungeon.config.depth==4 && !CoopSession.Live ? "Shift+F2 - Visit Ada\n" : "") +
                 "F10 - Limestone cavern / return\n" +
                 "M - Map\n" +
                 "P - Path to Exit\n" +

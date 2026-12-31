@@ -1580,13 +1580,22 @@ namespace DungeonGen
         }
 
         float Wear() => 1 - Mathf.InverseLerp(12, 75, Time.time - bloodTime);
+        float Freshness() => 1 - Mathf.InverseLerp(2, 20, Time.time - bloodTime);
+
+        // A single blow, even a heavy finishing cut, can stain but can't drip.
+        internal Renderer WetBlade(out float wet)
+        {
+            wet = Mathf.InverseLerp(1.74f, 2.85f, (deposits.x + deposits.y + deposits.z) * Wear()) * Freshness();
+            return wet > .06f && bladeRenderer && bladeRenderer.enabled &&
+                bladeRenderer.gameObject.activeInHierarchy ? bladeRenderer : null;
+        }
 
         void UpdateBladeBlood()
         {
             if (deposits == Vector3.zero || !bladeRenderer || Time.time < nextDry) return;
             nextDry = Time.time + .08f;
             var amount = deposits * Wear();
-            float fresh = 1 - Mathf.InverseLerp(2, 20, Time.time - bloodTime);
+            float fresh = Freshness();
             bladeProperties ??= new MaterialPropertyBlock();
             bladeRenderer.GetPropertyBlock(bladeProperties);
             bladeProperties.SetVector(BloodId, new Vector4(amount.x, amount.y, amount.z, fresh));

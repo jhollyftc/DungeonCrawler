@@ -1,0 +1,56 @@
+FORGOTTEN — THE KEEPER OF NAMES
+Tom Moss | ElevenLabs voice session
+Voice ID | RvkTdIwoi5JhIEEpMJ9q
+
+Use this voice for every take, including the reunion. Copy only the lines beginning with a tag.
+Spell Ada normally with this voice. The first syllable rhymes with "day" in the selected takes.
+Tom is trying to reassure his sister. Let the fear slip through only occasionally.
+Keep the voice dry. The game supplies the knocks and ghostly effects.
+Times are performance targets for the spoken lines.
+
+DEPTH 1 — THE LOWER CELLS
+
+01  Ada.wav  |  0.7–1.0 s
+[softly, hopeful] Ada?
+
+02  AdaAgain.wav  |  1.8–2.4 s
+[calling out, worried] Ada! [softer] Can you hear me?
+
+03  Intro.wav  |  3.8–4.1 s
+[anxious] Have you seen my sister? Ada. She’s eight. [a little shy] I’m Tom.
+
+04  Rest.wav  |  2.6–3.3 s
+[quietly, confiding] She knocks on the wall when she’s scared.
+
+DEPTH 2 — THE GAOLERS’ WALK
+
+05  Call.wav  |  3.2–3.5 s
+[gently explaining] Two means “Are you there?” [reassuringly] Three means “I’m here.”
+
+06  Thanks.wav  |  3.0–3.5 s
+[relieved] That’s it. [softly, smiling] Now she knows she isn’t alone.
+
+07  Counting.wav  |  4.4–4.9 s
+[playfully serious] First to fall asleep loses. [sheepishly] Sometimes I’d pretend, just so she’d win.
+
+DEPTH 3 — THE HIGH GALLERY
+
+08  Transfer.wav  |  4.4–4.9 s
+[matter-of-fact] They moved me. [worried] Ada’s still back there. [voice softens] How will she hear me now?
+
+08a  Warden.wav  |  2.6–3.1 s
+[quietly, a sudden thought] The Warden knows where everyone is.
+
+08b  Book.wav  |  2.6–3.1 s
+[explaining, a little hopeful] He writes it all down in a big book.
+
+08c  Request.wav  |  3.0–3.5 s
+[tentatively] Could you look for her? [short pause] [softly pleading] Please?
+
+FINAL SCENE — FUTURE PICKUPS
+
+09  Ending.wav  |  2–3 s
+[chuckles] [teasing warmly] You counted too fast.
+
+10  EndingLaugh.wav  |  Separate laugh only, for editing
+[chuckles softly]

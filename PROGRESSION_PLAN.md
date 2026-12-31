@@ -2,7 +2,7 @@
 
 **Design roadmap · Contains story spoilers · Playtest through Depth 3 · Full campaign through Depth 20**
 
-**Phase 7A.2 — Organic Prop Placement is complete.** All 15 procedural room types now arrange related furniture and small props around a purpose on the existing 3 m grid. [Compare the rooms](AssetReview/OrganicRooms/Rooms.html) or [review the placement checks](AssetReview/OrganicRooms/Review.md). The campaign stays capped at the Warden on Depth 3. **Play → Test Dungeon** offers all 20 profiles as independent, seeded previews. Phase **7B** generalizes two-way travel and expedition records before opening deeper campaign routes.
+**[Phase 10 — Memories](PHASE_10_MEMORIES.md)** is in playable rehearsal. Use **Play → Test Memories** for the eleven isolated scenes, including the ending. In the campaign *Wet Ink* is playable at the Warden’s desk and through the Second Roll in Sanctuary. Phase 9E remains available in Test Dungeon. [The Answering Knock](STORY_PROGRESSION_PROPOSAL.md) covers the solo campaign through the Warden on Depth 3. **Play → Test Dungeon** offers all 20 profiles as independent, seeded previews. On Depth 4, find Ada by ear or press **Shift+F2** to visit her. The campaign cap stays at 3. [Phase 8 — Character builds](#phase-8-character-builds) is on hold. [Forgotten — The Keeper of Names](LOST_SOULS_AND_MEMORIES.md) is the locked story for Phases 9 and 10.
 
 The solo campaign now has a full prison expedition before the solitary Sanctuary. The historical Phase 1–6 records preserve the earlier prototype for regression testing. Phase 6B replaces silver prices with materials gathered on expeditions and secured at Sanctuary.
 
@@ -10,7 +10,7 @@ The solo campaign now has a full prison expedition before the solitary Sanctuary
 
 The player was locked in a prison beneath the surface, forgotten and left to die. They wake up in the cell convinced they survived. They are a shade. **The player wants to escape the dungeon. They do not yet know they are dead.**
 
-They take a finger bone from the prisoner’s remains and use it to turn the lock. The cell, escape route and generated Lower Cells form Depth 1. Walk through the blue-lit arch at the far end to reach Sanctuary. The player binds their spirit in the abandoned cathedral and receives a recall gem. From then on, death returns them to Sanctuary without the loot gathered on that expedition. The player restores the refuge with their own discoveries and finds the way up barred. To reach the sunlight, they must first descend into the ruins beneath the prison.
+They take a finger bone from the prisoner’s remains and use it to turn the lock. The cell, escape route and generated Lower Cells form Depth 1. Walk through the blue-lit arch at the far end to reach the Chapel, called Sanctuary in the current build. In the [proposed first visit](CUTSCENE_PLAN.md), the player defeats the Brothers, binds their spirit at the altar and receives a recall gem. From then on, death returns them to the Chapel without the loot gathered on that expedition. The player restores the refuge with their own discoveries and finds the way up barred. To reach the sunlight, they must first descend into the ruins beneath the prison.
 
 The gem opens a portal home. A voluntary return allows the player to go back to the depth they left. This distinction between surviving and dying should shape every expedition.
 
@@ -19,7 +19,7 @@ The gem opens a portal home. A voluntary return allows the player to go back to 
 1. **Escape.** The player’s first goal is simple. Get out. Fight through Depth 1 to reach Sanctuary. A grand stair rises toward a monumental sealed gate. Sunlight slips through the seams. Leaves stir in the wind and distant birds are audible for the first time. Give the player a quiet moment here. They can almost touch the outside world.
 2. **Descend.** The ancient order that built the prison guarded something far older beneath it. Four mini-bosses each guard a door to the next depth. Defeating one binds its seal to the player’s spirit and releases the door. The player can press on immediately or return to Sanctuary to install the seal by hand. Each insertion brings more daylight to the stair. The prison Warden’s temporary armour seals are separate.
 3. **Remember.** Memories, recovered tools and a return to the original cell expose who the prisoner was and how they died. The barrier holding them here may be more than stone and iron. Do not explain that in the first chapter.
-4. **Return.** Defeat the final boss on Depth 20 to earn the large Sun seal. Return to Sanctuary, walk through the cathedral the player restored and climb the familiar stair. Install any remaining smaller seals, then place the Sun seal by hand to open the gate. Leave room for endings shaped by discoveries and restoration.
+4. **Return.** Defeat the final boss on Depth 20 to earn the large Sun seal. Return to Sanctuary, walk through the cathedral the player restored and climb the familiar stair. Install any remaining smaller seals, then place the Sun seal by hand to open the gate. Thomas and Ada answer each other at the threshold in every completed campaign.
 
 Daylight above represents hope. Sanctuary gives the player permanence. The descent uncovers the truth. The surface stair rises out of Sanctuary. Three descending flights lead to Depth 2. A carved arch, two turns and a lever-operated portcullis lead from the low end of Depth 2 to the top of Depth 3.
 
@@ -29,8 +29,8 @@ Target 30–45 minutes for the opening chapter. Keep the active playtest capped 
 
 1. **Wake in the cell.** The player wakes unarmed in a block of six cells. “I've forgotten my name” is scratched above a seated prisoner. Reading it is optional. Take a finger bone from the hand, pick the lock, push the door open and pull the lever to raise the portcullis. Brief, quiet thoughts spoken aloud respond to what the player has seen or done. Keep the identity of the remains secret.
 2. **Escape the watch.** Pull a dagger from a seated skeleton’s skull. The skull and jaw fall loose. The first goblin drops a usable sword and shield. Taking his blade drops the dagger on the floor where it can be picked up again. Hear the two guards talking by the cots before turning the corner. The barred door leads further into the prison but cannot be opened. After the fight, only mention a draught near the grate. Pull the first grate away, crouch around the drain bends, fight the rat and push the second grate out. The apothecary offers a health potion and an optional bookcase secret with no spoken hint.
-3. **Survive the Lower Cells.** Walk the last corridor into generated Depth 1 with the equipment and supplies actually collected. The torch becomes available here. The standard bow becomes available at binding. Fight or evade the patrols and find the Sanctuary arch.
-4. **Bind at Sanctuary.** Walk straight through the arch into the ruined cathedral. A cave-in seals the passage behind the player. Touch the binding shrine beneath the rose window to awaken the wards, secure the first haul and receive the charged gem. Keep the surface stair and the descending passage open from the same crossing.
+3. **Survive the Lower Cells.** Walk the last corridor into generated Depth 1 with the equipment and supplies actually collected. The torch becomes available here. The standard bow becomes available at binding. Fight or evade the patrols and find the Chapel arch.
+4. **Reclaim the Chapel · proposed first visit.** A cave-in seals the passage behind the player. Clear the spiders, defeat the three Brothers at the altar and bind beneath the rose window. Secure the first haul and receive the charged gem. Watch the ward cleanse the Chapel before [the Brothers’ burial scene](CUTSCENE_PLAN.md). Keep the surface stair and the descending passage accessible from the same crossing. This encounter grants no seal. Later visits are safe.
 5. **Prove the return trip.** Let players secure a find at Sanctuary, change equipment, then step back through the portal. The same door is open, the chest is empty and their map notes are still there.
 6. **Win the first chapter.** Defeat the Warden in the last hall on Depth 3. His seal binds immediately and the prison order becomes available at Sanctuary’s route stone. At the current test cap, record the victory and direct the player home on foot or by recall. Once Depth 4 ships, the same victory releases the door into the Buried Catacombs.
 
@@ -64,9 +64,9 @@ Save version 12 keeps the previous loot layout for expeditions with an older sav
 
 ### The first crossing and the long stair
 
-The prison cell and gallery use the dungeon’s physical doors. One flight of stone stairs leads into the Lower Cells. Require the journey through the generated prison, leaving stealth viable. Keep this depth free of caverns, Wells of Souls, the hammer and all five seals. Keep the entry objective centered for eleven seconds, then slide it to the right and leave it there. A blue-lit passage connects the exit room directly to Sanctuary. Save their equipment and the collapse separately from binding. The passage stays closed. A future identity reveal will need another way to revisit the original cell.
+The prison cell and gallery use the dungeon’s physical doors. One flight of stone stairs leads into the Lower Cells. Require the journey through the generated prison, leaving stealth viable. Keep this depth free of caverns, Wells of Souls, the hammer and all five seals. Keep the entry objective centered for eleven seconds, then slide it to the right and leave it there. A blue-lit passage connects the exit room directly to Sanctuary. Save their equipment and the collapse separately from binding. The passage stays closed. Revisit the original cell in an isolated memory on Depth 18.
 
-Lantern bearers flank the shrine. The west aisle holds the alchemy table, assay desk, stash and dry spring. Keep a clear path between the forge, anvil and quench trough, with the workbench by the entrance. Reserve the far east aisle for the return portal and crossing. Armored sentinels guard the Gate of Dawn.
+The current Sanctuary layout has lantern bearers flanking the shrine and workstations in the aisles. In the proposed Chapel layout, restore the pews and move the forge and workstations into adjoining rooms. Keep the central aisle, altar, east return portal, crossing and Gate of Dawn easy to reach. The [first visit and temporary checkpoints](CUTSCENE_PLAN.md#early-checkpoints) can be tested before moving the workshops.
 
 The first binding prepares the next dungeon under the shrine fade. A pair of right-angle turns surrounds a portcullis. Its wall lever raises it permanently. Announce Depth 2 after the player crosses it. The Gaolers’ Walk begins below three flights of stone stairs. Reserve an exterior wall of the generated Depth 2 and attach the stair there. If a port cannot be reserved, use the route stone. Walking home secures the pack and preserves the expedition. Taking the portal reserves the active expedition until the player returns or confirms retirement.
 
@@ -79,7 +79,7 @@ The ward keeps enemies and hostile projectiles outside. Entering it does not ref
 ### Failures to prevent
 
 - Start the story with zero picks. Protect the finger bone from physics, slimes and other uses until the cell opens. An interrupted unlock must leave the player a way out. In co-op both players can leave through the same door.
-- Before binding, restart in the cell on the same seed with the opening restored. Give the player brief lessons as each new danger appears. After binding, never force the tutorial again on death.
+- **Opening checkpoint plan.** Keep the cell restart until the escape gallery is clear. Then save at the Lower Cells entrance, inside the collapsed Chapel entrance and after the spiders before the Brothers. Restore the last safe spot and matching pack on death. Record victory before binding so quitting cannot undo it. Binding retires these temporary retry points and restores the regular death rules. The current build still restarts unbound players in the cell.
 - Guarantee Sanctuary is reachable before the first descent on every seed. The authored prison escape teaches combat with three guards and a guaranteed dagger. Beyond the tutorial, keep the way to Sanctuary free of random key requirements, mandatory weapon drops and kill quotas.
 - Keep the current testing armory, extra lockpicks and accelerated loot rates available through a development preset.
 
@@ -160,7 +160,7 @@ A familiar tool may briefly recall a hammer ringing or laughter in the aisle. Wh
 
 Keep the secret fair. The first-person view already shows floating equipment, and co-op partners look like shadows. Players may suspect the truth early. Give them a second question worth answering even if they guess correctly. **Who erased their name, and why?**
 
-Use a few clues with more than one interpretation. The existing inscription *I have forgotten my own name* can recur in the player's handwriting. A memory briefly restores a ruined chapel to its former beauty, with *Chapel of the Unnamed* heard there. Much later, a prison register and the missing finger on the skeleton in the starting cell can identify it as the player’s own body. The player picked the lock with their own finger. Keep this out of the opening prompts. Leave the final reveal and the price of escape open until the first chapter works.
+Use a few clues with more than one interpretation. The opening inscription *I’ve forgotten my name* can recur in the player's handwriting. A memory briefly restores a ruined chapel to its former beauty, with *Chapel of the Unnamed* heard there. Much later, a prison register and the missing finger on the skeleton in the starting cell can identify it as the player’s own body. The player picked the lock with their own finger. Keep this out of the opening prompts. The finger that signed the orders picks the lock. Crossing into daylight ends the binding stone’s protection.
 
 | Internal depth | Working region | Change in play |
 |---|---|---|
@@ -187,9 +187,9 @@ Use a few clues with more than one interpretation. The existing inscription *I h
 Use one ordered campaign list in Unity. Give each depth a stable ID and editable overrides that inherit shared chapter settings and the existing [generation profile](Assets/_Settings/DepthProfile.asset). IDs 1–20 are reserved. Only 1–3 are ready for campaign play. Later profiles are testable individually while their campaign routes, bosses and objectives remain in development. Raising the limit should enable the next tested stretch without rewriting travel or moving earlier rewards.
 
 - **Depth settings** include title, chapter, room and architectural choices, layout size, difficulty, creatures, loot, lighting, fog, music, ambience, local region choices, objective, guardian, rewards and connections in both directions. Keep depth numbers separate from floor numbers within a generated dungeon.
-- **Travel** must support two neighbours on an intermediate depth. Replace the fixed 2 ↔ 3 pairing in [DescentPort](Assets/Scripts/Campaign/DescentPort.cs) and [DepthCrossing](Assets/Scripts/Campaign/DepthCrossing.cs) with a source, destination and return entrance. Reuse the turning stairs, lever and portcullis. Keep the authored Depth 1 collapse and Sanctuary crossing. Preserve a walk home from every later depth with an empty gem and spent wells. Keep recall as the only fast return.
-- **Continuity** requires a saved record per visited depth in the active expedition. Store the seed, generation version, entrance links and changes to encounters, loot, doors, wells, maps and puzzles. Stream the approached neighbour and release distant scenes. Walking back or resuming a portal must restore the same expedition. Death or retirement clears temporary records and preserves permanent progress.
-- **Navigation** should show unlocked landings by chapter at the route stone. Read names, objectives and clues from the profiles. A shortcut can revisit an earned landing. It cannot skip unfinished depths or expose a destination beyond the active test limit.
+- **Travel** uses two independently reserved walls on intermediate depths. [DescentPort](Assets/Scripts/Campaign/DescentPort.cs) reserves the return wall first. [DepthCrossing](Assets/Scripts/Campaign/DepthCrossing.cs) prepares the next layout on approach and keeps the occupied stair during the transfer. On a guarded route, the outgoing shutter stays down until the victory is recorded. The stairs home remain usable with an empty gem. The prison collapse and Sanctuary crossing are unchanged.
+- **Continuity** in save version 23 keeps the active checkpoint and a list of other visited depths. Each record has its own seed, generation version, walls, well, map notes, encounter and puzzle changes, containers and loose loot. The loader imports an older adjacent depth once. Walking home or using recall banks the pack. Returning to the same expedition restores the visited floors. Death or retirement clears temporary records and preserves earned routes and seals.
+- **Navigation** groups landings into chapter pages at the route stone. Earn a shortcut by reaching its landing. Revisit a recorded depth in the current expedition without refreshing its loot or well. Unfinished chapters stay hidden.
 
 ### Gate of Dawn rules
 
@@ -286,14 +286,49 @@ The first seven phases established the playable loop. Keep the public playtest a
   - [x] **Barracks and Kitchen pilot.** Link bunks to personal kit and a shared wardrobe. Group the oven, hanging pot, prep table and wash basin around usable work space. [Compare first-person views](AssetReview/OrganicRooms/index.html) and [review the 48-seed checks](AssetReview/OrganicRooms/README.md).
   - [x] **Library and Study.** Align the reading aisles and book wheel with the desk. Fit a hooked ladder to a shelf bay. Pair the Study map with its survey table and leave room at the desk for recipes.
   - [x] **Remaining rooms.** Group the Armory, Pantry, Merchant Room, Shrine Room, Reliquary, Throne Room and Treasury around their principal activity. Give the Chest Vault, common halls, arrival and descent distinct arrangements. [Compare two seeds](AssetReview/OrganicRooms/Rooms.html) and [review the 68-seed checks](AssetReview/OrganicRooms/Review.md).
-- [ ] **7B. Two-way travel and persistence.** Generalize the stairs, route stone, objectives and save records. Test a middle depth with both an entrance and an exit using a temporary fourth landing. Confirm backtracking, recall, Continue and older saves before building the Catacombs.
-- [ ] **8. Builds.** Relics, blessings, curses and synergies with existing weapons.
-- [ ] **9. Lost souls.** Fleeting encounters, unfinished business, traces of former prisoners and personal stories. No permanent residents.
-- [ ] **10. Memories.** Playable recollections, clues, recovered abilities and the identity reveal.
+- [x] **7B. Two-way travel and persistence.** Verified the return journey through a temporary Depth 4, the Warden lock, recall, Continue, migration and travel with an empty gem. [Automated route test](Assets/Scripts/Generation/DepthReviewProbe.Travel.cs)
+- [ ] **8. Character builds — On hold.** Revisit with a deeper system combining RPG character stats and roguelike progression.
+- [ ] **9. [Lost souls](LOST_SOULS_AND_MEMORIES.md).** Fleeting encounters, unfinished business, traces of former prisoners and personal stories. No permanent residents.
+- [ ] **10. [Memories](LOST_SOULS_AND_MEMORIES.md).** Playable recollections, clues, recovered abilities and the identity reveal.
 - [ ] **11A. First expansion.** Build and playtest the Buried Catacombs, Depths 4–6. Verify the Depth 3 Warden opens the next chapter and existing players can continue without restarting.
 - [ ] **11B. Deeper chapters.** Expand in tested stretches through Depths 7–9, 10–12, 13–15 and 16–18. Apply the Warden’s victory and door rules to the Tree, Moon and Flame mini-bosses. Raise the playable limit only when each stretch passes the travel and save checks.
 - [ ] **11C. The Forgotten Throne.** Complete Depths 19–20, the final boss’s Sun seal reward, the journey home, the physical opening of the Gate of Dawn and the ending.
 - [ ] **12. Campaign validation.** Complete the [campaign checks](#campaign-checks) in solo and two-player playthroughs. Tune balance, save recovery, accessibility and performance.
+
+### Phase 7B verification
+
+[Windows results, timings and spider close-up](AssetReview/Travel/Review.md)
+
+Run a development player with `-depthReview -travelReview` to use a disposable save and the fourth landing. The ordinary campaign and the serialized depth atlas stay capped at 3. The test uses the real stair levers and positions the player at each encounter. It forces the Warden victory, a surrender and a recall portal so the sequence is repeatable. It also checks 16 seeds each on Depths 2, 3 and 4 for physical connections. The fourth landing is a travel fixture. Chapter content for the Buried Catacombs remains scheduled for Phase 11A.
+
+### Phase 8 character builds
+
+**On hold.** The direction for a future redesign is to combine RPG character stats with roguelike progression. One question to revisit is which gains stay with the character and which last for a single expedition.
+
+#### Earlier ideas for reference
+
+The original proposal explored how equipment could change a player's next swing, parry or spell. These ideas remain open for reconsideration.
+
+1. **8A — Relics.** Keep Red Votive, Wellglass and Briar Seal. Start with three new relics and compare them in the existing inventory. A perfect parry could prime a guard-breaking riposte. A headshot could speed the next bow draw or crossbow reload. Alternating a staff spell with a melee hit could refund mana. Show the trigger, benefit and cooldown together. Use existing relic pickups for the first playtest.
+2. **8B — Shrine blessings.** Offer a choice of two effects at a shrine. Keep one blessing active per expedition. Save the offered choices so returning cannot reroll them. Show exactly what a replacement will remove.
+3. **8C — Cursed bargains.** Offer an optional trade at a corrupted shrine. For example, gain power at low health in exchange for weaker potion healing. Show the price before acceptance and offer a way to cleanse the bargain by giving up its benefit. Prevent Purity from suppressing only the cost.
+4. **8D — Balance and readability.** Compare a duelist, a hunter and a staff-wielding fighter against the same patrols and Warden. Check combinations with runes, workmanship, tonics and the original relics. Watch for infinite refunds, chained triggers or a single dominant loadout. Verify that recall and Continue preserve choices while retirement and death end expedition effects.
+
+### Phases 9 and 10 · The Keeper of Names
+
+**Phase 10 production plan.** [Memories, first-person staging, rehearsal order and acceptance checks](PHASE_10_MEMORIES.md). The playable reconstruction is the preferred version of *Wet Ink*. Preserve the original film for comparison. Rehearse the later revelations separately from the campaign.
+
+**Cutscenes.** The [five-film plan](CUTSCENE_PLAN.md) uses dark, hand-painted 2.5D with visible characters, atmospheric light and selective movement. [Who Answers for the Dead?](AssetReview/Moss/Brothers.mp4), [The King’s Grief with the whispered ending](AssetReview/Moss/KingsGriefWhisper.mp4) and [The Reversed Rite](AssetReview/Moss/ReversedRite.mp4) are standalone films with the same narrator. [My Little Brother](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.mp4) is complete with approved picture, sound and [captions](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.en.srt). Campaign integration and the ending cinematic remain planned. The player walks through the Gate of Dawn before the ending film begins. Chapel is the player-facing name for the hub called Sanctuary in the current build. Be clear about what happened. Be mysterious about why it happened and who the player is.
+
+**Story locked · full spoilers.** [Read the story, scene dialogue and production plan](LOST_SOULS_AND_MEMORIES.md). The original outline and film are archived. The events below are planned for the full game.
+
+- **Phase 9A · Story progression and encounter placement.** The first solo prototype of *The Answering Knock* follows the player through Depths 1–3. Meet Tom at the cells or on the way out. Answer once at the cells, descent lever or brass mark. A promise to keep searching for Ada is always voluntary. The Warden’s seal is independent of *Wet Ink*. [Playtest notes and remaining work](STORY_PROGRESSION_PROPOSAL.md#current-solo-prototype).
+- **9B · Tom’s manifestation.** Tom’s recorded calls for Ada carry along the corridors with directional captions. He gathers from drifting mist and waits for the player’s attention. On Depth 2, three cuts directly below his two on the same arch light in time with the player’s reply. Elias is a shadow. Keep his arms and hands out of view in gameplay and memories. Find the duty station on the descent and the separate transfer slips on Depth 3. [Blender sources and recordings](ArtSource/Moss/README.md) include Ada’s study for her later appearance.
+- **9C · The Second Roll.** Open inventory to read witnessed memories. Merrit’s cup, Orra’s balance, Tovin’s bowls and the unnamed guard’s passage are voluntary. A lost expedition preserves names, answers and unfinished discoveries.
+- **9D · Wet Ink.** Tom asks for help finding Ada in the Warden’s register. Defeating Rusk grants the seal immediately. Read the present register, examine the ink over Ada’s status and witness Rusk order a living prisoner recorded dead. He calls for the Moss children next. Esc leaves the scene. Replay from the desk or the Second Roll in Sanctuary. Only completion adds the account of Cell XVII to the journal.
+- **9E · Ada and the unfinished game.** [Watch the first encounter](AssetReview/Moss/EveningBread.mp4). A girl calls for Tom near two empty bowls. Look at her long enough to hear her play the counting game alone. Inspect the evening bread list to find both names crossed out. Either discovery can come first. The temporary fourth landing tests the Second Roll and Continue. Test Dungeon keeps neither discovery. Before Phase 11A, test unaided discovery and decide where to repeat missed evidence by Depth 6. Keep the siblings apart until dawn.
+- **Phase 10 · Memories.** Start at the Warden’s desk. Reveal how Elias tricked Ada, how Eleanor confronted him and how Rusk used the same lie against him. Both answer “Yes.” Preserve the missing finger, Ada’s two knocks and the children’s reunion at dawn. Keep the full reveal outside the three-depth playtest.
+- **Production.** Test the prison story with existing assets before requesting a new prisoner model. Rehearse the later scenes in isolation. Phase 11 still delivers the remaining depths, guardian fights and Gate of Dawn. Side stories, memories and workshop repairs never gate the ascent. Phase 8 remains on hold.
 
 ### Campaign checks
 
@@ -499,7 +534,7 @@ The table starts with the eight recipes above. Look for wax-sealed scrolls on de
 
 Only one tonic can be active. Clearvein and Starwell use charges. The twelve other tonics last three minutes of expedition play. Sanctuary, the paused inventory and depth transitions suspend the clock. The HUD and inventory show remaining time or uses. Death ends the effect and preserves discovered recipes. Replacing a tonic requires confirmation. Full belt slots and missing ingredients prevent brewing. The recipe commits once before grinding, pouring and sealing. Space skips the sequence. Escape closes the table.
 
-Save version 21 adds the recipe record, remaining time and a floor generation flag to the version 20 tonic slot. Each old Stoneblood charge converts to 90 seconds of the updated effect. Existing visited floors retain their layouts until a fresh expedition. Keep these temporary benefits distinct from permanent relics and blessings in Phase 8.
+Save version 21 adds the recipe record, remaining time and a floor generation flag to the version 20 tonic slot. Each old Stoneblood charge converts to 90 seconds of the updated effect. Existing visited floors retain their layouts until a fresh expedition.
 
 [Alchemy captures and checks](AssetReview/Alchemy/Review.md)
 

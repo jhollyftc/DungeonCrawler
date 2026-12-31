@@ -34,6 +34,7 @@ namespace DungeonGen
         [Header("Buried Kingdom score")]
         [Range(0,1)] public float musicVolume=.18f;
         readonly DungeonScore score=new();
+        internal bool InCombat=>score.UnderThreat || Time.time<combatUntil;
         void OnDisable(){ReleaseFocus();score.Stop(); if(distant)distant.Stop();}
         void OnDestroy(){if(distant)AudioOcclusion.Unregister(distant);}
 

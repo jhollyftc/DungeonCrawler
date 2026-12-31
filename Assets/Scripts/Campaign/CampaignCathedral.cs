@@ -12,9 +12,9 @@ namespace DungeonGen
         {
             layout=Application.isPlaying?Resources.Load<SanctuaryLayout>("SanctuaryLayout"):null;
             bool bound=Campaign.Run?.Bound??true;
-            window = new Material(Resources.Load<Shader>("SanctuaryGlass"));
+            window = new Material(Resources.Load<Material>("Undercroft/RoseWindow"));
             PrepareNave();
-            seal = new Material(window);
+            seal = new Material(Resources.Load<Shader>("SanctuaryGlass"));
             seal.SetFloat("_Seal",1);
             seal.SetFloat("_Lit",bound?1:0);
             stone = new Material(Resources.Load<Shader>("SanctuaryStone"));
@@ -125,7 +125,8 @@ namespace DungeonGen
             Socket(spout,RepairPart.Wheel,new Vector3(-3.806f,.952f,63.587f),90,.96f,dry.GetComponent<FountainFlow>());
             Lamp(new Vector3(-2.94f,1.82f,63),Patina,2,5);
             Furnish("Furnishings/Dry spring",dry.transform);
-            Disc("Rose of the forgotten",new Vector3(3,7.14f,69.23f),6.99f,Quaternion.identity,window);
+            var rose=Artwork("SanctuaryRose",new Vector3(3,7.14f,69.36f),180,6.99f,window);
+            rose.name="Rose of the forgotten";
             dungeon.windowSites.Add((transform.position+new Vector3(3,7.1f,69.08f),Vector3.back,"Dragon"));
             SkyLight(Lamp(new Vector3(3,7.2f,68.55f),Patina,11,10));
             BuildVault();

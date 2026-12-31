@@ -67,7 +67,7 @@ namespace DungeonGen
             detail.rectTransform.sizeDelta=new Vector2(895,84);
             detail.alignment=TextAnchor.UpperCenter;
             battle=Part(canvas.transform,"Warden",28,600,107).gameObject.AddComponent<CanvasGroup>();
-            Label(battle,0,26,Parchment).text="The Prison Warden";
+            Label(battle,0,26,Parchment).text="WARDEN RUSK";
             Bar(battle.transform,49,456,11,Amber);
             Bar(battle.transform,50,454,9,new Color(.08f,.04f,.05f));
             life=Bar(battle.transform,51,452,7,new Color(.79f,.22f,.083f));
@@ -109,7 +109,7 @@ namespace DungeonGen
             if(threat)
             {
                 life.localScale=new Vector3(Warden.Health01,1,1);
-                warning.text=cast>0?"Break away from the chains!":"";
+                warning.text=cast>0?"Break away from the chains!":"Keeper of the Lower Prison";
                 remaining=0;
             }
             remaining=Mathf.Max(0,remaining-dt);
@@ -125,6 +125,8 @@ namespace DungeonGen
                 line.text=Objective;
                 detail.text="";
             }
+            if(!threat && remaining<=0 && run.depth==DepthAtlas.WardenDepth &&
+                run.Saw(StoryBeat.WetInk) && line.text.StartsWith("Search the register"))line.text=Objective;
             float slide=Mathf.SmoothStep(0,1,1-remaining/1.1f);
             if(!mapOffered && run.trial && !threat && slide>=1 && map)
             {

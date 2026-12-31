@@ -44,7 +44,7 @@ namespace DungeonGen
 
         internal void Equip()
         {
-            if(shield || !goblin)return;
+            if(shield || !goblin || brain && brain.Disarmed)return;
             var hand=GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.LeftHand);
             var source=Resources.Load<GameObject>("PatrolShield");
             if(!source || !hand)return;

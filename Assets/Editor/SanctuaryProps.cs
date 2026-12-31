@@ -83,6 +83,10 @@ internal static class SanctuaryProps
         Group("Paintings",false,"Assets/Art/Paintings/",prefab,"TheCommander","Homecoming","TheVigil","ArmsOfTheWatch",
             "TheArchivist","TheRuinedAbbey","Candlebearer","TheAstronomer");
         Group("Paintings",false,"Assets/Resources/Undercroft/",prefab,"HoodedFlame|The Hooded Flame (large)");
+        Group("Paintings",false,"Assets/Art/Paintings/",prefab,
+            "ThomasMoss|Thomas Moss","AdaMoss|Ada Moss","EleanorVenn|Eleanor Venn","EliasVenn|Elias Venn",
+            "KingsVigil|The King's Vigil","ChapelOfTheUnnamed|Chapel of the Unnamed",
+            "WardensPromise|The Warden's Promise","FirstLight|First Light");
         return items;
     }
 

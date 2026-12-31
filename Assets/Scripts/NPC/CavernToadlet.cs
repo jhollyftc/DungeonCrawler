@@ -125,7 +125,7 @@ namespace DungeonGen
                 if(!hopping)next=Time.time+.32f;
             }
             if(!hopping && !flee && away.sqrMagnitude<90 && Time.time>=nextCall){
-                if(Time.time<quietUntil || Physics.Linecast(transform.position+Vector3.up*.2f,observer.player.position,solid,QueryTriggerInteraction.Ignore))
+                if(Time.time<quietUntil || !CreatureSight.Clear(transform.position+Vector3.up*.2f,observer.player.position,solid))
                     nextCall=Time.time+R(3,9);
                 else Croak();
             }
