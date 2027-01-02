@@ -71,6 +71,7 @@ namespace DungeonGen
             if (!victim.TryGetComponent<CreatureElements>(out var state))
                 state=victim.gameObject.AddComponent<CreatureElements>();
             state.enabled=true;
+            float durationFactor=victim.TryGetComponent<DepthCombat>(out var level)?1-.22f*level.rules.T:1;
             float now=Time.time;
             state.contact=victim.transform.InverseTransformPoint(point);
             float force=Mathf.Clamp01(.35f+damage/24f);
@@ -78,15 +79,15 @@ namespace DungeonGen
             {
                 case Power.Flame: state.burn.Add(delayed,source);break;
                 case Power.Frost:
-                    state.frostUntil=Mathf.Max(state.frostUntil,now+(heavy?3.2f:1.55f));
+                    state.frostUntil=Mathf.Max(state.frostUntil,now+(heavy?3.2f:1.55f)*durationFactor);
                     state.frostPower=Mathf.Max(state.Coating.y,force);
                     break;
                 case Power.Storm:
-                    state.shockUntil=Mathf.Max(state.shockUntil,now+(heavy?1.4f:.9f));
+                    state.shockUntil=Mathf.Max(state.shockUntil,now+(heavy?1.4f:.9f)*durationFactor);
                     state.shockPower=Mathf.Max(state.Coating.z,force);
                     break;
                 case Power.Bloom:
-                    if(edge==Edge.Thorn) state.rootUntil=now+1.6f;
+                    if(edge==Edge.Thorn) state.rootUntil=now+1.6f*durationFactor;
                     if(delayed>0)
                     {
                         state.PoisonKind=edge;

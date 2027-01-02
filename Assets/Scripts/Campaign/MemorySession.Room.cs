@@ -153,7 +153,7 @@ namespace DungeonGen
             particles.transform.localPosition=Vector3.up*1.24f;
             var dust=particles.GetComponent<ParticleSystemRenderer>();
             dust.sharedMaterial=gold;
-            if(chapter==0)dust.maxParticleSize=.0019f;
+            if(chapter==0 || funeralDepth==1)dust.maxParticleSize=.0019f;
             particles.Simulate(10);particles.Play();
         }
         void Room(bool high,bool open)
@@ -175,9 +175,9 @@ namespace DungeonGen
                     if(i!=0 || !open || n!=0)At("Stone",i*3,y,4.59f,180);
                     else
                     {
-                        At(chapter==10?"Arch":"Bars",0,-.33f,4.43f);
+                        At(chapter==9?"Arch":"Bars",0,-.33f,4.43f);
                         At("Slab",0,-.035f,6);
-                        if(chapter!=10)At("Stone",0,0,6.2f,180);
+                        if(chapter!=9)At("Stone",0,0,6.2f,180);
                     }
                 }
             }
@@ -218,20 +218,19 @@ namespace DungeonGen
                 office=RegisterOffice.Make(stage,layout,memory:true);
                 Dust();
             }
-            else if(chapter!=1)Room(chapter is 3 or 9 or 10,chapter is 4 or 5 or 6 or 7 or 8 or 10);
+            else if(chapter is not (1 or 2 or 3 or 4))Room(chapter is 8 or 9,chapter is 5 or 6 or 7 or 9);
             switch(chapter)
             {
                 case 0:WetInk(visitor,original);break;
                 case 1:SecondPlace(visitor);break;
-                case 2:Channel();break;
-                case 3:Chapel();break;
-                case 4:Promise(false);break;
-                case 5:Brother();break;
-                case 6:Promise(true);break;
-                case 7:Cell();break;
-                case 8:OtherSide();break;
-                case 9:Audience();break;
-                case 10:Dawn();break;
+                case 2:Chapel(visitor);break;
+                case 3:FirstPromise();break;
+                case 4:Brother();break;
+                case 5:SecondPromise();break;
+                case 6:Cell();break;
+                case 7:OtherSide();break;
+                case 8:Audience();break;
+                case 9:Dawn();break;
                 default:throw new System.InvalidOperationException();
             }
         }

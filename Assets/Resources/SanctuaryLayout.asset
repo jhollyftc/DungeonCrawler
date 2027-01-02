@@ -19,17 +19,17 @@ MonoBehaviour:
     turn: {x: -0, y: -0.9999523, z: -0, w: 0.009769924}
     hidden: 0
   - key: Furnishings/Storage chest
-    offset: {x: 0.34, y: 0, z: 3.670002}
+    offset: {x: -0.43, y: 0, z: 3.920002}
     scale: {x: 0.86742, y: 0.86742, z: 0.86742}
     turn: {x: -0, y: 0.19742465, z: -0, w: 0.98031807}
     hidden: 0
   - key: Garden/Bracken 23
-    offset: {x: -0.13773596, y: -0.126, z: -0.03299713}
+    offset: {x: -0.60973597, y: -0.126, z: -0.03299713}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.19947973, y: -0.015785774, z: 0.37027282, w: 0.9071145}
     hidden: 0
   - key: Garden/Bracken 26
-    offset: {x: 0, y: 0, z: 0.45500183}
+    offset: {x: 0, y: 0, z: -2.3749962}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: -0.4995782, y: -0, z: -0, w: 0.8662689}
     hidden: 0
@@ -39,7 +39,7 @@ MonoBehaviour:
     turn: {x: -0, y: -0, z: -0.42444885, w: 0.90545195}
     hidden: 0
   - key: Garden/Bracken 58
-    offset: {x: 0, y: -0.192, z: -0.1499939}
+    offset: {x: 0.59295034, y: -0.192, z: -0.1499939}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.32551098, y: -0, z: -0, w: 0.9455383}
     hidden: 0
@@ -68,28 +68,43 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     turn: {x: -0, y: -0, z: 0.4333875, w: 0.90120775}
     hidden: 0
+  - key: Garden/Grass 22
+    offset: {x: -0.92500937, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
   - key: Garden/Grass 47
     offset: {x: 0, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.32672235, y: 0.020135574, z: -0.058123272, w: 0.94311655}
     hidden: 0
   - key: Garden/Grass 57
-    offset: {x: 0, y: 0, z: 0}
+    offset: {x: 0.84908485, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.14098607, y: -0.7640467, z: -0.124002255, w: 0.6172349}
     hidden: 0
+  - key: Garden/Sedge 21
+    offset: {x: -0.37321997, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
   - key: Garden/Sedge 27
-    offset: {x: 0, y: 0.08, z: -0.1109848}
+    offset: {x: 0, y: 0.08, z: -2.9409866}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.39460352, y: -0, z: -0, w: 0.9188515}
     hidden: 0
   - key: Garden/Sedge 29
-    offset: {x: 0.45728827, y: 0.065, z: -0.14941406}
+    offset: {x: 0.45728827, y: 0.065, z: -2.979412}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.122384995, y: 0.36718094, z: -0.4733371, w: 0.7912977}
     hidden: 0
+  - key: Garden/Sedge 30
+    offset: {x: 0, y: 0, z: -2.8300018}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
   - key: Garden/Sedge 56
-    offset: {x: 0, y: 0, z: 0}
+    offset: {x: 0.42378187, y: 0, z: 0}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.32010648, y: -0.31291968, z: -0.11292191, w: 0.8870523}
     hidden: 0
@@ -104,7 +119,12 @@ MonoBehaviour:
     turn: {x: 0.016099561, y: -0.89172727, z: -0.43028235, w: -0.13935748}
     hidden: 0
   - key: Garden/Shoot 24
-    offset: {x: -0.2336762, y: 0, z: 0.18099976}
+    offset: {x: -0.7646762, y: 0, z: 0.18099976}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
+  - key: Garden/Shoot 28
+    offset: {x: 0, y: 0, z: -2.8300018}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0, y: 0, z: 0, w: 1}
     hidden: 0
@@ -118,6 +138,11 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     turn: {x: -0, y: -0, z: -0.3227166, w: 0.94649565}
     hidden: 0
+  - key: Garden/Shoot 59
+    offset: {x: 0.85681534, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
   - key: Garden/Shoot 67
     offset: {x: -0.20109081, y: 0.093, z: -0.25364685}
     scale: {x: 1, y: 1, z: 1}
@@ -127,6 +152,11 @@ MonoBehaviour:
     offset: {x: 0, y: 0.51, z: -0.7862663}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.7918074, y: -0, z: -0, w: 0.61077094}
+    hidden: 0
+  - key: Garden/Sprig 25
+    offset: {x: -0.4044643, y: 0, z: 0}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
     hidden: 0
   - key: Garden/Sprig 45
     offset: {x: 0, y: 0.524, z: -0.57928467}
@@ -144,7 +174,7 @@ MonoBehaviour:
     turn: {x: -0.1053934, y: 0.25719017, z: 0.8888597, w: 0.3642443}
     hidden: 0
   - key: Garden/Sprig 60
-    offset: {x: 0, y: 0.65, z: 0}
+    offset: {x: 0.657928, y: 0.65, z: 0}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0.88116574, y: -0, z: -0, w: 0.4728075}
     hidden: 0
@@ -169,7 +199,7 @@ MonoBehaviour:
     turn: {x: 0, y: 0, z: 0, w: 1}
     hidden: 1
   - key: Ruins/West rubble
-    offset: {x: -3.294, y: 0, z: 3.2770004}
+    offset: {x: -3.294, y: 0, z: 4.4469986}
     scale: {x: 1, y: 1, z: 1}
     turn: {x: 0, y: 0, z: 0, w: 1}
     hidden: 0
@@ -183,35 +213,45 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     turn: {x: -0, y: -0.99803114, z: -0, w: -0.06272105}
     hidden: 0
+  - key: Shrine/Binding stone
+    offset: {x: 0, y: 0.36, z: 1.6800003}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: 0, z: 0, w: 1}
+    hidden: 0
   - key: Workshops/Alchemy table
-    offset: {x: 11.319, y: 0, z: 7.2299995}
+    offset: {x: -6.391, y: 0, z: 8.450001}
     scale: {x: 0.87626, y: 0.87626, z: 0.87626}
-    turn: {x: -0, y: -0.7749753, z: -0, w: -0.63199157}
+    turn: {x: 0, y: 0, z: 0, w: 1}
     hidden: 0
   - key: Workshops/Anvil
-    offset: {x: -7.219, y: 0, z: 4.598999}
+    offset: {x: -13.11, y: 0, z: 0.829998}
     scale: {x: 0.76135, y: 0.76135, z: 0.76135}
-    turn: {x: -0, y: 0.6613027, z: -0, w: 0.75011915}
+    turn: {x: 0, y: 0.656059, z: 0, w: 0.7547096}
     hidden: 0
   - key: "Workshops/Assayer\u2019s desk"
-    offset: {x: -2.244, y: -0.031000001, z: -6.9490013}
+    offset: {x: -8.312, y: -0.031000001, z: 6.170002}
     scale: {x: 1, y: 1, z: 1}
-    turn: {x: -0, y: 0.022463832, z: -0, w: -0.9997477}
+    turn: {x: 0, y: -0.017452406, z: 0, w: 0.9998477}
+    hidden: 0
+  - key: Workshops/Enchanting altar
+    offset: {x: -16.885, y: 0, z: 1.2929993}
+    scale: {x: 1, y: 1, z: 1}
+    turn: {x: 0, y: -0.70710677, z: 0, w: 0.70710677}
     hidden: 0
   - key: Workshops/Forge
-    offset: {x: -12.301001, y: 0, z: 6.3499985}
+    offset: {x: -18.02, y: 0, z: 1.6199989}
     scale: {x: 1, y: 1, z: 1}
-    turn: {x: -0, y: 0.99999493, z: -0, w: 0.003185587}
+    turn: {x: 0, y: 1, z: 0, w: 0}
     hidden: 0
   - key: Workshops/Quench trough
-    offset: {x: -8.82, y: 0, z: 2.4869995}
+    offset: {x: -14.155001, y: 0, z: -2.7109985}
     scale: {x: 0.82322, y: 0.82322, z: 0.82322}
-    turn: {x: -0, y: -0.029189128, z: -0, w: 0.99957395}
+    turn: {x: -0, y: 0.5158104, z: -0, w: 0.85670274}
     hidden: 0
   - key: "Workshops/Smith\u2019s workbench"
-    offset: {x: -7.11, y: 0, z: 12.399998}
+    offset: {x: -13.43, y: 0, z: 10.122997}
     scale: {x: 1, y: 1, z: 1}
-    turn: {x: -0, y: 0.99999595, z: -0, w: 0.002845471}
+    turn: {x: 0, y: 1, z: 0, w: 0}
     hidden: 0
   additions:
   - source: {fileID: 2466494913561431473, guid: f80037cdd7a72474eaed21cb5f82de4b, type: 3}
@@ -219,30 +259,10 @@ MonoBehaviour:
     scale: {x: 1, y: 1, z: 1}
     turn: {x: -0, y: 0.3192588, z: -0, w: 0.9476676}
     solid: 1
-  - source: {fileID: 1249593855075034214, guid: 4caba3ccfe0b0fc4289b8ef6d4b2a75e, type: 3}
-    position: {x: 10.4, y: 0, z: 61.844868}
-    scale: {x: 1, y: 1, z: 1}
-    turn: {x: -0, y: -0, z: -0, w: 1}
-    solid: 1
-  - source: {fileID: 1249593855075034214, guid: 4caba3ccfe0b0fc4289b8ef6d4b2a75e, type: 3}
-    position: {x: 9.676, y: 0, z: 52.139}
-    scale: {x: 1.0000002, y: 1, z: 1.0000002}
-    turn: {x: -0, y: -0.7011783, z: -0, w: 0.71298605}
-    solid: 1
-  - source: {fileID: 919132149155446097, guid: 643fc8502e061e7449d83fc0f34f1abb, type: 3}
-    position: {x: 9.729, y: 0, z: 50.022}
-    scale: {x: 0.69063985, y: 0.69064, z: 0.69063985}
-    turn: {x: -0, y: -0.8759156, z: -0, w: 0.48246434}
-    solid: 1
-  - source: {fileID: 919132149155446097, guid: 2a0084de0b674f748bf177833938385e, type: 3}
-    position: {x: 10.248, y: 1.66, z: 51.245}
-    scale: {x: 1.0000001, y: 1, z: 1.0000001}
-    turn: {x: -0, y: -0.6992836, z: -0, w: 0.7148444}
-    solid: 0
   - source: {fileID: 919132149155446097, guid: b1830c0c9b89c5a459519a2ee201d916, type: 3}
-    position: {x: -4.175, y: 1.48, z: 51.005}
+    position: {x: -10.24324, y: 1.48, z: 64.12813}
     scale: {x: 1.0000005, y: 1, z: 1.0000005}
-    turn: {x: -0, y: 0.70457274, z: 0, w: 0.709632}
+    turn: {x: -0, y: -0.7081209, z: -0, w: -0.7060914}
     solid: 0
   catalog:
   - Furnishings/Dry spring

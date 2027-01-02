@@ -251,7 +251,7 @@ namespace DungeonGen
                     matchedBowl=Model("PottersBowl",top+right*.214f,face).gameObject;
                     matchedBowl.SetActive(run.Saw(StoryBeat.Tovin));
                     OfferAct(StoryBeat.Tovin,"Set down the matching bowl",
-                        "Tovin, the potter   ·   Two bowls every night. Even when the list said one.",
+                        "Tovin, the potter   ·   See my mark on the rim? I slipped food to the ones they crossed off.",
                         top+right*.214f+Vector3.up*.09f,face,matchedBowl.transform,3.8f);
                     if(!run.Saw(StoryBeat.Bowl) && Spot(vis,RoomType.Start,hatch,out var find,out var toward))
                     {

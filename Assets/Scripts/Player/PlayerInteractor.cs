@@ -29,7 +29,7 @@ namespace DungeonGen
             testMaterials ??= new MaterialStock();
             if(!testMaterials.CanAdd(reward))return false;
             testMaterials.Adjust(reward,1);
-            PlayerMessage.Show("+"+Portion.List(reward)+"   ·   Test dungeon total "+testMaterials[Ingredient.Glowcap]);
+            PlayerMessage.Show("+"+Portion.List(reward)+"   ·   Test dungeon total "+testMaterials[reward[0].kind]);
             return true;
         }
 
@@ -104,7 +104,7 @@ namespace DungeonGen
                 var candidate = nearbyProps[i];
                 if (candidate.distance <= limit && candidate.collider.isTrigger &&
                     candidate.collider.TryGetComponent<IInteractable>(out var loot) &&
-                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is RelicPickup || loot is CampaignAction || loot is AdaEncounter || loot is SoulWell || loot is GrottoBloom || loot is GlowcapPatch || loot is SurveyJournal))
+                    (loot is HealingFlask || loot is LockpickPickup || loot is WeaponPickup || loot is RelicPickup || loot is CampaignAction || loot is FuneralEcho || loot is AdaEncounter || loot is StolenVoice || loot is SoulWell || loot is GrottoBloom || loot is GlowcapPatch || loot is SurveyJournal))
                 {
                     current = loot;
                     limit = candidate.distance;
@@ -124,6 +124,7 @@ namespace DungeonGen
                 focus.collider.GetComponentInParent<IInteractable>() is IInteractable exact)
                 current = exact;
 
+            if (current is StolenVoice pipe && pipe.Closed)current=null;
             if (current is ChestHinge hinge && hinge.OutOfReach(transform.position))current=null;
             if (current is ArmoryBook book) book.Browse(Input.mouseScrollDelta.y);
             if (current != null && Input.GetKeyDown(key))

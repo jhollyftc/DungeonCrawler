@@ -176,6 +176,7 @@ namespace DungeonGen
             }
             if(drop<1)return;
             overhead=Perch.None;
+            suspended=false;
             transform.SetPositionAndRotation(landing,level);
             agent.enabled=true;
             previous=landing;

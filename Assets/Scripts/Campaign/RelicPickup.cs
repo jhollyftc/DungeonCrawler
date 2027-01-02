@@ -9,6 +9,9 @@ namespace DungeonGen
         public string Prompt => FieldMaterials.Contents(key)!=null ? "Gather "+key : "Take "+key+(GearBook.Relic(key)?"   ·   Relic":key==TradeGoods.Ring?"   ·   Assayer’s scales":"   ·   Treasure");
         internal static Color Tint(string key) => key switch {
             GearBook.Heart=>new Color(.99f,.27f,.22f),
+            GearBook.Cloister=>new Color(.95f,.79f,.4f),
+            GearBook.Hour=>new Color(.45f,.93f,1),
+            GearBook.Censer=>new Color(.94f,.4f,.15f),
             GearBook.Spring=>new Color(.33f,.6f,1),
             _=>new Color(.46f,.89f,.38f) };
 

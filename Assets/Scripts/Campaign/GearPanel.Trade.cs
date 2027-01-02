@@ -22,7 +22,8 @@ namespace DungeonGen
             Centre((number+1)+"  /  "+(last+1),x+48,y+3,102,42,18,Gold);
         }
 
-        bool refining;
+        int benchTab;
+        bool refining=>benchTab!=0;
         void Workbench()
         {
             Type("Salvage",94,141,370,48,32,Ivory,true);
@@ -42,20 +43,22 @@ namespace DungeonGen
                 Centre(ledger.stored.Contains(item)?"Stash":"Pack",x,y+85,118,29,16,Gold);
             }
 
-            for(int i=0;i<2;i++)
+            for(int i=0;i<3;i++)
             {
-                int x=548+252*i;
-                bool refine=i==1;
-                string label=refine?"Refine":"Supplies";
-                Button(label,x,144,240,48,()=>{refining=refine;confirm=false;feedback=null;Redraw();},false,refining==refine);
-                Centre(label,x,144,240,48,23,refining==refine?Ivory:Gold,true);
+                int x=548+166*i,tab=i;
+                string label=i==0?"Supplies":i==1?"Refine":"Reclaim";
+                Button(label,x,144,160,48,()=>{benchTab=tab;confirm=false;feedback=null;Redraw();},false,benchTab==tab);
+                Centre(label,x,144,160,48,23,benchTab==tab?Ivory:Gold,true);
             }
             Rule(552,207,486);
-            for(int i=refining?Recipes.SupplyCount:0;i<(refining?Recipes.Bench.Length:Recipes.SupplyCount);i++)
+            int first=benchTab==2?11:refining?Recipes.SupplyCount:0;
+            int end=benchTab==2?Recipes.Bench.Length:refining?11:Recipes.SupplyCount;
+            for(int i=first;i<end;i++)
             {
-                int y=refining?216+(i-Recipes.SupplyCount)*84:213+i*103,t=i;
+                int y=refining?216+(i-first)*84:213+i*103,t=i;
                 var pattern=Recipes.Bench[i];
-                bool locked=pattern.precision && !ledger.orra;
+                string gate=WorkshopProgress.Gate(WorkshopProgress.Bench(i));
+                bool locked=gate!=null || pattern.precision && !ledger.orra;
                 bool full=!refining && bag.Quantity(pattern.belt,false)>=(pattern.belt==2?PotionBelt.LockpickCapacity:PotionBelt.Capacity);
                 bool ready=!locked && !full && ledger.stock.Has(pattern.cost);
                 string label=pattern.Name;
@@ -71,11 +74,11 @@ namespace DungeonGen
                 }
                 int left=refining?619:634;
                 Type(label,left,y+1,269,38,refining?22:25,Ivory,true);
-                string ingredients=Portion.List(pattern.cost);
+                string ingredients=gate??Portion.List(pattern.cost);
                 if(!ready && !locked && !full)ingredients="Need "+ledger.stock.Missing(pattern.cost);
                 Type(ingredients,left,y+37,refining?279:263,refining?40:42,17,ready?Sea:locked || full?Muted:Copper);
                 if(ready)
-                    Command(refining?"Refine":"Craft",903,y+(refining?11:21),135,()=>{
+                    Command(benchTab==2?"Reclaim":refining?"Refine":"Craft",903,y+(refining?11:21),135,()=>{
                         confirm=false;
                         var missing=bag.Craft(t);
                         Run(missing!=""?missing:label+(pattern.belt>=0?" added to your belt.":" added to storage."));
@@ -92,6 +95,7 @@ namespace DungeonGen
             {
                 Centre("The last two recipes use glowcaps for alchemy.",549,731,491,38,18,Muted);
             }
+            else if(benchTab==2)Centre("Trade surplus materials for scarce ingredients.",553,725,486,60,18,Muted);
             else Centre(ledger.orra?"The signet unlocks precision refining.":"Fit the signet imprint at the scales to unlock precision refining.",553,725,486,60,18,ledger.orra?Sea:Gold);
         }
 

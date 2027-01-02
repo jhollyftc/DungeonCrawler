@@ -6,8 +6,8 @@ using Object=UnityEngine.Object;
 
 namespace DungeonGen
 {
-    // -depthReview -travelReview uses a unique disposable save. Only this
-    // session enables the fourth landing, without changing the authored atlas.
+    // -depthReview -travelReview uses a unique disposable save. Add
+    // -fullDescent to traverse every campaign stair in both directions.
     internal sealed partial class DepthReviewProbe
     {
         IEnumerable DefeatAndLootRusk(CampaignPlayer actor,DungeonVisualizer vis)
@@ -17,8 +17,9 @@ namespace DungeonGen
             var boss=ascent.Warden;
             Check(boss && !boss.IsDead && !r.gear.wardenSlain,"Warden present");
             foreach(var wait in EnterCourt(actor,vis))yield return wait;
-            boss.TakeDamage(new DamageInfo{amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
+            boss.TakeDamage(new DamageInfo{instigator=actor.gameObject,amount=10000,point=boss.transform.position+Vector3.up,direction=Vector3.back});
             yield return null;
+            Check(r.gear.soul.warden,"Rusk soul award");
             Check(boss.IsDead && r.gear.ruskFallen && !r.gear.OfficeKey && !r.gear.ruskSwordTaken &&
                 !r.gear.stored.Any(p=>p.key=="Gatewarden" || p.key==RuskBlade.Key),"Warden's loot stays on the body");
             var controller=actor.GetComponent<CharacterController>();
@@ -42,26 +43,101 @@ namespace DungeonGen
             Time.timeScale=1;
             AudioListener.volume=0;
             yield return new WaitForSecondsRealtime(1);
-            Check(!DepthAtlas.Current.At(4).campaignReady && !DepthAtlas.Current.Playable(5),"normal cap intact");
+            bool full=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-fullDescent")>=0;
+            int lastDepth=full?DepthAtlas.Finale:4;
+            Check(!DepthAtlas.Current.At(4).campaignReady && DepthAtlas.Current.Playable(20) && !DepthAtlas.Current.Playable(21),"campaign through D20");
             Check(Campaign.Begin(false),"isolated route save");
             var r=Campaign.Run;
-            r.depth=2;r.seed=12345;r.stage=Campaign.Stage.Expedition;
+            bool orb=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-orbReview")>=0;
+            r.depth=orb && System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-shallow")<0?4:2;r.seed=12345;r.stage=Campaign.Stage.Expedition;
             r.secured=r.carried=new Campaign.Kit{weapon="Weapon_Sword_01"};
             r.health=100;r.mana=PlayerMana.Capacity;r.collapsed=true;
-            r.gear=GearLedger.Begin(r);r.gear.highestLanding=2;r.gear.FinishRoute(1);
-            Check(Campaign.Save() && Campaign.Load()!=null,"load D2");
+            r.gear=GearLedger.Begin(r);r.gear.highestLanding=r.depth;r.gear.FinishRoute(1);
+            if(r.depth==4){r.gear.FinishRoute(2);r.gear.Defeat(3);}
+            Check(Campaign.Save() && Campaign.Load()?.depth==r.depth,"load expedition");
             FloorTransition.Enter("DungeonProc",.05f);
             while(FloorTransition.Active)yield return null;
             yield return new WaitForSecondsRealtime(1.12f);
             var actor=Object.FindAnyObjectByType<CampaignPlayer>();
             var vis=Object.FindAnyObjectByType<DungeonVisualizer>();
+            if(orb){
+                var soul=actor.GetComponent<SoulTravel>();
+                var cc=actor.GetComponent<CharacterController>();
+                var fpc=actor.GetComponent<FirstPersonController>();
+                var camera=fpc.cam.GetComponent<Camera>();
+                fpc.enabled=false;
+                var start=vis.Generator.Rooms.First(room=>room.Type==RoomType.Start);
+                var at=vis.transform.position+((Vector3)start.InteriorFloorCell+new Vector3(.5f,0,.5f))*vis.cellSize;
+                void Place(Vector3 p,Quaternion facing){
+                    cc.enabled=false;
+                    actor.transform.SetPositionAndRotation(p+Vector3.up*(cc.height*.5f+.04f-cc.center.y),facing);
+                    cc.enabled=true;
+                    Physics.SyncTransforms();
+                }
+                void Photo(string name){
+                    var tex=new RenderTexture(1440,810,24);
+                    camera.targetTexture=tex;camera.Render();Capture(camera,System.IO.Path.Combine(Root,"Logs",name));camera.targetTexture=null;Destroy(tex);
+                }
+                Place(at-Vector3.forward*2,Quaternion.identity);
+                r.charge=100;
+                typeof(SoulTravel).GetMethod("Open",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
+                    .Invoke(soul,new object[]{at,Vector3.forward});
+                yield return new WaitForSeconds(1);
+                Photo("Through");
+                bool reverse=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-orbBack")>=0;
+                // Preview cameras are disabled and rendered on demand.
+                var preview=soul.Gate.GetComponent<RecallWindow>().ReviewCamera;
+                var initial=preview.transform.rotation;
+                for(int degree=0;degree<=(reverse?180:360);degree+=15){
+                    var yaw=Quaternion.Euler(0,degree,0);
+                    Place(at-yaw*Vector3.forward*2,yaw);
+                    yield return null;yield return null;
+                    Check(Quaternion.Angle(preview.transform.rotation,yaw*initial)<2,"orb bearing "+degree);
+                    if(degree%45==0)Photo("Orbit"+degree);
+                }
+                var entry=Quaternion.Euler(0,reverse?180:0,0);
+                Place(at-entry*Vector3.forward*1.33f,entry);
+                yield return null;yield return null;
+                Photo("Throat");
+                Place(at-entry*Vector3.forward*.06f,entry);
+                yield return null;yield return null;
+                Check(r.linked && !FloorTransition.Active && actor.InSanctuary && soul.Gate,"walk through to the live Chapel");
+                Photo("InsideNave");
+                Check(Campaign.Load()?.linked==true,"saved paired portal");
+                if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-orbReload")>=0){
+                    Check(Campaign.Begin(true),"continue linked sanctuary");
+                    r=Campaign.Run;
+                    Check(FloorTransition.Begin(r.depth,r.depth,r.seed,.05f,true),"reload linked sanctuary");
+                    while(FloorTransition.Active)yield return null;
+                    yield return new WaitForSeconds(1);
+                    actor=Object.FindAnyObjectByType<CampaignPlayer>();
+                    soul=actor.GetComponent<SoulTravel>();
+                    cc=actor.GetComponent<CharacterController>();
+                    fpc=actor.GetComponent<FirstPersonController>();
+                    camera=fpc.cam.GetComponent<Camera>();
+                    fpc.enabled=false;
+                    Check(soul.Gate && soul.Linked,"restored passage");
+                }
+                var gate=soul.Gate.transform;
+                var back=gate.rotation*entry;
+                Place(gate.position-back*Vector3.forward*2.6f,back);
+                yield return new WaitForSeconds(1);
+                Photo("ReturnOrb");
+                Place(gate.position-back*Vector3.forward*.06f,back);
+                yield return null;yield return null;
+                Check(!r.linked && !FloorTransition.Active && !soul.Gate && Vector3.Distance(at,actor.transform.position)<2,"same player and dungeon on return");
+                Check(Campaign.Load()?.stage==Campaign.Stage.Expedition,"return saved");
+                Check(soul.Checkpoint(),"next checkpoint");
+                yield break;
+            }
             Check(actor && vis && vis.config.depth==2,"enter prison");
-            var seeds=new int[5];
-            var layouts=new string[5];
+            var seeds=new int[lastDepth+1];
+            var layouts=new string[lastDepth+1];
             Vector3 chestAt=default,doorAt=default;
             int spiders=0;
             var testLoot=Possession.New(GearBook.Thorn);
-            foreach(int destination in new[]{3,4,3,2,0})
+            var path=Enumerable.Range(3,lastDepth-2).Concat(Enumerable.Range(2,lastDepth-2).Reverse()).Append(0);
+            foreach(int destination in path)
             {
                 int here=r.depth;
                 if(here==3 && destination==2)
@@ -84,7 +160,7 @@ namespace DungeonGen
                 }
                 var player=actor.GetComponent<SoulTravel>();
                 var map=vis.GetComponent<DungeonMapper>();
-                if(here==4)
+                if(here==lastDepth)
                 {
                     // Walk into a prepared recall portal at the start room, reload
                     // the suspended world from disk and use the paired gate back.
@@ -99,12 +175,12 @@ namespace DungeonGen
                     typeof(SoulTravel).GetMethod("Open",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
                         .Invoke(player,new object[]{at+Vector3.forward,Vector3.forward});
                     player.Cross();
-                    Check(r.linked && r.charge==0 && r.visited.Count==2,"recall with two saved depths");
+                    Check(r.linked && r.charge==0 && r.visited.Count==lastDepth-2,"recall with all saved depths");
                     while(FloorTransition.Active)yield return null;
                     yield return new WaitForSeconds(.65f);
                     Check(Campaign.Begin(true) && Campaign.Run.linked,"Continue suspended expedition");
                     r=Campaign.Run;
-                    Check(FloorTransition.Begin(4,4,r.seed,.05f,true),"reload Sanctuary");
+                    Check(FloorTransition.Begin(r.depth,r.depth,r.seed,.05f,true),"reload Sanctuary");
                     while(FloorTransition.Active)yield return null;
                     yield return new WaitForSeconds(.67f);
                     player=Object.FindAnyObjectByType<SoulTravel>();
@@ -116,11 +192,11 @@ namespace DungeonGen
                     vis=Object.FindAnyObjectByType<DungeonVisualizer>();
                     player=actor.GetComponent<SoulTravel>();
                     map=vis.GetComponent<DungeonMapper>();
-                    Check(!r.linked && r.stage==Campaign.Stage.Expedition && r.depth==4 &&
-                        r.visited.Count==2 && r.charge==0 && vis.seed==r.seed,"resume D4");
+                    Check(!r.linked && r.stage==Campaign.Stage.Expedition && r.depth==lastDepth &&
+                        r.visited.Count==lastDepth-2 && r.charge==0 && vis.seed==r.seed,"resume D"+lastDepth);
                 }
                 var stairs=Object.FindObjectsByType<DepthCrossing>();
-                Check(stairs.Length==(here==3?2:1) && vis.FailedPasses.Count==0,"stairs D"+here);
+                Check(stairs.Length==(here==2 || here==DepthAtlas.Finale?1:2) && vis.FailedPasses.Count==0,"stairs D"+here);
                 if(layouts[here]==null)
                 {
                     seeds[here]=vis.seed;
@@ -232,11 +308,37 @@ namespace DungeonGen
                     saved.visited.Count==layouts.Count(s=>s!=null)-(layouts[destination]!=null?1:0) &&
                     saved.Landing(here)?.seed==seeds[here],"arrive D"+destination);
             }
-            Check(r.gear.recoveredSeals==8 && r.gear.highestLanding==4 && r.charge==0 && actor.Walkable &&
+            Check(r.gear.recoveredSeals==8 && r.gear.highestLanding==lastDepth && r.charge==0 && actor.Walkable &&
                 actor.GetComponent<SoulTravel>().WalkHome() && Campaign.Load()?.onFoot==true,"walk home with empty gem");
-            Check(r.CanStart(4) && !r.CanStart(5),"shortcut respects cap");
+            Check(r.CanStart(lastDepth) && !r.CanStart(lastDepth+1),"shortcut respects cap");
+            var progress=r.gear.soul;
+            Check((progress.landings&28)==28 && progress.atRisk==0 && progress.fragments>=15,"D2 through D4 banked");
+            var heroLife=actor.GetComponent<Health>();
+            float originalMax=heroLife.max;
+            var shrine=Object.FindObjectsByType<CampaignAction>().First(a=>a.kind==CampaignAction.Kind.Bind);
+            var bodyAtHome=actor.GetComponent<CharacterController>();
+            bodyAtHome.enabled=false;
+            actor.transform.position=shrine.transform.position;
+            var inventoryAtHome=actor.GetComponent<CampaignInventory>();
+            actor.Use(shrine);
+            Check(inventoryAtHome.Shrine && inventoryAtHome.Open,"altar interaction");
+            inventoryAtHome.Invest(0);
+            inventoryAtHome.Invest(1);
+            inventoryAtHome.Invest(4);
+            Check(progress.Total==3,"stat purchases");
+            inventoryAtHome.Close();
+            yield return null;
+            Check(inventoryAtHome.Show(bench:true),"workbench interaction");
+            var store=r.gear.stock;
+            store.Adjust(Recipes.Bench[13].cost,1);
+            int beforeReclaim=store[Ingredient.Essence];
+            Check(inventoryAtHome.Craft(13)=="" && store[Ingredient.Essence]==beforeReclaim+1,"reclaim at bench");
+            inventoryAtHome.Close();
+            yield return null;
+            Check(heroLife.max>originalMax && PlayerMana.Capacity>100 && MeleeStamina.Capacity>100 &&
+                Campaign.Save() && Campaign.Load()?.gear.soul.Total==3,"live stats and reload");
             var dead=r.AfterDeath();
-            Check(dead.charge==0 && dead.memory==null && dead.visited.Count==0 && dead.CanStart(4) &&
+            Check(dead.charge==0 && dead.memory==null && dead.visited.Count==0 && dead.CanStart(lastDepth) &&
                 dead.gear.recoveredSeals==8,"death clears only expedition progress");
             var legacy=Campaign.Load();
             legacy.version=22;
@@ -248,11 +350,11 @@ namespace DungeonGen
             Check(migrated!=null && migrated.visited.Count==1 && migrated.Landing(3).seed==seeds[3] &&
                 migrated.memory.seed==seeds[2] && migrated.onFoot,"version 22 adjacent landing migrated");
             Check(!DepthAtlas.Current.At(4).campaignReady,"atlas unchanged");
-            Campaign.Depart(actor.gameObject,4,r.Landing(4).seed);
+            Campaign.Depart(actor.gameObject,lastDepth,r.Landing(lastDepth).seed);
             var jumped=Campaign.Load();
-            Check(jumped.depth==4 && jumped.memory.seed==seeds[4] &&
+            Check(jumped.depth==lastDepth && jumped.memory.seed==seeds[lastDepth] &&
                 jumped.Landing(2).wellSpent && jumped.Landing(3).seed==seeds[3] &&
-                jumped.CanTravel(3),"earned shortcut retains the expedition");
+                jumped.CanTravel(lastDepth-1),"earned shortcut retains the expedition");
             jumped.ClearDepth();
             Check(jumped.memory==null && jumped.visited.Count==0 && !jumped.linked &&
                 jumped.gear.recoveredSeals==8,"retiring clears temporary records");

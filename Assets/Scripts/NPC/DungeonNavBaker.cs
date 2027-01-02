@@ -715,6 +715,12 @@ namespace DungeonGen
                 foreach(var stage in population.Populate(vis,gen,this,root.transform))yield return stage;
                 yield break;
             }
+            foreach(Transform member in root.transform)
+                if(member.TryGetComponent<KoboldEncounter>(out _))
+                {
+                    if(DepthBalance.Enabled)DepthCombat.Install(member,vis.config.depth);
+                    CreatureProfile.Apply(member,vis,vis.config.depth);
+                }
             int reserved = spawned;
             for (int attempt = 0; attempt < npcCount * 8 && spawned < npcCount; attempt++)
             {
@@ -736,6 +742,9 @@ namespace DungeonGen
                 if(occupied)continue;
                 var npc = Instantiate(npcPrefab, hit.position, Quaternion.identity, root.transform);
                 npc.name = $"{npcPrefab.name}_{spawned}";
+                if(DepthBalance.Enabled)DepthCombat.Install(npc.transform,vis.config.depth);
+                GoblinArmor.Equip(npc.transform,vis.config.depth);
+                CreatureProfile.Apply(npc.transform,vis,vis.config.depth);
                 spawned++;
             }
 

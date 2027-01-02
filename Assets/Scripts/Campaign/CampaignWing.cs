@@ -14,46 +14,26 @@ namespace DungeonGen
         internal BindingShrine shrine;
         internal PhysicsDoor Gate { get; private set; }
         internal Vector3 WakePoint => transform.TransformPoint(Campaign.Run.Bound ?
-            new Vector3(3,0,61.2f) : Campaign.Run.arrived ? new Vector3(3,0,Campaign.Run.collapsed?49:36) : new Vector3(-.18f,0,-.82f));
+            new Vector3(3,0,61.2f) : Campaign.Run.arrived ? new Vector3(3,0,Campaign.Run.naveCleared?58:Campaign.Run.collapsed?49:36) : new Vector3(-.18f,0,-.82f));
         const float ShrineZ=65.22f;
+        // The portal looks diagonally up the clear crossing towards the Rose.
+        internal Vector3 RecallPoint=>transform.TransformPoint(5.5f,0,61.1f);
+        internal Vector3 RecallInward=>transform.TransformDirection(new Vector3(-.69f,0,.72f).normalized);
         internal Vector3 Altar => ShrinePoint(new Vector3(0,2.36f,-.55f));
         const float Threshold = 46.5f;
         internal bool Inside(Vector3 p)
         {
             var q = transform.InverseTransformPoint(p);
-            return !Campaign.Run.Prison && q.z>Threshold && q.x<19.5f && q.x>-4.5f && q.z<85 && Mathf.Abs(q.y)<12;
+            return !Campaign.Run.Prison && q.z>Threshold && q.x<19.5f && (q.x>-4.5f || InWorkshop(q)) && q.z<85 && Mathf.Abs(q.y)<12;
         }
 
-        // Later depths have no connected nave. Assemble the same built Sanctuary, away
-        // from physics and play, and retain only its inactive hierarchy for the view.
-        internal static CampaignWing PortalNave(DungeonVisualizer dungeon)
-        {
-            var root=new GameObject("Sanctuary through the veil");
-            root.transform.SetParent(dungeon.transform,false);
-            root.transform.position=Vector3.right*1200;
-            var wing=root.AddComponent<CampaignWing>();
-            wing.kit=dungeon.kit;
-            wing.art=Resources.Load<CampaignKit>("CampaignKit");
-            int first=dungeon.windowSites.Count;
-            var state=Random.state;
-            try{
-                wing.Cathedral(dungeon);
-            }
-            finally{
-                root.SetActive(false);
-                dungeon.windowSites.RemoveRange(first,dungeon.windowSites.Count-first);
-                Random.state=state;
-            }
-            return wing;
-        }
-
-        internal static CampaignWing Build(DungeonVisualizer dungeon)
+        internal static CampaignWing Build(DungeonVisualizer dungeon,bool detached=false)
         {
             var root = new GameObject("Prison undercroft");
             root.transform.SetParent(dungeon.transform, false);
             var link=dungeon.Generator.Refuge;
             int first=dungeon.windowSites.Count;
-            root.transform.localPosition=link?.Origin ?? new Vector3(12,-24,12);
+            root.transform.localPosition=detached?Vector3.right*1200:link?.Origin ?? new Vector3(12,-24,12);
             var wing = root.AddComponent<CampaignWing>();
             wing.kit = dungeon.kit;
             wing.art = Resources.Load<CampaignKit>("CampaignKit");

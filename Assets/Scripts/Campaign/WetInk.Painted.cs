@@ -133,6 +133,7 @@ namespace DungeonGen
         {
             painting.enabled=false;
             caption.rectTransform.anchoredPosition=Vector2.zero;
+            atCounter=true; // Elias can turn in his chair while the register waits.
             directing=false;
             voice.loop=true;
             Sound(InkPath+"Wait",1,0,1,true);

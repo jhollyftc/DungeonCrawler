@@ -48,7 +48,7 @@ namespace DungeonGen
                 for (int h=0;h<4;h++)
                 {
                     float z = 48+3*j;
-                    if (side==1 && z==63 && h==0) continue;
+                    if (h==0 && (z==63 || (side==-1 && z==54))) continue;
                     string piece = "Wall_Basic_P";
                     if (h==0 && j%2==0 && !(side==1 && j==2)) piece = j==4?"Wall_Shrine_Generic_P":"Wall_Candles_04_P";
                     if (h==1 && j%2==1)
@@ -67,8 +67,8 @@ namespace DungeonGen
                 for (int h=0;h<4;h++)
                 {
                     if (side==-1 && i==0 && h==0) continue;
-                    string wall = h==0 ? "Wall_Candles_02_P" :
-                        Mathf.Abs(i)==2 && h==1 ? "Wall_Banner_P" : "Wall_Basic_P";
+                    string wall = h==0 ? "Wall_Candles_02_P" : "Wall_Basic_P";
+                    if(Mathf.Abs(i)==2 && h==1)HangBanner(3+i*3,end,side==1?180:0,true);
                     if(pavement && side==1 && i==0 && h==0)
                     {
                         Refuge();
@@ -131,6 +131,7 @@ namespace DungeonGen
             SkyLight(Lamp(new Vector3(3,7.2f,68.55f),Patina,11,10));
             BuildVault();
 
+            ChapelRooms();
             Ruins();
             // The chest is part of the refuge, outside the generated treasure
             // population. It has a real moving lid but never rolls a mimic or loot.
@@ -151,7 +152,16 @@ namespace DungeonGen
             var shrineMaterial=Finish("Reliquary");
             var body=Artwork("Reliquary",new Vector3(3,.025f,ShrineZ),180,3.26f,shrineMaterial);
             Target("Shrine of binding",new Vector3(3,1.54f,ShrineZ-.05f),new Vector3(2.28f,3.08f,1.14f),CampaignAction.Kind.Bind);
-            // The broad steps stop movement. Aim at any part of the sculpture to bind.
+            // The shrine mount carries the stone, the two walkable courses and the
+            // altar as one assembly. The layout raises its origin to the upper landing.
+            if(Application.isPlaying)
+            {
+                Place(Resources.Load<GameObject>("Memories/Chancel"),new Vector3(3,0,ShrineZ));
+                Block("Lower course",new Vector3(3,-.27f,ShrineZ-.92f),new Vector3(4.32f,.18f,7.2f));
+                Block("Chancel landing",new Vector3(3,-.09f,ShrineZ-.92f),new Vector3(3.6f,.18f,6.4f));
+                Target("Funeral altar",new Vector3(3,.638f,ShrineZ-2.89f),new Vector3(2.12f,1.276f,1.10f),CampaignAction.Kind.Bind);
+            }
+            // The circular plinth at the foot of the sculpture is solid.
             var disc=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             disc.name="Shrine steps";
             disc.transform.SetParent(transform,false);

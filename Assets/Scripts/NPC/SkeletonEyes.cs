@@ -12,6 +12,7 @@ namespace DungeonGen
         SkeletonCombat combat;
         Vector2 gaze;
         float intensity, seed;
+        internal Color Hue=Color.clear;
         MaterialPropertyBlock props;
         static readonly int Pulse = Shader.PropertyToID("_Pulse");
 
@@ -56,6 +57,7 @@ namespace DungeonGen
             float light = intensity*(1+.06f*Mathf.Sin(9*t)+.035f*Mathf.Sin(19*t)+.38f*flare);
             if(health && !dead)
                 light*=1-health.Strain*(.26f+.25f*Mathf.Sin(t*21)*Mathf.Cos(t*11));
+            props.SetColor("_EmberHue",Hue);
             props.SetVector(Pulse,new Vector4(gaze.x*.011f,gaze.y*.009f,light,intensity));
             embers.SetPropertyBlock(props);
         }

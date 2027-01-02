@@ -27,8 +27,8 @@ namespace DungeonGen
             Socket(tableAction,RepairPart.Mortar,new Vector3(-3.284f,1.157f,52.75f),85,1.08f);
             Lamp(new Vector3(-2.28f,2.08f,52.52f),Patina,2.49f,4.97f);
             Furnish("Workshops/Alchemy table",bench);
-            // Hot work stays in the east bay. The tool bench backs onto
-            // the entrance wall so its operator is clear of the path to the anvil.
+            // The layout moves these assemblies into the west workshops. Keep
+            // the forge effects in the furnace group and the hammer with the anvil.
             var iron=new Vector3(6.14f,.035f,52.31f);
             var metalwork=Artwork("Iron",iron,-74,1.13f,Finish("Iron"));
             var anvil=Target("Forge",iron+Vector3.up*.56f,new Vector3(1,1.12f,1.13f),CampaignAction.Kind.Fixture);

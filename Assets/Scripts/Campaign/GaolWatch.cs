@@ -28,6 +28,7 @@ namespace DungeonGen
                 var p=transform.TransformPoint(x,.08f,z);
                 var facing=transform.TransformDirection(forward);
                 var npc=Instantiate(baker.npcPrefab,p,Quaternion.LookRotation(facing),guards.transform);
+                GoblinProfile.Apply(npc.transform,dungeon,1);
                 npc.SetActive(false);
                 var brain=npc.GetComponent<NpcBrain>();
                 brain.post=new DungeonPopulation.Post(DungeonPopulation.Duty.Guard,p,facing,p);

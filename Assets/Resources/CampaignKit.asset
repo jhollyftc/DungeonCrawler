@@ -66,5 +66,7 @@ MonoBehaviour:
   - {fileID: 4934650080435712057, guid: 0790d6ce77aefd349b04d6537c5f206d, type: 3}
   - {fileID: 4427756941774512757, guid: 146d7ec88adf7f049a4451c6c9c158e4, type: 3}
   - {fileID: 8328567089660017523, guid: 73c064b5b1d3aac438baf564fae9897c, type: 3}
+  - {fileID: 2664923012870131323, guid: f1066dbb1f09dc946a521eaf53fe94d2, type: 3}
+  - {fileID: 3111838574828459953, guid: 01cdefd114621a149b769fe6036e9bed, type: 3}
   strongbox: {fileID: 6030789269779412111, guid: 82f79d5c05277a84fa11157c42ca45d7, type: 3}
   secondSword: {fileID: 11400000, guid: 3df93b446865fc546bf209da08127fcd, type: 2}

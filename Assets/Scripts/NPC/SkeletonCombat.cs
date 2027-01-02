@@ -13,14 +13,15 @@ namespace DungeonGen
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
         public float Age => (float)(Time.timeAsDouble - start);
-        public float Impact => Current switch {
+        internal float heft;
+        public float Impact => heft + (Current switch {
             Move.Sweep => 0.75f, Move.Lunge => 0.60f, Move.Cleave => 1f,
             Move.Pounce => .56f, Move.Smash => Bare?.91f:.83f, Move.Thrust => Bare?.66f:.52f, _ => Bare?.73f:.61f
-        };
-        public float ReturnTime => Current switch {
+        });
+        public float ReturnTime => heft + (Current switch {
             Move.Cleave => 1.14f, Move.Lunge => 0.75f, Move.Sweep => 0.87f,
             Move.Pounce => 1.03f, Move.Smash => 1.02f, Move.Thrust => 0.62f, _ => 0.77f
-        };
+        });
         public float PoseTime => interrupted ? frozen : Age;
         public float Strength => interrupted ? Mathf.SmoothStep(1,0,(Age-frozen)/0.16f) : 1;
 
@@ -185,6 +186,7 @@ namespace DungeonGen
 
         void PrepareArmed(float distance, bool opening, bool guarded, Move forced=Move.None)
         {
+            heft=TryGetComponent<DepthCombat>(out var training)?training.weaponBonus:0;
             if (Guard.Riposte || opening || distance > 1.99f) Current = Move.Lunge;
             else if (guarded && previous != Move.Cleave) Current = Move.Cleave;
             else if (distance < 1.73f && previous != Move.Sweep) Current = Move.Sweep;
@@ -192,7 +194,7 @@ namespace DungeonGen
             if(forced!=Move.None)Current=forced;
             bool heavy = Current == Move.Cleave, longReach = Current == Move.Lunge;
             melee.damage = baseDamage * (heavy ? 1.5f : longReach ? 0.875f : 1);
-            melee.recovery = baseRecovery * (heavy ? 1.34f : longReach ? 0.92f : 1);
+            melee.recovery = baseRecovery * (heavy ? 1.34f : longReach ? 0.92f : 1)+heft;
             melee.knockback = heavy ? 4 : 2;
             melee.poiseDamage = heavy ? 24 : 14;
             melee.originHeight = 1.25f;

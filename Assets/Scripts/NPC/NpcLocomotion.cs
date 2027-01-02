@@ -136,6 +136,7 @@ namespace DungeonGen
         public bool IsBlocked { get; private set; }
 
         /// <summary>Scales movement speed. Carry load, injury, stagger. 1 = normal.</summary>
+        internal float depthPace=1;
         public float SpeedMultiplier { get; set; } = 1f;
         Health condition;
         internal float ElementSpeed { get; set; } = 1f;
@@ -292,7 +293,7 @@ namespace DungeonGen
             // desiredVelocity already contains steering + local avoidance. It reads
             // zero while a path is still being computed — don't mistake that for
             // "blocked" or the NPC stutters at the start of every walk.
-            Vector3 want = Agent.pathPending ? Vector3.zero : Agent.desiredVelocity * SpeedMultiplier;
+            Vector3 want = Agent.pathPending ? Vector3.zero : Agent.desiredVelocity * (SpeedMultiplier*depthPace);
             want *= ElementSpeed;
             if(condition && condition.Wear)want*=condition.Wear.Speed;
 

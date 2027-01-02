@@ -181,7 +181,7 @@ namespace DungeonGen
             // regenerate — F1 would stack a second dungeon's worth of props on the first.
             // "DungeonAlcoveProps" was missed when alcoves landed (already shipped);
             // "DungeonBridges" arrives with pits.
-            "DungeonAlcoveProps", "DungeonPrisonProps", RegisterOffice.RootName, ProvisionHall.RootName, AdaEncounter.RootName,
+            "DungeonAlcoveProps", "DungeonPrisonProps", RegisterOffice.RootName, ProvisionHall.RootName, AdaEncounter.RootName, StolenVoice.RootName, FuneralEcho.RootName,
             "DungeonBridges", "DungeonPitRims", "DungeonLintels",
             "DungeonKitSockets", "DungeonCrawlways", "DungeonChamberProps",
             "DungeonPortcullises", "DungeonLevers",
@@ -846,6 +846,11 @@ namespace DungeonGen
             // A self-contained rehearsal. No campaign, save writes or network state.
             if(Application.isPlaying && !Campaign.Active && !CoopSession.Live && config.depth==4)
                 RunPass("Ada at the wall", () => AdaEncounter.Place(this));
+            if(Application.isPlaying && !CoopSession.Live)
+                RunPass("The Stolen Voices", () => StolenVoice.Place(this));
+            if(Application.isPlaying && config.depth is (>=10 and <=12) or 14 or 16)
+                RunPass("Chapel of the Unnamed", () => FuneralEcho.Place(this));
+            if(Application.isPlaying && !Campaign.Active && !CoopSession.Live)GlowcapPatch.Install(this);
             if(gen.HasStairs && !DepthCrossing.Streaming)
                 DepthCrossing.Install(this);
             // Keep the edit-mode preview out of the saved scene.

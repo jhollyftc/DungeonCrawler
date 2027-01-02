@@ -6,7 +6,7 @@ namespace DungeonGen
 {
     // A single travelling effect for the whole level. No actors, colliders,
     // damage, AI noise events or changes to a door's lock state.
-    internal sealed class DungeonHaunt : MonoBehaviour
+    internal sealed partial class DungeonHaunt : MonoBehaviour
     {
         enum Kind { Wisp, Shade, Seal }
         sealed class Site
@@ -352,6 +352,30 @@ namespace DungeonGen
             triangles.Add(n+2); triangles.Add(n+1); triangles.Add(n+3);
         }
 
+        // A summoned echo shares the hallway renderer, but its combat actor
+        // supplies the flight path. Keep the mesh at world origin like Draw.
+        internal static DungeonHaunt Summon(Transform parent)
+        {
+            var fx=new GameObject("Blood wisp").AddComponent<DungeonHaunt>();
+            fx.transform.SetParent(parent,true);
+            fx.enabled=false;
+            fx.solid=LayerMask.GetMask("Default","Doors","Props","DoorBarred","Destructible");
+            fx.CreateEffect();
+            fx.duration=1;
+            fx.phase=Time.time;
+            fx.current=new Site{kind=Kind.Wisp,crimson=true};
+            return fx;
+        }
+
+        internal void Follow(Vector3 head,Vector3 direction,float age)
+        {
+            var cam=Camera.main;
+            if(!cam)return;
+            current.center=head;
+            current.across=direction;
+            Draw(cam,age,Ease(0,.15f,age));
+        }
+
         void Draw(Camera cam,float t,float amount)
         {
             vertices.Clear(); colors.Clear(); coords.Clear(); triangles.Clear();
@@ -361,10 +385,16 @@ namespace DungeonGen
             glow.enabled=current.kind!=Kind.Shade && amount>.01f;
             if (current.kind==Kind.Wisp)
             {
-                Color ice=new Color(.15f,.81f,1);
+                bool hostile=current.crimson;
+                Color ice=hostile?new Color(1,.025f,.012f):new Color(.15f,.81f,1);
                 Vector3 Curl(float u)
                 {
                     float a=phase+u*9;
+                    if(hostile){
+                        float lag=t-u;
+                        return center-side*(2.35f*Mathf.Min(lag,t))
+                            +lag*(up*Mathf.Sin(a)+Vector3.Cross(side,up)*Mathf.Cos(a));
+                    }
                     return center+side*(u*2.1f-1.05f)+up*(.19f*Mathf.Sin(a)+.36f*u*u)
                         +Vector3.Cross(side,up)*(.32f*Mathf.Cos(a*.85f));
                 }
@@ -376,7 +406,7 @@ namespace DungeonGen
                     voice.pitch=.84f+.28f*Ease(.4f,.78f,speed);
                 }
                 glow.transform.position=head;
-                glow.color=new Color(.27f,.86f,1);
+                glow.color=hostile?ice:new Color(.27f,.86f,1);
                 glow.intensity=amount*(.63f+.14f*Mathf.Sin(time*6));
                 Trace(head,x*.55f,y*.49f,ice,.068f*amount);
                 Trace(head,x*.15f,y*.18f,ice,.45f*amount);
@@ -391,7 +421,7 @@ namespace DungeonGen
                     var thread=p+(.024f+.088f*u)*(up*Mathf.Sin(angle)+x*Mathf.Cos(angle*.73f));
                     Trace(thread,x*r,y*r,ice,.125f*amount*(1-u));
                     Trace(p+up*(.065f*Mathf.Cos(angle*1.4f))+side*.04f,x*(r*.64f),y*(r*.64f),
-                        new Color(.38f,.5f,1),.093f*amount*(1-u));
+                        hostile?new Color(1,.105f,.035f):new Color(.38f,.5f,1),.093f*amount*(1-u));
                     if (j%3==0)
                     {
                         var spark=thread+up*(.33f*u*Mathf.Sin(j+time))+side*(.12f*Mathf.Sin(j*7));
@@ -460,6 +490,71 @@ namespace DungeonGen
                 shadeX=x;shadeY=y;
                 Silhouette(shoulder,side,up,phase,time,amount,shadeTrace);
             }
+            Present(amount);
+        }
+
+        // A wave of light passes through the nave, leaving rising sparks in its wake.
+        internal void Absolution(Transform nave,Vector3 altar,float t,float radius,List<Vector3> fallen)
+        {
+            var cam=Camera.main;
+            if(!cam)return;
+            vertices.Clear();colors.Clear();coords.Clear();triangles.Clear();
+            var x=cam.transform.right;
+            var y=cam.transform.up;
+            var up=Vector3.up;
+            var gold=new Color(1,.61f,.19f);
+            var dawn=new Color(.42f,.93f,1);
+            float flash=Ease(0,.38f,t)*(1-Ease(.41f,1.54f,t));
+            float power=Ease(0,.34f,t)*(1-Ease(2.32f,2.9f,t));
+            glow.enabled=true;
+            glow.transform.position=nave.TransformPoint(altar+up*2-Vector3.forward);
+            glow.color=gold;
+            glow.range=10;
+            glow.intensity=flash*37;
+            var sun=nave.TransformPoint(altar+up*2.1f);
+            Trace(sun,x*3,y*3,gold,flash*.72f);
+            Trace(sun,x*1.15f,y*1.15f,Color.white,flash*1.45f);
+            for(int i=0;i<480;i++){
+                float a=i*(2*Mathf.PI/480);
+                var radial=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+                var p=altar+radial*radius;
+                if(Mathf.Abs(p.x-3)>7.5f || p.z>70.5f || p.z<46.5f)continue;
+                float ripple=.16f*Mathf.Sin(6*a-t*7);
+                var foot=nave.TransformPoint(p+up*(.48f+ripple));
+                float width=.085f+.015f*radius;
+                float f=power*Mathf.Min(1,radius*.27f);
+                Trace(foot,x*width,y*.16f,gold,f*1.2f);
+                Trace(foot+up*.87f,x*(width*1.8f),y*2.1f,dawn,.089f*f);
+            }
+            void Motes(Vector3 p,float u,float a,float spread)
+            {
+                float f=Mathf.Sin(Mathf.PI*u);
+                var pos=p+new Vector3(Mathf.Cos(a+u*2)*spread,3.6f*u,Mathf.Sin(a+u*2)*spread);
+                Trace(pos,x*.15f,y*.24f,gold,.15f*f);
+                Trace(pos,x*.023f,y*.058f,Color.Lerp(gold,Color.white,u),f*2.6f);
+            }
+            for(int i=0;i<600;i++){
+                float a=i*2.4f;
+                float r=18*Mathf.Repeat(i*.3917f,1);
+                float u=(radius-r)/8;
+                if(u<=0 || u>=1)continue;
+                var p=altar+new Vector3(Mathf.Sin(a)*r,.21f,Mathf.Cos(a)*r);
+                if(Mathf.Abs(p.x-3)<7.45f && p.z<70.4f)Motes(nave.TransformPoint(p),u,a,.29f);
+            }
+            foreach(var p in fallen){
+                float age=(radius-Vector3.Distance(altar,nave.InverseTransformPoint(p)))/10;
+                if(age<0 || age>1.5f)continue;
+                Trace(p,x*1.95f,y*1.3f,gold,Ease(0,.35f,age)*(1-Ease(.42f,.91f,age)));
+                for(int i=0;i<95;i++){
+                    float u=age-i*.005f;
+                    if(u>0 && u<1)Motes(p,u,i*2.4f,.11f+.009f*i);
+                }
+            }
+            Present(power);
+        }
+
+        void Present(float amount)
+        {
             mesh.Clear();
             mesh.SetVertices(vertices);
             mesh.SetColors(colors);

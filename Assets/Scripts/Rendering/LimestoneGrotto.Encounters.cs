@@ -436,6 +436,25 @@ namespace DungeonGen
                 }
                 if(best)best.gameObject.AddComponent<GrottoBloom>();
             }
+            // Only expose silver on a seam the player can approach from the entrance.
+            if(!CoopSession.Live)
+            {
+                filter.agentTypeID=0;
+                int left=depth>=8?2:1;
+                Vector3? previous=null;
+                foreach(var seam in seams)
+                {
+                    if(!seam || seam.GetComponent<GrottoBloom>())continue;
+                    var p=seam.transform.position;
+                    if(previous.HasValue && (p-previous.Value).sqrMagnitude<25)continue;
+                    if(!NavMesh.SamplePosition(p,out var approach,1.25f,filter) ||
+                        !NavMesh.CalculatePath(entry.position,approach.position,filter,route) ||
+                        route.status!=NavMeshPathStatus.PathComplete)continue;
+                    seam.gameObject.AddComponent<GrottoBloom>().Silver();
+                    previous=p;
+                    if(--left==0)break;
+                }
+            }
         }
     }
 }

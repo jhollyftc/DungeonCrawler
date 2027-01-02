@@ -9,7 +9,7 @@ namespace DungeonGen
     [CreateAssetMenu(menuName="Dungeon/Depth Atlas")]
     public sealed class DepthAtlas : ScriptableObject
     {
-        public const int PlaytestLimit=3, WardenDepth=3, Finale=20;
+        public const int WardenDepth=3, Finale=20, PlaytestLimit=Finale;
         public enum Seal { None, Tree=1, Moon=2, Flame=4, Warden=8, Sun=16 }
 
         [Serializable]
@@ -49,25 +49,18 @@ namespace DungeonGen
             return null;
         }
         public Chapter For(Entry d)=>d!=null && (uint)d.chapter<chapters.Count ? chapters[d.chapter] : null;
-        // The disposable route test is the only exception. Never change the
-        // serialized atlas (including in an Editor with domain reload disabled).
-        internal static int CampaignLimit
+        // Campaign traversal is open for progression testing. Keep authored story
+        // readiness separate so an unfinished boss cannot award its seal.
+        internal const int CampaignLimit=PlaytestLimit;
+        public bool Playable(int depth)=>depth>=1 && depth<=CampaignLimit && At(depth)!=null;
+
+        internal string CampaignObjective(int depth)
         {
-            get
-            {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if(DepthReviewProbe.RouteTest)return 4;
-#endif
-                return PlaytestLimit;
-            }
-        }
-        public bool Playable(int depth)
-        {
-            if(depth<1 || depth>CampaignLimit || At(depth) is not {} entry)return false;
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if(DepthReviewProbe.RouteTest && depth==4)return true;
-#endif
-            return entry.campaignReady;
+            var entry=At(depth);
+            if(entry==null)return "Explore the dungeon";
+            if(!entry.campaignReady && entry.reward!=Seal.None)
+                return depth==Finale?"Explore and return to Sanctuary":"Descend to Depth "+(depth+1);
+            return entry.objective;
         }
     }
 }

@@ -24,6 +24,7 @@ namespace DungeonGen
         // Keep the telegraphs and recovery window intact. Elites already have tuned profiles.
         internal static void Veteran(Transform mob,int depth)
         {
+            if(DepthBalance.Enabled){DepthCombat.Install(mob,depth);return;}
             if(!CampaignEncounters || depth<2 || !mob.TryGetComponent<Health>(out var hp) || hp.fragile)return;
             bool veteran=depth>=3;
             bool isGoblin=mob.TryGetComponent<GoblinBodyLanguage>(out var goblin);

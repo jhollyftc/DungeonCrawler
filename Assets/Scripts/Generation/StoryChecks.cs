@@ -24,7 +24,7 @@ namespace DungeonGen
             if(!Application.isBatchMode)throw new InvalidOperationException();
             EditorSceneManager.OpenScene("Assets/Scenes/DungeonProc.unity");
             var vis=UnityEngine.Object.FindAnyObjectByType<DungeonVisualizer>();
-            Require(!Campaign.Active && Campaign.Summit==3,"isolated atlas");
+            Require(!Campaign.Active && Campaign.Summit==DepthAtlas.Finale,"isolated atlas");
             var r=new Campaign.Record{depth=2,stage=Campaign.Stage.Expedition,gear=new GearLedger{highestLanding=2}};
             Require(r.OwesAnswer(3) && !r.OwesAnswer(1) && !r.OwesAnswer(2),"new landing only");
             r.story=StoryBeat.MetTom;

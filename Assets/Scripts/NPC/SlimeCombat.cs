@@ -31,8 +31,9 @@ namespace DungeonGen
         [Min(0)] public float damage = 6;
         public Move Current { get; private set; }
         public bool Active => Current != Move.None;
-        public float ImpactTime => Pose == Move.Spit ? .86f : Pose == Move.Slam ? 0.95f : Pose == Move.Lash ? 0.55f : 0.7f;
-        public float Recovery => Pose == Move.Slam ? 1.12f : 0.84f;
+        bool Forked => Current==Move.Slam && TryGetComponent<DepthCombat>(out var trait) && trait.splitting;
+        public float ImpactTime => Forked ? 1.16f : Pose == Move.Spit ? .86f : Pose == Move.Slam ? 0.95f : Pose == Move.Lash ? 0.55f : 0.7f;
+        public float Recovery => Forked ? 1.35f : Pose == Move.Slam ? 1.12f : 0.84f;
         public float Age => (float)(Time.timeAsDouble - started);
         public float DeathAge => health.IsDead ? Time.time - died : -1;
         public float Wound => Mathf.InverseLerp(0.65f, 0.08f, health.Health01);
@@ -201,6 +202,15 @@ namespace DungeonGen
                 end = origin + Vector3.ClampMagnitude(end - origin, reach);
                 point = capsule.ClosestPoint(end);
             }
+            // A forked slam commits to two lateral lobes. Resolve at most one
+            // contact and keep the original line-of-sight test from the body.
+            if(Forked && (point-end).sqrMagnitude>radius*radius)
+            {
+                float side=Mathf.Sign(Vector3.Dot(point-origin,transform.right));
+                end=origin+transform.right*(1.29f*side);
+                radius=.37f;
+                point=capsule.ClosestPoint(end);
+            }
             if ((point - end).sqrMagnitude > radius * radius) return;
             Vector3 to = point - origin;
             if (Physics.Raycast(origin, to.normalized, out var hit, to.magnitude, ~0, QueryTriggerInteraction.Ignore)
@@ -213,6 +223,7 @@ namespace DungeonGen
             bool slam=move==Move.Slam, lash=move==Move.Lash, spit=move==Move.Spit;
             Power power = imbued ? imbued.power : Power.None;
             float extra = imbued ? Mathf.Clamp(imbued.bonus,1,4) : 0;
+            if(TryGetComponent<DepthCombat>(out var training) && training.innate)extra=Mathf.Min(2,extra);
             // One guardable hit. Fire and venom pay their bonus over time.
             bool delayed = power == Power.Flame || (power == Power.Bloom && imbued.Element != WeaponDefinition.Edge.Thorn);
             victim.TakeDamage(new DamageInfo {

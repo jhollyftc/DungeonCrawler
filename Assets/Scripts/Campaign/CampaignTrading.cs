@@ -50,7 +50,7 @@ namespace DungeonGen
         internal string Craft(int index)
         {
             if(!CanCraft || (uint)index>=Recipes.Bench.Length)return "Use the workbench in Sanctuary.";
-            return Make(Recipes.Bench[index]);
+            return WorkshopProgress.Gate(WorkshopProgress.Bench(index))??Make(Recipes.Bench[index]);
         }
 
         string Make(Pattern pattern)

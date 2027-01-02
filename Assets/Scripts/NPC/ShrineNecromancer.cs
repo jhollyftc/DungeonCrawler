@@ -194,6 +194,16 @@ namespace DungeonGen
                 if(!Physics.Raycast(feet+Vector3.up*.35f,Vector3.down,out var floor,1.65f,
                     walls,QueryTriggerInteraction.Ignore) || floor.normal.y<.65f)return;
                 point=floor.point;
+                // Aim the warning rune ahead of a moving target once. The rune
+                // stays fixed for the full chant and cannot track a dodge.
+                if(nextAttack!=Power.Storm && TryGetComponent<DepthCombat>(out var caster) &&
+                    caster.rules.d>=9 && prey.TryGetComponent<CharacterController>(out var runner))
+                {
+                    var lead=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(runner.velocity,Vector3.up)*.19f,.65f*caster.rules.T);
+                    if(Physics.Raycast(point+lead+Vector3.up*.4f,Vector3.down,out var predicted,.8f,walls,
+                       QueryTriggerInteraction.Ignore) && predicted.normal.y>.7f && Clear(predicted.point+Vector3.up*.5f))
+                        point=predicted.point;
+                }
             }
             victim=prey;
             Element=Raising?Power.Bloom:nextAttack;

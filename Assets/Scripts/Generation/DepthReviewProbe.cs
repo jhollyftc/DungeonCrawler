@@ -55,7 +55,15 @@ namespace DungeonGen
         {
             var test=StoryTest?StoryReview():RouteTest?TravelReview():Test();
             if((StoryTest || RouteTest) && Environment.GetCommandLineArgs().Contains("-adaWallReview"))test=AdaReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-ironReview"))test=IronReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-pipeReview"))test=PipeReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-chapelReview"))test=ChapelReview();
             if(StoryTest && Environment.GetCommandLineArgs().Contains("-memoryReview"))test=MemoriesReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-economyReview"))test=EconomyReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-balanceReview"))test=BalanceReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-clothFilm"))test=ClothReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-goblinFalls"))test=FallReview();
+            if(StoryTest && Environment.GetCommandLineArgs().Contains("-bashHud"))test=BashHudReview();
             while(true)
             {
                 try{if(!test.MoveNext())break;}

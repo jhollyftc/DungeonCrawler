@@ -116,8 +116,10 @@ namespace DungeonGen
             float tempo = wounded ? 0.84f : 1f;
             // Keep the anticipation readable even when wounded. Only accelerate the release and recovery.
             impact = move == Move.Overhead ? 0.76f : move == Move.Sweep ? 0.64f : 0.56f;
+            float extra=melee.TryGetComponent<DepthCombat>(out var training)?training.weaponBonus:0;
+            impact+=extra;
             release = impact - (move == Move.Overhead ? 0.24f : move == Move.Sweep ? 0.21f : 0.14f) * tempo;
-            finish = impact + (move == Move.Jab ? 0.38f : 0.63f) * tempo;
+            finish = impact + extra + (move == Move.Jab ? 0.38f : 0.63f) * tempo;
             if (!melee.BeginAttack(true)) { Reset(); return false; }
             last = move;
             return true;

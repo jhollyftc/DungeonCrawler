@@ -12,8 +12,8 @@ namespace DungeonGen
         static readonly System.Collections.Generic.Dictionary<string,Portion[]> bundles=new()
         {
             [Caps]=new[]{new Portion(Glowcap)},
-            [Fuel]=new[]{new Portion(Coal,2),new Portion(Ash,2)},
-            [Supplies]=new[]{new Portion(Iron,2),new Portion(Hardwood,2),new Portion(Sinew)},
+            [Fuel]=new[]{new Portion(Coal),new Portion(Ash)},
+            [Supplies]=new[]{new Portion(Iron),new Portion(Hardwood),new Portion(Sinew)},
             [Scrap]=new[]{new Portion(Iron,2)},
             [Spirit]=new[]{new Portion(Essence)},
             [Gland]=new[]{new Portion(Venom)},
@@ -61,7 +61,7 @@ namespace DungeonGen
         {
             if(source.TryGetComponent<DestructibleProp>(out _) &&
                 source.TryGetComponent<Carryable>(out var prop) && prop.displayName=="Crate")return Supplies;
-            if(source.TryGetComponent<SpiderHunt>(out _))return Gland;
+            if(source.TryGetComponent<SpiderHunt>(out _))return (uint)key%3==0?null:Gland;
             // SlimeStomach releases its actual pickup. Never roll a second, invisible item.
             if(source.TryGetComponent<SlimeCombat>(out _) || source.TryGetComponent<SlimeStomach>(out _))return null;
             if(source.name.StartsWith("ArmoredSkeleton",StringComparison.OrdinalIgnoreCase))return Guard;

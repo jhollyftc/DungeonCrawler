@@ -22,8 +22,9 @@ namespace DungeonGen
         Vector3 hipStart;
         Vector3 plantedHips;
         bool shifting;
-        float impactTime = -10, force, lateral, forward, twist, wound, compression;
-        bool blocked, heavy, collapsing;
+        float impactTime = -10, wound;
+        bool collapsing;
+        Impact impact;
         const float CollapseTime = 0.32f;
         public bool CanReact => isActiveAndEnabled && animator && animator.enabled && intensity > 0;
         internal float InspectCurl { get; private set; }
@@ -110,16 +111,8 @@ namespace DungeonGen
 
         public void React(DamageInfo hit, bool broken)
         {
-            Vector3 dir = transform.InverseTransformDirection(hit.direction);
-            Vector2 push = new Vector2(dir.x,dir.z).normalized;
-            lateral = push.x;
-            forward = push.sqrMagnitude > 0 ? push.y : -1;
-            float offset = transform.InverseTransformPoint(hit.point).x;
-            twist = Mathf.Abs(lateral) > 0.25f ? lateral : Mathf.Abs(offset) > 0.06f ? Mathf.Sign(offset) : side;
-            blocked = !broken && (health.LastOutcome == DamageOutcome.Blocked || health.LastOutcome == DamageOutcome.Parried);
-            compression = blocked ? 0 : hit.DownwardStrike;
-            heavy = broken || (!blocked && (hit.amount >= 11 || hit.poiseDamage >= 38));
-            force = heavy ? 1 : blocked ? 0.38f : 0.62f;
+            bool guarded = !broken && (health.LastOutcome == DamageOutcome.Blocked || health.LastOutcome == DamageOutcome.Parried);
+            impact.Set(transform,hit,side,broken,guarded);
             impactTime = Time.time;
         }
 
@@ -153,16 +146,16 @@ namespace DungeonGen
             weight = 1;
             float fold = Ramp(0.06f,0.39f,t);
             float snap = Pose(t,0,0.1f,0.12f,0.33f);
-            float crush = compression*snap;
-            hips.position = hipStart + basis * new Vector3(lateral*0.14f,-0.21f,forward*0.12f)*fold
+            float crush = impact.compression*snap;
+            hips.position = hipStart + basis * new Vector3(impact.lateral*0.14f,-0.21f,impact.forward*0.12f)*fold
                 - Vector3.up*(.055f*crush);
             Turn(thighL,-30*fold,0,-4*fold);
             Turn(thighR,-36*fold,0,5*fold);
             Turn(shinL,65*fold,0,0);
             Turn(shinR,69*fold,0,0);
-            Turn(spine,forward*19*snap+23*fold+24*crush,18*twist*fold,-16*lateral*fold);
-            Turn(chest,13*forward*snap+11*fold,12*twist*snap,-10*twist*fold);
-            Turn(skull,-24*snap+29*fold+36*crush,0,15*twist*fold);
+            Turn(spine,impact.forward*19*snap+23*fold+24*crush,18*impact.twist*fold,-16*impact.lateral*fold);
+            Turn(chest,13*impact.forward*snap+11*fold,12*impact.twist*snap,-10*impact.twist*fold);
+            Turn(skull,-24*snap+29*fold+36*crush,0,15*impact.twist*fold);
             Turn(left,-30*snap,0,-26*snap);
             Turn(right,-19*snap,0,33*snap);
         }
@@ -279,20 +272,7 @@ namespace DungeonGen
             weight = intensity;
             if (casting)
             {
-                weight=caster.Pose;
-                float lift=Ramp(.14f,.85f,caster.Phase);
-                float snap=Ramp(.86f,1.03f,caster.Phase);
-                float reach=caster.Raising ? 30+98*lift : 70+30*lift;
-                Turn(chest,10-22*lift+28*snap,12*(1-snap),0);
-                Turn(skull,-12+20*lift-16*snap,0,7);
-                // Hold the seal beyond the shoulder so the chanting skull
-                // stays visible. Whip the wrist inward on the final syllable.
-                Aim(right,elbowR,reach-28*snap,.94f-.73f*snap);
-                Aim(elbowR,handR,123+35*lift-65*snap,.48f-.66f*snap);
-                Aim(left,elbowL,reach-22*snap,-.62f);
-                Aim(elbowL,handL,128+27*lift-42*snap,.14f);
-                Turn(handR,-32+59*snap,0,18);
-                Turn(handL,-34+40*snap,0,-18);
+                CastPose(basis,caster.Pose,caster.Phase,caster.Raising,chest,skull,left,elbowL,handL,right,elbowR,handR);
                 weight=intensity;
             }
             else if (attention.focus >= 0.001f) Gesture(armed);
@@ -309,28 +289,80 @@ namespace DungeonGen
                 Turn(armed ? right : left,16*dip,0,0);
                 Turn(armed ? handR : handL,13*wear+15*slip,0,side*8*slip);
             }
-            if (elapsed < 1) Recoil(elapsed);
+            if (elapsed < 1) impact.Apply(elapsed,basis,weight,spine,chest,skull,left,right,elbowR,handR,handL);
             for (int i=0; i<bones.Length; ++i) displayed[i] = bones[i].localRotation;
             displayedFrame = Time.frameCount;
         }
 
-        void Recoil(float elapsed)
+        internal static void CastPose(Quaternion basis,float weight,float phase,bool raising,
+            Transform chest,Transform skull,Transform left,Transform elbowL,Transform handL,Transform right,Transform elbowR,Transform handR)
         {
-            float t = elapsed*(heavy ? 1 : blocked ? 1.95f : 1.55f);
-            if (t >= 1) return;
-            // The rib cage leads. The loose skull and wrists catch up, then overshoot.
-            float kick = force*Pose(t,0,0.105f,0.14f,0.41f);
-            float lag = force*Pose(t,0.045f,0.17f,0.19f,0.45f);
-            float slump = force*Pose(t,0.19f,0.43f,0.54f,1);
-            float shake = force*Mathf.Sin(43*t)*Pose(t,0.08f,0.17f,0.2f,0.67f);
-            Turn(spine,18*forward*kick+16*slump+21*compression*kick,twist*(15*kick-7*slump),-18*lateral*kick);
-            Turn(chest,14*forward*kick+9*slump,twist*(13*lag+3*shake),-13*lateral*lag+8*twist*slump);
-            Turn(skull,forward*(28*lag-18*kick)+12*slump+7*shake+25*compression*lag,twist*12*lag,twist*8*shake);
-            Turn(left,blocked ? 44*kick : -23*lag,0,-30*kick);
-            Turn(right,-17*lag+9*slump,0,35*kick);
-            Turn(elbowR,-19*lag+7*shake,0,0);
-            Turn(handR,10*shake,0,6*twist*shake);
-            Turn(handL,-8*shake,0,0);
+            void Turn(Transform bone,float x,float y,float z) =>
+                bone.rotation=basis*Quaternion.Euler(x*weight,y*weight,z*weight)*Quaternion.Inverse(basis)*bone.rotation;
+            void Aim(Transform joint,Transform end,float angle,float outward){
+                float rad=angle*Mathf.Deg2Rad;
+                var goal=basis*new Vector3(outward,-Mathf.Cos(rad),Mathf.Sin(rad));
+                var delta=Quaternion.FromToRotation(end.position-joint.position,goal);
+                joint.rotation=Quaternion.Slerp(Quaternion.identity,delta,weight)*joint.rotation;
+            }
+            float lift=Ramp(.14f,.85f,phase);
+            float snap=Ramp(.86f,1.03f,phase);
+            float reach=raising ? 30+98*lift : 70+30*lift;
+            Turn(chest,10-22*lift+28*snap,12*(1-snap),0);
+            Turn(skull,-12+20*lift-16*snap,0,7);
+            // Hold the seal beyond the shoulder so the chanting skull
+            // stays visible. Whip the wrist inward on the final syllable.
+            Aim(right,elbowR,reach-28*snap,.94f-.73f*snap);
+            Aim(elbowR,handR,123+35*lift-65*snap,.48f-.66f*snap);
+            Aim(left,elbowL,reach-22*snap,-.62f);
+            Aim(elbowL,handL,128+27*lift-42*snap,.14f);
+            Turn(handR,-32+59*snap,0,18);
+            Turn(handL,-34+40*snap,0,-18);
+        }
+
+        internal struct Impact
+        {
+            internal float lateral, forward, twist, compression;
+            internal bool heavy;
+            bool blocked;
+            float force;
+
+            internal void Set(Transform root,DamageInfo hit,float side,bool broken=false,bool guarded=false)
+            {
+                Vector3 dir = root.InverseTransformDirection(hit.direction);
+                Vector2 push = new Vector2(dir.x,dir.z).normalized;
+                lateral = push.x;
+                forward = push.sqrMagnitude > 0 ? push.y : -1;
+                float offset = root.InverseTransformPoint(hit.point).x;
+                twist = Mathf.Abs(lateral) > 0.25f ? lateral : Mathf.Abs(offset) > 0.06f ? Mathf.Sign(offset) : side;
+                blocked = guarded;
+                compression = blocked ? 0 : hit.DownwardStrike;
+                heavy = broken || (!blocked && (hit.amount >= 11 || hit.poiseDamage >= 38));
+                force = heavy ? 1 : blocked ? 0.38f : 0.62f;
+            }
+
+            internal void Apply(float elapsed,Quaternion basis,float weight,Transform spine,Transform chest,
+                Transform skull,Transform left,Transform right,Transform elbowR,Transform handR,Transform handL)
+            {
+                var inverse=Quaternion.Inverse(basis);
+                void Turn(Transform bone,float pitch,float yaw,float roll) =>
+                    bone.rotation=basis*Quaternion.Euler(pitch*weight,yaw*weight,roll*weight)*inverse*bone.rotation;
+                float t = elapsed*(heavy ? 1 : blocked ? 1.95f : 1.55f);
+                if (t >= 1) return;
+                // The rib cage leads. The loose skull and wrists catch up, then overshoot.
+                float kick = force*Pose(t,0,0.105f,0.14f,0.41f);
+                float lag = force*Pose(t,0.045f,0.17f,0.19f,0.45f);
+                float slump = force*Pose(t,0.19f,0.43f,0.54f,1);
+                float shake = force*Mathf.Sin(43*t)*Pose(t,0.08f,0.17f,0.2f,0.67f);
+                Turn(spine,18*forward*kick+16*slump+21*compression*kick,twist*(15*kick-7*slump),-18*lateral*kick);
+                Turn(chest,14*forward*kick+9*slump,twist*(13*lag+3*shake),-13*lateral*lag+8*twist*slump);
+                Turn(skull,forward*(28*lag-18*kick)+12*slump+7*shake+25*compression*lag,twist*12*lag,twist*8*shake);
+                Turn(left,blocked ? 44*kick : -23*lag,0,-30*kick);
+                Turn(right,-17*lag+9*slump,0,35*kick);
+                Turn(elbowR,-19*lag+7*shake,0,0);
+                Turn(handR,10*shake,0,6*twist*shake);
+                Turn(handL,-8*shake,0,0);
+            }
         }
 
         void Equipped(bool attacking)
@@ -426,7 +458,7 @@ namespace DungeonGen
             float release = heavy ? 0.25f : combat.Current==SkeletonCombat.Move.Pounce ? .22f : combat.Wide?.29f:.19f;
             float drive = Ramp(-release-0.08f,-0.015f,s);
             float arm = Ramp(-release,0,s);
-            float follow = Ramp(0,heavy ? 0.21f : 0.15f,s);
+            float follow = Ramp(0,impact.heavy ? 0.21f : 0.15f,s);
             float settle = Ramp(end*0.28f,end,s);
             weight = combat.Strength * Ramp(0,combat.Impact-release-0.055f,t) * (1-settle);
             if (weight <= 0) return;

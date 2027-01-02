@@ -25,7 +25,7 @@ namespace DungeonGen
             start=reader.position;
             opened=Time.time;
             paper=Resources.Load<Texture2D>("CartographersScroll");
-            if(!type)type=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},32);
+            if(!type)type=DungeonGen.DungeonType.Face(32);
             OneShotAudioPool.Play(Resources.Load<AudioClip>("ScrollOpen"),transform.position,.26f,1.18f,null,AudioSpatial.Default);
             enabled=true;
         }

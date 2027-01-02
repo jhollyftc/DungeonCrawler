@@ -263,7 +263,7 @@ namespace DungeonGen
                     mesh != part.mesh && proto.Parts.Count == 1)
                     surfaceOverrides[(prefab, placement)] = mesh;
                 // Detach just the edible part, even for composite tables and wall stories.
-                if(Application.isPlaying && (Campaign.Active || glowcapYield>0 && !CoopSession.Live) &&
+                if(Application.isPlaying && !CoopSession.Live &&
                     mesh.name=="Glowcaps"){
                     if(part.submesh==0){
                         if(glowcapYield>0)bundle ??= new GlowcapPatch.Bundle(glowcapYield);

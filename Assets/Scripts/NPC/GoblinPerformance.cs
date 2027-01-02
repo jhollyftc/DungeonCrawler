@@ -30,6 +30,7 @@ namespace DungeonGen
         readonly Vector3 fingerAxis;
         readonly Transform[] leftFingers;
         readonly GoblinGait gait;
+        internal GoblinGait Stride => gait;
         readonly PatrolGuard defense;
         readonly Health vitality;
         Vector3 freePath, clubPath, freeVelocity, clubVelocity;
@@ -95,7 +96,7 @@ namespace DungeonGen
             bool expressiveMovement, NpcFootsteps footsteps, float upperWeight, GoblinCombat.Pose action, float fatigue,
             GoblinDialogue talk)
         {
-            scale = Mathf.Abs(root.lossyScale.y);
+            scale = Mathf.Abs(hips.parent.lossyScale.y);
             gait.Tick(dt, velocity, expressiveMovement, scale, listen, guard, footsteps);
             float moving = gait.blend;
             float tired = fatigue * (1 - action.amount);

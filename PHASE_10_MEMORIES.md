@@ -8,37 +8,37 @@ A first-time player should know why they went to the desk and what Rusk made the
 
 ## Playtest status
 
-**Play → Test Memories** in the development build opens all eleven rehearsals. Use the arrows to select one, then **Enter Memory**. WASD moves, the mouse looks, E interacts and Esc returns to the selector. In the campaign use the interaction key bound to the player. There is no memory inventory. In [*Wet Ink*](AssetReview/Moss/WetInkHybrid.mp4) the search and the false entry both wait for input. Two painted sequences frame the second action. The [original three-action rehearsal](AssetReview/Moss/WetInkPlayable.mp4) remains available for comparison.
+**Play → Test Memories** in the development build opens all ten rehearsals. Use the arrows to select one, then **Enter Memory**. WASD moves, the mouse looks, E interacts and Esc returns to the selector. In the campaign use the interaction key bound to the player. There is no memory inventory. In [*Wet Ink*](AssetReview/Moss/WetInkHybrid.mp4) the search and the false entry both wait for input. Two painted sequences frame the second action. The [original three-action rehearsal](AssetReview/Moss/WetInkPlayable.mp4) remains available for comparison.
 
-The Warden’s desk and the Second Roll are the live campaign entry points. [A Second Place](#a-second-place) is playable in Test Memories and Test Dungeon at Depth 4. Rehearsals 3–11 use stand-in sets with the real dungeon kit, staged actions, the available performances and captions for missing voices. The two promises share timing and sound. The court rehearses the repeated question, closing the pipes and the moment of silence. Combat, guardian rewards and the full campaign’s one-way ending remain future work. Dawn here returns to the selector. Keep the campaign at Depth 3 until the wider progression is ready.
+The opening bell and the Warden’s desk are live campaign entry points. The Second Roll is available on the temporary fourth landing. [A Second Place](#a-second-place) is playable in Test Memories and Test Dungeon at Depth 4. [The Stolen Voices](#the-stolen-voices) appears in Test Dungeon. Rehearsals 3–10 use stand-in sets with the real dungeon kit, staged actions, the available performances and captions for missing voices. The two promises share timing and sound. The court rehearses the repeated question, closing the pipes and the moment of silence. Combat, guardian rewards and the full campaign’s one-way ending remain future work. Dawn here returns to the selector. Keep the campaign at Depth 3 until the wider progression is ready.
 
 **What to listen and look for in review**
 
 - Play Wet Ink without the journal. Ask what the player hoped to find in the book, who Matthias and Rusk were, what the clerk did and whom Rusk called for next. If anyone thinks Matthias was the boss, or that the page counts kills, revisit the transition. The clerk’s identity and Rusk’s motive should still be open questions.
-- Play A Second Place twice. On one visit turn toward the hearth when it catches. Check whether the changed rations and Ada waiting for ten make sense without the journal. At the channel compare the breaths. In the chapel distinguish the mourner’s answer from a forced answer through the pipe.
+- Play A Second Place twice. Check the changed rations and Ada waiting for ten without the journal. At the first open pipe listen for Matthias’s breath. At the royal order compare who answers with the funeral at first arrival.
 - Try the two promises consecutively and then with Eleanor between. Ask which side of the door you occupied, when you knew who you were and why Elias answered. Let the last footstep fade.
 - Look back at the body and inspect the hand. Listen from Ada’s side, then compare the opening of a new game. Wait a whole minute at the throne on one run and approach immediately on the other.
 - At dawn hold forward during the exchange. Let go, listen and move when ready. The player must never supply a fourth knock.
 
-**Production still needed.** The Warden and unnamed clerk have provisional performances in this scene. Check the clerk against the later Elias casting. Cast Eleanor, the chapel and court voices and the unseen daughter. Record her line once, including the breath, for both scenes. Record Eleanor’s borrowed call once. Replace temporary breath and cry cues. Review the staging before investing in bespoke characters or ordering new models. Confirm with first-time listeners that the name, answer, pipe and missing finger read clearly.
+**Production still needed.** Review provisional voices against approved performances. The father has a new bedtime take. The child uses a lighter version of the dry daughter recording and a short laugh from Ada. The throne repeats the film’s first pipe call. Record Eleanor’s borrowed call once. Replace temporary breath and cry cues. Confirm the name, answer, pipe and missing finger read clearly.
 
 ## 10A.1 · Test Memories
 
-Offer a separate, spoiler-marked entry beside Test Dungeon in development builds. Launch any one reconstruction with no save, boss victory or seed. Return to the selector and repeat it. Keep all eleven independent of each other. Only the Warden’s desk belongs in the current three-depth campaign. Phase 8 stays on hold. Phase 11 delivers live placement across the remaining depths, bosses, seal installations, the final crossing and save migration.
+Offer a separate, spoiler-marked entry beside Test Dungeon in development builds. Launch any one reconstruction with no save, boss victory or seed. Return to the selector and repeat it. Keep all ten independent of each other. Only the Warden’s desk belongs in the current three-depth campaign. Phase 8 stays on hold. Phase 11 delivers live placement across the remaining depths, bosses, seal installations, the final crossing and save migration.
 
 | Chapter | Rehearse in isolation | Later placement |
 |---|---|---|
 | 10A | Wet Ink. Let a single request for water contradict an official record. | 3 |
-| 10B | [A Second Place](#a-second-place). The bread list leads into Ada’s memory. First playable pass in both test modes. | Early 4, with a second chance planned by 6 |
-| 10B | What the Water Keeps. Turn a wheel, then hear the exact same sentence with the same breath. | 7–9 |
-| 10B | Chapel of the Unnamed. A mourner once answered on behalf of the dead. The court reversed that rite. The king’s daughter is heard only. | 10–12 |
+| 10B | [A Second Place](#a-second-place). The bread list leads into Ada’s memory. Playable memory complete in both test modes. | Early 4, with a second chance planned by 6 |
+| 10B | [The Stolen Voices](#the-stolen-voices). Recurring discovery in generated dungeons. | Sealed from 4, active 7–19 |
+| 10B | Chapel of the Unnamed. The Princess’s Playroom, the private oratory and the chambers beneath the Chapel. The original funeral belongs to first arrival. | 10–12 |
 | 10C | The First Promise. Two knocks from the guard’s side, Ada’s three, her trust, the pipe and the first legible signature. | 13–14 |
 | 10D | **My Little Brother · cinematic.** Turn Eleanor’s page to start the film. Follow her from the confrontation to the escape stair and arrest. End with Elias seeking Rusk. | 15–16 |
 | 10E | The Second Promise. Mirror Ada’s blocking, the pause and footsteps. Now Elias is inside. | 17 |
 | 10F | The Lowest Cell. The cup is beyond reach. Stand, turn and recognize the seated body, writing hand and missing finger. | 18 |
 | 10G | Someone on the Other Side. Hear Elias cry. Ada knows him and chooses to knock. Reuse the opening pair. | 19 |
 | 10G | The Last Audience. The voice and cup repeat after a minute. Rehearse the silence when the Listener loses the voices. | 20 |
-| 10G | The Gate of Dawn. Two knocks, three in reply before Elias can answer, the children’s joke, two sets of receding footsteps. The player walks through the gate. Only crossing into daylight starts the **ending cinematic**. | Chapel |
+| 10G | The Gate of Dawn. Two knocks, three in reply before Elias can answer, the children’s joke, then silence at the threshold. The player walks through the gate. Only crossing into daylight starts the **ending cinematic**. | Chapel |
 
 Rehearse the two promises consecutively, then apart. Use the locked lines verbatim. Ada hesitates before her hopeful “Yes.” Elias wants to believe and answers almost immediately. Distinguish the open pipe, full name and self-acknowledgement from an ordinary conversation. Leave the last questions unanswered. No music over the departing feet. Preserve the seated body and the lock. Never show the shadow player’s arms or hands. Give the children their reunion only at dawn.
 
@@ -68,11 +68,11 @@ The shadow player’s arms and hands stay unseen. Protect the clerk’s identity
 - At the reversed rite, make it clear who used to speak for the dead and who was forced to answer next. Give the decree room to do that work.
 - Let Matthias’s voice contradict the register. Let the paired answers, the finger, Ada’s knock and the children’s last exchange speak for themselves. Leave motives, the player’s identity and any verdict on Elias to the unfolding story.
 
-### Who Answers for the Dead? · First binding
+### Who Answers for the Dead? · First arrival
 
 [Standalone film · 39.5 seconds](AssetReview/Moss/Brothers.mp4) · [English captions](AssetReview/Moss/Brothers.en.srt) · [Paintings and timing](ArtSource/Moss/Brothers/README.md)
 
-The man on the bier has no family present. A Brother takes their place. The danger comes when a voice beneath the altar calls to him. At the first binding, let the player see the cleansing before cutting to the funeral. Carry the bell across the transition once. Return at the altar candle.
+**[First Chapel encounter](CUTSCENE_PLAN.md#first-arrival--let-the-player-reclaim-the-chapel) · Complete and locked.** The bell restores the Chapel for the funeral. Return to the present in the central aisle for the possession, fight and cleansing.
 
 ### The King’s Grief · Whisper ending selected
 
@@ -80,7 +80,7 @@ The man on the bier has no family present. A Brother takes their place. The dang
 
 “The King heard his daughter’s voice through a chapel pipe. She’d been dead for years.” Cut to her empty chair, ribbon and little wooden horse. On “Father?” we see the King listening. After the first cup falls, “He said yes. And stayed for years.” The light crosses the seat, the candles go out and we return to the same pose. His hair has turned white. As the room falls quiet, she whispers “One more minute, Father?” The King fades and the same cup falls in darkness.
 
-Rehearse this **after the original burial rite**, when the player knows who used to answer for the dead. At the empty chair, replace the existing call and cup with the film so the question plays just twice. The whisper is how the King remembers it. At the throne on Depth 20 repeat the first spoken take, breath and cup exactly after a minute. The player can approach immediately.
+At 10 let the living child speak once before the chair triggers the film. Keep the two film readings, the heard call and the fading whisper. Drop the rehearsal’s extra pre-film pipe playback. At 20 repeat the first pipe take, breath and cup after a minute. The player can approach immediately.
 
 Keep the [two spoken calls](AssetReview/Moss/KingsGriefRecast.mp4) and [previous voice](AssetReview/Moss/KingsGriefNarrated.mp4) for comparison.
 
@@ -90,13 +90,21 @@ The films are standalone. Ask fresh viewers whose voice the King heard, whether 
 
 [Standalone film · 41.5 seconds](AssetReview/Moss/ReversedRite.mp4) · [English captions](AssetReview/Moss/ReversedRite.en.srt) · [Paintings and timing](ArtSource/Moss/ReversedRite/README.md)
 
-On Depth 12, inspect the crown seal after the Moon guardian falls. Play the film once in place of the rehearsal’s spoken decree and return at the iron fittings. Keep the order available to read. Ask viewers what changed at the altar, what Martha lost, what the King heard and how the corruption reached the Brothers. The second promise should still come as a surprise.
+On Depth 11 inspect the sealed order in the private oratory. Return to the readable order without another spoken decree. At 12 show the physical and human consequences after the Moon guardian.
+
+### The First Promise · Depths 13–14
+
+**Playable rehearsal.** In Test Memories choose The First Promise. In Test Dungeon use Shift+F2 on Depth 14, then interact with the marked order. These are isolated rehearsals without campaign credit.
+
+Knock twice on the left jamb. The same gate dissolves into the past. Three knocks answer from inside. Keep the speaker captioned as Clerk until the player has signed. Open the hinged pipe on the right. Only Ada’s answer to her full name is taken. The cover slams shut. Examine the order on the left, then sign it as a separate action. Let the player read the signature before turning back to the cell. Ada’s last question goes unanswered. Footsteps fade and the empty passage returns.
+
+Elias Venn uses ElevenLabs voice 6Wr6XAydiiPQb9CdLsvr. The four takes in story order are waitingforyou_02, justthroughhere_01, itsalright_01 and AdaMoss_02. The integrated WAVs are PromiseWaiting, PromiseThrough, PromiseTrust and PromiseName.
 
 ### My Little Brother · Eleanor’s page
 
 **Film complete** · [Approved cut · 86 seconds](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.mp4) · [English captions](ArtSource/Moss/MyLittleBrother/MyLittleBrother-Elias.en.srt) · [Paintings and timing](ArtSource/Moss/MyLittleBrother/README.md)
 
-At Depths 15–16, turning Eleanor’s page will start the film. Return control beside the service stair before Rusk answers Elias. Campaign integration remains pending.
+**Playable rehearsal at Depths 15–16.** Choose My Little Brother in Test Memories or use Shift+F2 at Depth 16 in Test Dungeon. Turn Eleanor’s page to start the approved film once. On return, read the custody entry and approach the lit stair to the left. Look down the passage before Rusk answers Elias. Campaign integration remains pending.
 
 ### Beyond the Gate of Dawn · After the crossing
 
@@ -113,7 +121,7 @@ Keep the knocks, Ada’s line, Tom’s laugh and his reply in play. Wait for the
 5. A clerk objects. “He’s still alive.” A beat. Rusk replies, “I didn’t ask you if he was alive.” Silence. “Write it down.” The camera pulls back from the painted page to the clerk’s seat. Restore free look and movement. Wait for **Record the prisoner’s death**. Let the prisoner breathe and Rusk shift his weight. The quill strikes through the status and writes *Dead* in cursive. No hand, signature or name for the clerk.
 6. Return to Matthias’s painted face as he coughs. Rusk turns toward the corridor and gives his next order. “Bring me the Moss children.” The candle dies. Return control in the present. The Second Roll asks **What happened to Tom and Ada?** Keep the answer, the method, the motive and the player’s identity for the later revelations.
 
-7. Back at the ruined desk, a single drop strikes the cup in Cell XVII. The player can follow the sound, walk around the desk and slide the cup to Matthias’s free hand. Let the scrape end in silence. Remember the gesture in the Second Roll. Leave the original breath for the water wheel.
+7. Back at the ruined desk, a single drop strikes the cup in Cell XVII. The player can follow the sound, walk around the desk and slide the cup to Matthias’s free hand. Let the scrape end in silence. Remember the gesture in the Second Roll. Keep the original breath for Matthias’s echo at the brass pipe.
 
 ### Office of the Keeper
 
@@ -155,7 +163,7 @@ Start with the existing register, cell, candles, keys, furniture, parchment, qui
 
 ## A Second Place
 
-**Phase 10B · First playable pass · Early Depth 4, The Burial Halls.** [Watch the recorded playthrough](AssetReview/Moss/ASecondPlace.mp4). The camera operator looks at the rekindled hearth in this take. Players can look anywhere during all three dissolves.
+**Phase 10B · Playable memory complete · Early Depth 4, The Burial Halls.** [Watch the recorded playthrough](AssetReview/Moss/ASecondPlace.mp4). The camera operator looks at the rekindled hearth in this take. Players can look anywhere during all three dissolves.
 
 **Play → Test Memories → A Second Place → Enter Memory** starts inside the ruined kitchen. Walk to the counter and examine the evening bread list. The quill waits for the player to look back at the page. After Ada fades, set the bowl upright or leave with Esc.
 
@@ -179,7 +187,7 @@ The hall is the last familiar piece of prison life before the burial niches. **A
 
 ### Sound and story
 
-**Recommendation for the first playtest** — use Ada’s performance, the sounds of the room and the two live transitions. Leave out narration, a separate painted cutscene and music under the count. Let the captions follow her pace, especially the pause before “Ten.” The player should have time to hope Tom will answer.
+Ada’s performance and the sounds of the room carry the memory. There is no narration, separate painted cutscene or music under the count. The captions follow her pace, especially the pause before “Ten.” The player has time to hope Tom will answer.
 
 Tom used to pretend to fall asleep so Ada could win. Now she gives him another chance to answer. The player should understand that the prison separated the children and stopped issuing them bread. Keep the children’s fate, the clerk’s identity, the reason for the orders and the source of the opening knocks for later. Save the reunion for dawn.
 
@@ -188,13 +196,66 @@ Tom used to pretend to fall asleep so Ada could win. Now she gives him another c
 - After a first viewing, ask what changed at the kitchen and what Ada expected after nine. Try with captions alone. If the ration consequence is unclear, improve the list first.
 - On the temporary fourth landing, the Second Roll records the list and Ada’s last line separately. An interrupted visit can resume by examining the list again. After both discoveries, the journal offers a replay at Sanctuary. The bowl position saves separately and never gates progress. The normal campaign still stops at Depth 3. Add the service passage delivery list by Depth 6 when opening the next region.
 
+## The Stolen Voices
+
+**Play → Test Dungeon → Depth 7 · seed 13037**. Follow the voice or use **Shift+F2** to visit the pipe. The shortcut respects the closed state. Use E to close it. A closed pipe grants no reward and never blocks travel. Hearing it is optional. No hands, narrator, wheel, room change or journal requirement.
+
+- Depths 1–3 establish real encounters. A seeded 30% of layouts on Depths 4–6 have a silent, sealed cover. At Depth 7 prefer an unobstructed wall on the approach to the exit, roughly eight tiles from arrival. Later floors through 19 roll 30% independently. Limit each floor to one. Exclude co-op and the royal court.
+- The first plea uses Matthias’s original recording, breath and brass reflections. Following it closer permits a second hearing after a three-second pause. Subsequent calls leave 25–45 seconds of quiet. Respect combat, reading and active memories. Prisoner voices enter from Depth 10. Keep the siblings out of the pool.
+- The hinge closes with a metal clack. Keep its state with that expedition landing. Let the player see the same flower on the royal pipes later. A real soul can respond to something new. The Listener can only repeat what it stole.
+- [Original brass pipe](ArtSource/Moss/Waterworks/SpeakingPipe.png) · [Conversion](ArtSource/Moss/Waterworks/SpeakingPipe.py) · [Hinged cover](ArtSource/Moss/Waterworks/PipeCover.py). The retired waterworks set is archived under ArtSource/Moss/Waterworks/Prototype.
+
+## Chapel of the Unnamed · Phase 10B playable rehearsal
+
+**First arrival complete.** The original funeral plays once at first arrival. The three later locations below are playable in rehearsal.
+
+### Depth 10 · The Princess’s Playroom
+
+Reveal a surviving wing of the old royal residences connected to the original Chapel complex, older than the prison. Establish it with the crest on the door and a portrait of father and daughter. Beyond it are faded murals, a worn rug, dollhouse, scattered wooden toys, one brass pipe, the actual rocking horse and her little ceremonial chair. No enemies or score. Let the wood creak.
+
+**Rock the horse.** Its runners carry the sound across a Wet Ink–style dissolve. Sunlight returns, candles catch and the colors come back. Give the player time to explore. Hear a child laughing out of sight. From beyond the door the King calls, “Come along, little one. It’s getting late.” The laughter stops. She answers naturally, “One more minute, Father?” This is an ordinary living exchange. Keep the pipe silent.
+
+**Examine the chair.** Settle the camera on the empty seat and match into *The King’s Grief*. Years later, in the Chapel, the King hears that same request through the pipe. Keep the approved final whisper. Return to the restored playroom on the chair, let the room age around the player and hold on the horse rocking to a stop in silence. No second funeral, second bell or explanatory speech.
+
+### Depth 11 · The private royal oratory
+
+Inspect the sealed royal order here for *The Reversed Rite*. Martha Bell demonstrates how the court bought more time for the King. Keep the order readable after the film. The original funeral painting is a brief visual comparison only.
+
+### Depth 12 · Beneath the Chapel
+
+After the Moon guardian, expose the fittings under the altar. Trace the pipes to the cells and discover what happened to individual people. Preserve Eleanor’s search, the burial roll and the handwriting clue. Restore Matthias Grey’s missing name. Eleanor asks who signed the order. Save the family connection for *My Little Brother*.
+
+### Current test build · playable rehearsal
+
+**Test Memories** opens one continuous rehearsal. Choose The Princess’s Playroom. Rock the horse, examine the chair, enter the oratory and inspect the order. Trace the pipes below the altar, then restore the missing name. Space skips a film. Escape leaves the memory. The original bell and both speakers come from *Brothers*. The two captioned films use the approved whisper ending and the fourth cut of *The Reversed Rite*.
+
+**Test Dungeon** uses the horse at 10, the sealed order at 11 and the roll at 12. Shift+F2 goes to the local memory first on these depths. Each offers its own chapter, including a standalone look at the pipes on 12. This does not advance saves. For campaign integration leave the order in the oratory at 11 and place the consequences after the guardian at 12. The test objects allow replay.
+
+After changing Chapel architecture, run Tools > Forgotten > Bake funeral chapel to refresh the visual copy. The altar is taken directly from the Chancel prefab. Use the film masters under AssetReview/Moss for editing. The runtime copies have no B frames for Windows playback.
+
+
+The present-day [Chapel](SanctuaryLayout.md) is the spatial reference. Keep the aisle, two west arches, altar and Rose fixed across time. The first arch leads to the smithy and the second to the scriptorium. Keep the crossing between the two groups of pews walkable. The nave uses the Tripo pew and the cinematic V2 Rose. The opening uses the bell and bier. The playroom uses the chair and rocking horse.
+
+Rebuild the two combined GLBs with Blender and `ArtSource/Moss/Chapel/Prepare.py -- <folder>`, then run `ChapelPropBuilder.Bake` in Unity. Rebuild the V2 Rose separately with `ArtSource/Moss/StoryFurnishings.py -- <folder> rose`.
+
+Tripo3D references include the [pew](ArtSource/Moss/Chapel/Pew.png), [bell](ArtSource/Moss/Chapel/FuneralBell.png), [chair](ArtSource/Moss/Chapel/CeremonialChair.png), [horse](ArtSource/Moss/Chapel/RockingHorse.png) and [bier](ArtSource/Moss/Chapel/FuneralBier.png).
+
+The solo arrival saves the cleared nave, the bell return and the victory separately. Use `-depthReview -storyReview -chapelReview -firstFuneral` to exercise the fight checkpoint and add `-skipVigil` for the immediate exit path.
+
+Retain Eleanor’s recording [“Everyone deserves a name.”](ArtSource/Moss/Waterworks/Eleanor.mp3) with the roll.
+
+A player who passed every optional pipe should still understand the reversal by the end of Depth 12.
+
 ## Repeatable development checks
+
+- Use `-depthReview -storyReview -memoryReview -funeralReview` for the complete rite, including both films and return to the selector. Use `-depthReview -storyReview -pipeReview -bellReview` to check all three entries and cancellation.
 
 The development build accepts these launch arguments. Each run uses a disposable campaign under Library/DepthReview. Keep normal saves separate.
 
 - `-depthReview -storyReview -memoryReview -breadReview` checks the selector, two knocks, pause after nine, final line and bowl. Add `-breadCapture` in the editor to record the walk and sound under Logs/BreadFilm/Capture.
+- `-depthReview -storyReview -pipeReview` checks the seeded introduction, proximity, interaction, closure and later distribution in Test Dungeon.
 - `-depthReview -storyReview -adaWallReview` tests the generated hall, interruption, return and six additional seeds. Replace `-storyReview` with `-travelReview` for the temporary landing, separate journal saves and Continue.
-- `-depthReview -storyReview -memoryReview -allChapters` opens the selector, enters all eleven rehearsals, exercises their actions and waits for the royal echo to repeat. Check the images under Logs/MemoryReview for staging, legibility and missing materials. The driver aims and moves to each interaction. Human playtesting is still needed for discovery and pacing.
+- `-depthReview -storyReview -memoryReview -allChapters` opens the selector, enters all ten rehearsals, exercises their actions and waits for the royal echo to repeat. Check the images under Logs/MemoryReview for staging, legibility and missing materials. The driver aims and moves to each interaction. Human playtesting is still needed for discovery and pacing.
 - `-depthReview -storyReview` runs the campaign story sequence including the Warden victory, early exit, both register actions, the optional cup, save and Sanctuary replay. Verify the last log entry reports a successful review.
 - Use `-depthReview -storyReview -memoryReview -inkCapture` in the editor for a 30 fps review take with sound. The camera looks toward the cell for the recording. The actual player retains free look.
 

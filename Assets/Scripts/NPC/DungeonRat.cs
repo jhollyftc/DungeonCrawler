@@ -12,10 +12,14 @@ namespace DungeonGen
         SpiderHunt hunt;
         internal enum State { Idle, Run, Threat, Bite, Recover, Hurt, Dead, Web }
         State state;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal bool Biting=>state==State.Bite;
+#endif
         PlayerRoomTracker tracker;
         Health target, hp;
         NavMeshAgent agent;
         float baseSpeed;
+        internal float depthPace=1;
         internal float ElementSpeed { get; set; }=1f;
         NavMeshQueryFilter filter;
         System.Random rng;
@@ -221,6 +225,26 @@ namespace DungeonGen
             return rat;
         }
 
+        // Pre-place the brood, but keep its senses asleep during the approach.
+        FirstFuneral nave;
+        internal static Health ChapelSpider(FirstFuneral encounter,Vector3 at,bool hang,int order)
+        {
+            var filter=new NavMeshQueryFilter{agentTypeID=0,areaMask=NavMesh.AllAreas};
+            var root=encounter.transform;
+            var pos=root.TransformPoint(at);
+            if(NavMesh.SamplePosition(pos,out var hit,.62f,filter))pos=hit.position;
+            var spider=CreateCritter(root,root.GetComponentInParent<PlayerRoomTracker>(),new System.Random(2371+order),
+                pos,filter,true,true,"Nave spider",Resources.Load<GameObject>("StoneSpider/StoneSpider"),
+                Resources.Load<Material>("StoneSpider/StoneShell"));
+            spider.nave=encounter;
+            spider.agent.radius=.44f;
+            spider.agent.avoidancePriority=38+order*6;
+            spider.agent.obstacleAvoidanceType=ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            if(hang)spider.HangFromSilk();
+            spider.gameObject.SetActive(true);
+            return spider.hp;
+        }
+
         // The first confined fight. Let the rat come into sword reach before it winds up.
         internal static void PrisonScavengers(Transform parent,PlayerRoomTracker player)
         {
@@ -393,8 +417,7 @@ namespace DungeonGen
             }
             else fallSound.Play(Mouth,.32f);
             if(spider==null)Ragdoll(hit);
-            if(spider==null)StartCoroutine(SinkRemains());
-            else Destroy(gameObject,18);
+            StartCoroutine(SinkRemains());
         }
         System.Collections.IEnumerator Tumble(Vector3 direction)
         {
@@ -455,7 +478,7 @@ namespace DungeonGen
             }
             if(goal==here){Stop(State.Idle,.45f);return;}
             baseSpeed=flee?2.55f:Giant?.68f:Range(.7f,1.37f);
-            agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
+            agent.speed=baseSpeed*depthPace*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             agent.stoppingDistance=.06f;
             agent.SetDestination(goal);
             state=State.Run;
@@ -480,7 +503,7 @@ namespace DungeonGen
 
         void Listen(NoiseEvent e)
         {
-            if (!Giant || !NpcPerception.HearingEnabled || e.faction==Faction.Dungeon ||
+            if ((nave && !nave.Hunting) || !Giant || !NpcPerception.HearingEnabled || e.faction==Faction.Dungeon ||
                 overhead!=Perch.None || (state!=State.Idle && state!=State.Run) ||
                 !agent || !agent.isOnNavMesh || Time.time<nextListen) return;
             if (!NoiseBus.Receive(ref e,transform.position,.32f,hunt?7f:5f,out float strength) || strength<.38f) return;
@@ -509,7 +532,7 @@ namespace DungeonGen
         void Chase(Vector3 goal)
         {
             baseSpeed=hunt?3.85f:2.25f;
-            agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
+            agent.speed=baseSpeed*depthPace*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             agent.acceleration=23;
             agent.stoppingDistance=.72f;
             // A blocked straight line is exactly when we need pathfinding.
@@ -561,7 +584,7 @@ namespace DungeonGen
             }
             if(Giant && target && !target.IsDead && dist<Detection && (hunt || (home-target.transform.position).sqrMagnitude<64) && visible)
             {
-                if(hunt && hunt.Ready(dist))
+                if(hunt && hunt.Ready(dist,target))
                 {
                     strike=toward.normalized;
                     hunt.Aim(target);
@@ -578,7 +601,7 @@ namespace DungeonGen
                     !NavMesh.Raycast(transform.position,aim.position,out _,filter))
                 {
                     baseSpeed=2.25f;
-                    agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);agent.stoppingDistance=.9f;
+                    agent.speed=baseSpeed*depthPace*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);agent.stoppingDistance=.9f;
                     agent.SetDestination(aim.position);state=State.Run;next=now+.21f;
                 }
                 else Stop(State.Idle,.18f);
@@ -612,10 +635,15 @@ namespace DungeonGen
                 return;
             }
             if(!tracker || !tracker.player)return;
+            if(nave && !nave.Hunting){
+                if(suspended && overhead==Perch.Patrol)TendSilk(dt);
+                else spider.Pose(State.Idle,age);
+                return;
+            }
             if(overhead!=Perch.None){Ambush(dt);return;}
             if(!agent.isOnNavMesh)return;
             if(cavernHunter && state==State.Hurt)Move(LimestoneGrotto.CurrentAt(transform.position)*dt);
-            if(Giant && baseSpeed>0)agent.speed=baseSpeed*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
+            if(Giant && baseSpeed>0)agent.speed=baseSpeed*depthPace*ElementSpeed*(hp && hp.Wear?hp.Wear.Speed:1);
             Vector3 here=transform.position;
             var player=CoopSession.Closest(transform.position,tracker.player);
             var delta=player.position-here;
@@ -676,7 +704,7 @@ namespace DungeonGen
             }
             else if(state==State.Recover)
             {
-                if(!hunt && age>.18f && age<.43f)Move(-strike*(dt*1.7f));
+                if(!hunt && age>.18f && age<.43f)Move(-strike*(dt*(1.7f+Mathf.Max(0,depthPace-1)*5)));
                 if(now>=next)Stop(State.Idle,.08f);
             }
             else if(now>=next || (now>=sense && dist<(Giant?Detection:3)))
@@ -692,6 +720,12 @@ namespace DungeonGen
                     float yaw=(hunt?42:58)*Mathf.Sin(2*Mathf.PI*t);
                     face=Quaternion.AngleAxis(yaw,Vector3.up)*sniffForward;
                 }
+            }
+            if(nave){
+                // Avoidance can point the desired velocity away from the actual step in the aisle.
+                if(state==State.Run && agent.velocity.sqrMagnitude>.04f)face=agent.velocity;
+                if(state==State.Threat || state==State.Run && dist<1.7f)face=toward;
+                if(state is State.Bite or State.Web or State.Recover)face=strike;
             }
             if(Flat(face).sqrMagnitude>.002f)transform.rotation=Quaternion.RotateTowards(transform.rotation,
                 Quaternion.LookRotation(Flat(face)),dt*(Giant?585:835));

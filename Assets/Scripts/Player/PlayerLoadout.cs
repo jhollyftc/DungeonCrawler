@@ -103,6 +103,7 @@ namespace DungeonGen
 
         CampaignInventory inventory;
         bool emptyHands;
+        internal bool BowVisible => !Campaign.Prisoner && (spiritSlots || inventory?.Items?.missingBow!=true);
         bool HasShield => !emptyHands && !Campaign.Prisoner && inventory?.Items?.missingShield!=true;
         bool twoHandedMelee;
         internal bool WeaponParry => Current==Slot.Melee && twoHandedMelee;

@@ -18,13 +18,21 @@ namespace DungeonGen
         internal float Draw;
         internal Vector3 Target;
         internal bool Spent=>Campaign.Run.wellSpent;
-        public string Prompt=>Campaign.Run.trial?"Well of Souls   ·   No vessel to hold its light":
+        public string Prompt=>SoulProgress.Live?.lost>0 && !Campaign.Run.trial?"Recover "+SoulProgress.Live.lost+" lost soul fragments":Campaign.Run.trial?"Well of Souls   ·   No vessel to hold its light":
             Spent?"Well of Souls   ·   The water is still":
             Campaign.Run.charge>=100?"Well of Souls   ·   Gem fully charged":"Draw from the Well of Souls";
 
         public void Interact(Transform actor)
         {
             if(!actor || !Campaign.Active || !actor.GetComponentInParent<SoulTravel>())return;
+            if(!Campaign.Run.trial && FieldMaterials.Outside && SoulProgress.Live is {lost:>0} s)
+            {
+                int n=s.lost;
+                s.fragments+=n;s.lost=0;
+                if(!Campaign.Save()){s.fragments-=n;s.lost=n;PlayerMessage.Show("Could not recover the fragments. Try again.");return;}
+                PlayerMessage.Show("Recovered "+n+" soul fragments");
+                return;
+            }
             if(!Campaign.Run.CanCharge){PlayerMessage.Show(Prompt);return;}
             actor.GetComponentInParent<SoulTravel>().DrawFrom(this);
         }

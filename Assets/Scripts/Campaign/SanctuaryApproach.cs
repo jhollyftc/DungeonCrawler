@@ -158,6 +158,8 @@ namespace DungeonGen
         readonly List<Transform> breach=new();
         GameObject stoppage;
 
+        internal readonly List<Vector3> potionShelves=new();
+
         void Landing(int extra=0)
         {
             openingCells=new();
@@ -169,14 +171,31 @@ namespace DungeonGen
                 Place(kit.floorPrefabs[0],p+kit.floorOffset+kit.globalVisualOffset);
                 Place(kit.ceilingPrefabs[0],p+Vector3.up*3+kit.ceilingOffset+kit.globalVisualOffset);
                 for(int s=-1;s<=1;s+=2)
-                    Put(i==14?"Wall_Candles_02_P":"Wall_Basic_P",3+1.5f*s,1.5f,3*i,-s*90);
+                {
+                    bool shelf=i==13 && !Campaign.Run.Bound;
+                    var wall=Put(shelf?"Wall_Basic_Recessed_P":i==14?"Wall_Candles_02_P":"Wall_Basic_P",3+1.5f*s,1.5f,3*i,-s*90);
+                    if(!shelf)continue;
+                    float y=transform.InverseTransformPoint(wall.GetComponentInChildren<PropSocket>().transform.position).y;
+                    potionShelves.Add(new Vector3(3+1.66f*s,y+.006f,39));
+                    Lamp(new Vector3(3+1.06f*s,y+.54f,39),Gold,1.67f,2.72f);
+                }
             }
             float length=12+extra*3,mid=46.5f-length*.5f;
             Block("Sanctuary approach",new Vector3(3,-.12f,mid),new Vector3(3,.24f,length));
             Block("Passage vault",new Vector3(3,3.12f,mid),new Vector3(3,.24f,length));
             for(int s=-1;s<=1;s+=2)
             {
-                Block("Approach walls",new Vector3(3+s*1.5f,1.5f,mid),new Vector3(.23f,3,length));
+                if(potionShelves.Count==0)
+                    Block("Approach walls",new Vector3(3+s*1.5f,1.5f,mid),new Vector3(.23f,3,length));
+                else{
+                    // Keep a solid sill and jambs, but leave the pickup ray clear.
+                    float x=3+s*1.5f,start=46.5f-length;
+                    Block("Near wall",new(x,1.5f,(start+38.38f)/2),new(.23f,3,38.38f-start));
+                    Block("Far wall",new(x,1.5f,43.06f),new(.23f,3,6.88f));
+                    Block("Sill",new(x,.47f,39),new(.23f,.94f,1.24f));
+                    Block("Lintel",new(x,2.53f,39),new(.23f,.94f,1.24f));
+                    Block("Niche back",new(x+s*.44f,1.5f,39),new(.1f,1.24f,1.24f));
+                }
                 Put("Ivy_Vines_02",3+s*1.32f,2.97f,44.16f,-90*s);
             }
             if(arrivalWing)WardEntrance(46.5f-length);
@@ -274,7 +293,7 @@ namespace DungeonGen
                 breach[i].localPosition=rests[i];
                 breach[i].localRotation=tilts[i];
             }
-            if(Campaign.Run.arrived)PlayerMessage.Show("The passage is buried   ·   Bind at the shrine");
+            if(Campaign.Run.arrived)PlayerMessage.Show("The passage is buried   ·   Clear the nave");
         }
     }
 }

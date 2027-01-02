@@ -200,7 +200,7 @@ namespace DungeonGen
             {
                 if(current is CampaignAction {kind:CampaignAction.Kind.Bind} && Campaign.Run.Bound)
                 {
-                    FieldHUD.Action(KeyName(key),"Remember the binding");
+                    FieldHUD.Action(KeyName(key),current.Prompt,"Improve a permanent attribute");
                     return;
                 }
                 if(current is CampaignAction {kind:CampaignAction.Kind.Gate} && !Campaign.Run.Bound)

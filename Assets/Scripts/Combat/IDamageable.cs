@@ -20,6 +20,7 @@ namespace DungeonGen
     /// </summary>
     public struct DamageInfo
     {
+        internal WeaponRoll roll;
         public float amount;
         internal bool openingStrike;
         internal bool hooked, spell;

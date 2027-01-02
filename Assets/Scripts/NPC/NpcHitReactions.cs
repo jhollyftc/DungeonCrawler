@@ -364,10 +364,19 @@ namespace DungeonGen
                 + blow.direction.normalized * Mathf.Clamp(blow.impulse * .09f, .2f, 1.5f);
             rb.angularVelocity = (transform.forward * side + transform.right * .6f) * (5f / rb.mass);
             if(TryGetComponent<RuskMantle>(out var warden))warden.KeepGear(rb);
+            else if(!goblin && mesh.name=="Sword" && TryGetComponent<DepthCombat>(out var soldier) &&
+                soldier.carried!=null && blow.instigator && blow.instigator.GetComponentInParent<PlayerWeaponSlots>() &&
+                GearBook.Lookup(soldier.carried) is WeaponDefinition carried && soldier.Drop(item,carried))
+            {
+                // The released weapon itself is the pickup. Keep its existing physics.
+            }
             else if(goblin && Campaign.Active && mesh.name=="Shield")item.AddComponent<GaolerShield>();
-            else if(goblin && Campaign.Active && GearBook.Lookup(mesh.name switch {
+            else if(goblin && (Campaign.Active || DepthBalance.Enabled) && GearBook.Lookup(mesh.name switch {
                 "Sword"=>"GoblinSword", "mace_spiked"=>"GoblinMace","Hammer"=>"GoblinHammer",_=>null }) is WeaponDefinition weapon)
-                item.AddComponent<WeaponPickup>().weapon=weapon;
+                {
+                if(!TryGetComponent<DepthCombat>(out var training))item.AddComponent<WeaponPickup>().weapon=weapon;
+                else if(!training.Drop(item,weapon))item.AddComponent<DebrisCleanup>().lifetime=corpseLinger+sinkTime;
+            }
             else item.AddComponent<DebrisCleanup>().lifetime = corpseLinger + sinkTime;
             if (droppedGear != null && droppedGear.surfaces)
                 item.AddComponent<DroppedGearImpact>().Configure(droppedGear, mesh.name);

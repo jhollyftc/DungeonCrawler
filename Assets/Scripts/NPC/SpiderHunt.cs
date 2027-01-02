@@ -26,24 +26,31 @@ namespace DungeonGen
         }
 
         static float nearbyCastUntil;
+        static Health webTarget;
+        static float safeUntil;
         static Vector3 lastCast;
-        internal bool Ready(float distance)
+        internal bool Ready(float distance,Health target)
         {
             // Let one spider cast while its neighbours close for a bite.
             if(Time.time>=nextWeb && Time.time<nearbyCastUntil && (transform.position-lastCast).sqrMagnitude<25)
                 nextWeb=Time.time+3.5f;
             Waiting=false;
+            if(webTarget==target && Time.time<safeUntil)return false;
             return distance>3.1f && distance<8.6f && Time.time>=nextWeb;
         }
 
         internal void Aim(Health player)
         {
             prey=player;
-            nearbyCastUntil=Time.time+1.4f;
+            var trained=TryGetComponent<DepthCombat>(out var pack);
+            nearbyCastUntil=Time.time+(trained?2.9f:1.4f);
+            if(trained){webTarget=player;safeUntil=Time.time+3.8f;}
             lastCast=transform.position;
             var body=player.GetComponent<CharacterController>();
             aim=body ? body.bounds.center : player.transform.position;
-            nextWeb=Time.time+7.5f;
+            if(body && trained && pack.rules.d>=6)
+                aim+=Vector3.ClampMagnitude(Vector3.ProjectOnPlane(body.velocity,Vector3.up)*.16f,.46f*pack.rules.T);
+            nextWeb=Time.time+(trained?9f-2*pack.rules.T:7.5f);
             Chitter(.28f,1.12f);
         }
 

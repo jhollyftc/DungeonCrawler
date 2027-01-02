@@ -675,6 +675,8 @@ namespace DungeonGen
             }
             bool threat = (readLight || (windup && observedMelee.IsCharging && !reactedToWindup)) &&
                 Vector3.Dot(transform.forward,(target.position-transform.position).normalized) > .42f;
+            if(TryGetComponent<DepthCombat>(out var training))
+                threat=training.Respond(threat,windup,ref readLight,ref repeated);
             reactedToWindup = windup;
             bool opening = SeizeOpening || (mind != null && now < opportunityUntil && !windup);
             if (mind != null && mind.Performing)
@@ -730,7 +732,8 @@ namespace DungeonGen
             Vector3 side = Vector3.Cross(Vector3.up, away);
             float retreatAt = mind != null ? mind.RetreatAt(woundedThreshold) : woundedThreshold;
             bool vulnerable = health != null && health.Health01 <= retreatAt;
-            if (kobold && !vulnerable && distance > engageDistance + .25f && distance < 4f && now >= nextTactic)
+            float flankSkill=kobold && TryGetComponent<DepthCombat>(out var scout)?scout.rules.T:0;
+            if (kobold && !vulnerable && distance > engageDistance + .25f && distance < 4f+1.4f*flankSkill && now >= nextTactic)
             {
                 nextTactic = now + .4f;
                 foreach (var ally in NpcPerception.All)
@@ -741,7 +744,7 @@ namespace DungeonGen
                     if (Mathf.Abs(gap.y) > 1.6f) continue;
                     gap.y = 0;
                     if (gap.magnitude + .12f > distance || Vector3.Dot(away, gap.normalized) < .25f) continue;
-                    Vector3 flank = side * (Vector3.Dot(side, gap) > 0 ? -1.42f : 1.42f);
+                    Vector3 flank = side * Mathf.Lerp(1.42f,1.94f,flankSkill) * (Vector3.Dot(side, gap) > 0 ? -1 : 1);
                     Vector3 advance = -away * Mathf.Min(1.65f, distance - .65f);
                     if (!TryLocalMove(advance + flank) && !TryLocalMove(advance - flank)) continue;
                     nextTactic = now + 3.2f;
@@ -854,11 +857,11 @@ namespace DungeonGen
                     nextStep = Time.time + 0.55f;
                     return;
                 }
-                nextStrike = Time.time + melee.recovery + mind.AttackDelay * (wounded ? 0.28f : Random.Range(0.48f, 0.93f));
+                nextStrike = Time.time + melee.recovery + (GetComponent<DepthCombat>()?.AttackDelay(target,opportunistic)??0) + mind.AttackDelay * (wounded ? 0.28f : Random.Range(0.48f, 0.93f));
             }
             else if (melee.TryAttack() && Cautious)
             {
-                nextStrike = Time.time + melee.recovery + Random.Range(0.45f, 0.95f);
+                nextStrike = Time.time + melee.recovery + (GetComponent<DepthCombat>()?.AttackDelay(target,opportunistic)??0) + Random.Range(0.45f, 0.95f);
             }
         }
 

@@ -43,7 +43,9 @@ namespace DungeonGen
             if(!bag.Home)
             {
                 var ascent=bag.GetComponent<PrisonAscent>();
-                if(ascent)Type(ascent.Journal,364,24,333,82,17,Gold);
+                if(ascent)Type(ascent.Journal,364,14,333,60,16,Gold);
+                if(SoulProgress.Live is {} soul)
+                    Type($"{soul.fragments} fragments   ·   {(soul.atRisk+1)/2} at risk",364,75,333,30,17,Sea);
             }
             if(!crafting)Command("Second Roll",708,44,162,()=>{showRoll=true;Redraw();},true);
             if(Campaign.Run.Bound)
@@ -217,7 +219,7 @@ namespace DungeonGen
             if(!Campaign.Run.Bound)
             {
                 Type("Unbound",552,656,306,46,27,Ivory,true);
-                Type(Campaign.Run.Prison && !Campaign.Run.trial?"Escape the prison through the drains.":Campaign.Run.trial?"Reach the warded arch beyond the Lower Cells.":"Bind at the shrine beneath the rose window.",552,718,486,40,20,Muted);
+                Type(Campaign.Run.Prison && !Campaign.Run.trial?"Escape the prison through the drains.":Campaign.Run.trial?"Reach the warded arch beyond the Lower Cells.":Campaign.Run.arrived && !Campaign.Run.brothersDefeated?FirstFuneral.Hint:"Bind at the shrine beneath the rose window.",552,718,486,40,20,Muted);
                 Type("Death returns you to the cell.",552,753,491,38,20,Gold);
                 return;
             }
@@ -291,16 +293,23 @@ namespace DungeonGen
                     WeaponDefinition.Form.Cut=>"Slashing blade", WeaponDefinition.Form.Thrust=>"Thrusting blade",
                     WeaponDefinition.Form.Hook=>"Hooked blade", _=>weapon.form.ToString() };
                 string extra=weapon.TwoHanded?"   ·   Two-handed":weapon.Casts?"   ·   Includes "+weapon.bonus+" "+weapon.power:weapon.bonus>0?"   ·   +"+weapon.bonus+" "+weapon.power:"";
-                Centre(Craftsmanship.Prefix(chosen.make)+kind+extra,1107,375,405,34,19,Gold);
+                Centre(chosen.roll.depth>0?kind+"  "+chosen.roll.Description:Craftsmanship.Prefix(chosen.make)+kind+extra,1107,375,405,34,chosen.roll.depth>0?15:19,Gold);
 
-                var current=items.main.Weapon;
-                bool compare=!bow && current && chosen.id!=items.main.id;
-                float multiplier=ledger.Mark(items.main).Multiplier;
+                var other=bow?items.bow:items.main;
+                var current=other.Weapon;
+                bool compare=current && chosen.id!=other.id;
+                float multiplier=ledger.Mark(other).Multiplier;
                 float heavy=bag.HeavyDamage(weapon);
                 float priorHeavy=compare?bag.HeavyDamage(current):0;
                 Box(1106,417,408,compare?87:68,C(3,10,14,185));
                 void Stat(int column,string label,float value,float previous,bool comparable=true)
                 {
+                    if(column<2)
+                    {
+                        float boost=column==0 || bow?1+.15f*SoulProgress.Value(AttributePath.Dexterity):
+                            1+.2f*SoulProgress.Value(weapon.Casts?AttributePath.Spirit:AttributePath.Strength);
+                        value*=boost;previous*=boost;
+                    }
                     int x=1106+column*136;
                     if(column>0)Box(x,427,1.5f,compare?66:48,Line);
                     Centre(label,x,418,136,28,18,Muted);
@@ -311,16 +320,16 @@ namespace DungeonGen
                         diff>0?Sea:diff<0?Copper:Muted);
                 }
                 float magic=bow && weapon.Casts?weapon.bonus:0;
-                Stat(0,bow?"Shot":"Light",weapon.LightDamage*craft.Multiplier+magic,compare?current.LightDamage*multiplier:0);
+                Stat(0,bow?"Shot":"Light",weapon.LightDamage*craft.Multiplier+magic,compare?current.LightDamage*multiplier+(bow && current.Casts?current.bonus:0):0);
                 if(heavy>0)
                     Stat(1,weapon.form==WeaponDefinition.Form.Crossbow?"Braced":bow?"Charged":weapon.Casts?"Cast":"Heavy",heavy*craft.Multiplier+(weapon.Casts?weapon.bonus:0),
                         priorHeavy*multiplier+(compare && current.Casts?current.bonus:0),priorHeavy>0 && current && weapon.Casts==current.Casts);
                 else Centre("—",1242,435,136,48,20,Muted);
-                Stat(2,bow?"Range":"Reach",weapon.range,compare?current.range:0);
+                Stat(2,bow?"Range":"Reach",weapon.range+craft.roll.Reach,compare?current.range+other.roll.Reach:0);
                 if(weapon.Forgeable)
                     Centre($"Stamina {craft.Cost(false,weapon)} / {craft.Cost(true,weapon)}   ·   Stagger {weapon.poiseDamage*craft.Poise:0.#}",
                         1107,505,405,31,18,Sea);
-                else if(compare)Centre("Compared with "+items.main.Label+ledger.Mark(items.main).Suffix,
+                else if(compare)Centre("Compared with "+other.Label+ledger.Mark(other).Suffix,
                     1107,505,405,31,18,Muted);
                 string technique=string.IsNullOrEmpty(weapon.Technique)?"A plain blade from the prison guard post.":weapon.Technique;
                 if(chosen.Restored)technique=Craftsmanship.Oath;
@@ -334,7 +343,11 @@ namespace DungeonGen
                     "   ·   "+craft.Mana(weapon,true)+" MP";
                 bool compact=compare || weapon.Forgeable;
                 Centre(technique,1107,compact?534:504,405,compact?52:68,20,Ivory);
-                if(craft.rune!=Inscription.None)
+                if(chosen.roll.depth>0)
+                    Centre(chosen.roll.Detail+(craft.rune!=Inscription.None?"   "+craft.rune:"")+
+                        (compare && other.roll.depth>0?$"   vs {other.roll.Crit*100:0.#}% crit / {other.roll.Detail}":""),
+                        1097,584,424,32,15,Sea);
+                else if(craft.rune!=Inscription.None)
                     Centre(craft.rune+"  ·  "+craft.Power,1101,584,417,32,18,Enamel((SmithJob)craft.rune));
             }
             else if(chosen.Valuable)
@@ -352,7 +365,7 @@ namespace DungeonGen
             {
                 int held=bag.Quantity(supply,false);
                 string description=supply switch {
-                    0=>"H   ·   Restore "+(items.Wears(GearBook.Heart)?40:30)+" health",
+                    0=>"H   ·   Restore "+((items.Wears(GearBook.Heart)?40:30)+SoulProgress.Meal)+" health",
                     1=>"J   ·   Restore "+(items.Wears(GearBook.Spring)?65:50)+" mana",
                     _=>"E   ·   Open a locked gate or chest" };
                 Centre(description,1095,473,414,43,20,Gold);

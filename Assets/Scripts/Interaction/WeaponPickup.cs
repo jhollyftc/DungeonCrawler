@@ -26,6 +26,7 @@ namespace DungeonGen
         public WeaponDefinition weapon;
         [System.NonSerialized] internal string identity;
         [System.NonSerialized] internal Workmanship make;
+        [System.NonSerialized] internal WeaponRoll roll;
         internal bool Restored => weapon && weapon.name==Craftsmanship.LostBlade &&
             Campaign.Run?.gear?.Mark(new Possession{id=identity,key=weapon.name}).rank>0;
 
@@ -39,7 +40,7 @@ namespace DungeonGen
         public bool debugPickup = false;
 
         public string Prompt => !weapon ? "Pick up weapon" : Restored ?
-            "Last Oath   ·   "+Craftsmanship.Oath : Craftsmanship.Prefix(make)+weapon.Summary;
+            "Last Oath   ·   "+Craftsmanship.Oath : roll.depth>0 ? roll.Title(weapon)+"   "+roll.Description : Craftsmanship.Prefix(make)+weapon.Summary;
 
         void OnEnable()=>CoopSession.Created(this);
         public void Interact(Transform interactor)
@@ -72,7 +73,7 @@ namespace DungeonGen
                 if(!slots.TryGetComponent<CampaignInventory>(out var bag) || !bag.Take(this))return;
                 gameObject.SetActive(false);
             }
-            else slots.Equip(weapon);
+            else slots.EquipFind(this);
             enabled = false;
             CoopSession.Taken(this);
             Destroy(gameObject);

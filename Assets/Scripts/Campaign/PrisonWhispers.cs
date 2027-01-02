@@ -5,7 +5,7 @@ namespace DungeonGen
     internal sealed partial class CampaignPlayer
     {
         bool boneVoice,weaponVoice,shieldVoice,drainVoice,draughtVoice;
-        float barsAt=-1,fallenAt=-1,clearedAt=-1,quietUntil,armedAt=-10,arrivalAt=-1;
+        float barsAt=-1,fallenAt=-1,clearedAt=-1,quietUntil,armedAt=-10;
         AudioSource breath;
         string words;
         float began,ends;
@@ -47,12 +47,6 @@ namespace DungeonGen
         void ListenInSanctuary(Vector3 p)
         {
             var run=Campaign.Run;
-            if(!run.heardStillness && run.arrived && !run.Bound && p.z>48 && p.x<10)
-            {
-                if(arrivalAt<0)arrivalAt=Time.time;
-                if(Time.time-arrivalAt>2.75f)
-                    Whisper(ref run.heardStillness,"Stillness","It's quiet here.");
-            }
             if((!run.arrived && !run.Bound) || run.sawGate || p.z<69.5f || Mathf.Abs(p.x-15)>3.8f || p.z>78)return;
             Vector3 door=wing.transform.TransformPoint(15,5,77.23f);
             if(Vector3.Dot(motor.cam.forward,(door-motor.cam.position).normalized)<.4f)return;

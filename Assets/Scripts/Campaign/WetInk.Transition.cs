@@ -35,6 +35,7 @@ namespace DungeonGen
                 dungeonView.transform.SetLocalPositionAndRotation(standing.position,standing.rotation);
                 dungeonView.fieldOfView=standingFov;
             }
+            if(naveRoot && liveRoom)Destroy(liveRoom.gameObject);
             if(heldView)heldView.cullingMask=heldMask;
             if(liveOffice && liveOffice.Blot)liveOffice.Blot.localScale=blotScale;
         }

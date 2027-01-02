@@ -56,6 +56,15 @@ namespace DungeonGen
             duration=Mathf.Max(holdTime,FieldHUD.ReadingTime(value));
         }
 
+        internal static void Withdraw(string message)
+        {
+            if(!instance)return;
+            if(instance.next==message)instance.next=null;
+            if(instance.text!=message)return;
+            if(instance.next!=null)instance.Present(instance.next);
+            else instance.text=null;
+        }
+
         internal static void Clear()
         {
             if(instance)instance.text=instance.next=null;

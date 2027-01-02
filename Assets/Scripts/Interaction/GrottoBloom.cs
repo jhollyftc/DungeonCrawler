@@ -5,7 +5,22 @@ namespace DungeonGen
     // A single living vein. Keep the rock in place once its charge is spent.
     public sealed class GrottoBloom : MonoBehaviour,IInteractable
     {
-        public string Prompt => FieldMaterials.Outside ? "Gather frost crystal and draw mana" : "Draw mana from violet azurite";
+        internal bool silver;
+        internal void Silver()
+        {
+            silver=true;
+            if(surface)TintSilver();
+        }
+        void TintSilver()
+        {
+            var tint=new MaterialPropertyBlock();
+            tint.SetColor("_BaseColor",new Color(.75f,.84f,.89f));
+            tint.SetColor("_EmissionColor",new Color(1.6f,1.85f,2));
+            surface.SetPropertyBlock(tint);
+            glow.color=new Color(.72f,.87f,1);
+            glow.range=1.65f;
+        }
+        public string Prompt => silver?"Scrape silver dust":FieldMaterials.Outside ? "Gather frost crystal and draw mana" : "Draw mana from violet azurite";
         MeshRenderer surface;
         Light glow;
         SphereCollider focus;
@@ -29,6 +44,7 @@ namespace DungeonGen
             glow.color=new Color(.82f,.21f,1);
             glow.range=3.6f;
             PlayerExposure.Register(glow);
+            if(silver)TintSilver();
         }
 
         void Update()
@@ -43,6 +59,13 @@ namespace DungeonGen
             var mana=interactor.GetComponentInParent<PlayerMana>();
             if(!mana)return;
             var bag=interactor.GetComponentInParent<CampaignInventory>();
+            if(silver)
+            {
+                var parts=new[]{new Portion(Ingredient.Dust)};
+                var input=interactor.GetComponentInParent<PlayerInteractor>();
+                if(bag?bag.Gather(parts):input && input.GatherTestGlowcaps(parts))Deplete();
+                return;
+            }
             bool harvest=bag && FieldMaterials.Outside;
             if(!harvest && mana.Current>=PlayerMana.Capacity){PlayerMessage.Show("Mana is full");return;}
             CoopSession.Taken(this);

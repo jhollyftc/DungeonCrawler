@@ -6,14 +6,14 @@ namespace DungeonGen
     internal sealed partial class MenuOptions
     {
         RectTransform campaign,preview,memories;
-        Button rehearse;
+        Button rehearse,chapel;
         Text location, heading;
         Button resumeStory, beginStory, practice;
         bool replacing;
 
         internal void SetupCampaign(MainMenuController menu)
         {
-            campaign = Panel(home.parent, "Campaign", Debug.isDebugBuild ? 678 : 556);
+            campaign = Panel(home.parent, "Campaign", Debug.isDebugBuild ? 728 : 556);
             heading = Label(campaign, "C A M P A I G N", 0, 211, 570, 39, ivory);
             Rule(campaign, 157);
             location = Label(campaign, "", 0, 102, 588, 23, jade);
@@ -37,12 +37,22 @@ namespace DungeonGen
                 resumeStory.gameObject.SetActive(false);
                 practice.gameObject.SetActive(false);
                 if(rehearse)rehearse.gameObject.SetActive(false);
+                if(chapel)chapel.gameObject.SetActive(false);
                 beginStory.GetComponent<Text>().text = "REPLACE SAVE";
             });
             SetupPreview(menu);
-            if(Debug.isDebugBuild)SetupMemories(menu);
-            Rule(campaign, rehearse?-228:-166);
-            Action(campaign, "B A C K", 0, rehearse?-280:-219, 310, Back);
+            if(Debug.isDebugBuild)
+            {
+                SetupMemories(menu);
+                chapel=Action(campaign,"TEST CHAPEL",0,-230,470,()=>
+                {
+                    if(!Campaign.RehearseChapel())return;
+                    campaign.gameObject.SetActive(false);
+                    menu.OnPlayPressed();
+                });
+            }
+            Rule(campaign, rehearse?-272:-166);
+            Action(campaign, "B A C K", 0, rehearse?-315:-219, 310, Back);
         }
 
         void SetupMemories(MainMenuController menu)
@@ -131,7 +141,7 @@ namespace DungeonGen
                 var d=atlas.At(depth);
                 number.text=$"Depth {depth:00}   /   {DepthAtlas.Finale}";
                 name.text=d.title;
-                chapter.text=atlas.For(d).title+(depth==4?"   ·   Shift+F2 to visit Ada":atlas.Playable(depth)?"":"   ·   Preview");
+                chapter.text=atlas.For(d).title+(depth==4?"   ·   Shift+F2 to visit Ada":depth==7?"   ·   Shift+F2 to visit pipe":atlas.Playable(depth)?"":"   ·   Preview");
                 enter.interactable=int.TryParse(entry.text,out int seed);
                 if(!enter.interactable){regions.text="Enter a valid whole number for the seed";return;}
                 var picks=DungeonGenerator.DrawRegions(d.count,d.regions.FindAll(r=>r.definition && r.weight>0 && r.minDepth<=depth),
@@ -168,14 +178,17 @@ namespace DungeonGen
             beginStory.interactable=!Campaign.LaterSave;
             if(Campaign.LaterSave)location.text="This save needs a later campaign build";
             resumeStory.gameObject.SetActive(saved != null);
-            beginStory.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, saved == null ? 9 : -44);
+            float firstRow=saved==null?0:-36;
+            beginStory.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,rehearse?firstRow:(saved==null?9:-44));
             practice.gameObject.SetActive(true);
             if(rehearse)
             {
+                chapel.gameObject.SetActive(true);
+                chapel.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,firstRow-198);
                 rehearse.gameObject.SetActive(true);
-                rehearse.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,saved==null?-154:-187);
+                rehearse.GetComponent<RectTransform>().anchoredPosition=new Vector2(0,firstRow-132);
             }
-            practice.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, saved == null ? -85 : -118);
+            practice.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, rehearse ? firstRow-66 : (saved == null ? -85 : -118));
             (saved == null ? beginStory : resumeStory).Select();
         }
     }

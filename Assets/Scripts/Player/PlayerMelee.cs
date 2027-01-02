@@ -207,6 +207,8 @@ namespace DungeonGen
         internal bool QuickPush => quickPush;
         internal float BashPower => bashPower;
         internal float BashLaunchTime { get; private set; } = -10;
+        internal bool BashEquipped => isActiveAndEnabled && shieldSway && (!guard || guard.enabled)
+            && (!Equipped || (!Equipped.TwoHanded && !Equipped.BowSlot));
         internal float ChargeMeter => bashCharging && Time.time-bashPressed>=.2f ? Charge(Time.time-bashPressed) : -1;
         static float Charge(float held)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(.2f,.78f,held));
         float BashForce=>Mathf.Lerp(.56f,1, bashPower);
@@ -671,7 +673,7 @@ namespace DungeonGen
             // Recover from the actual contact or finishing pose.
             if (retracting)
             {
-                retractProgress += Time.deltaTime / Mathf.Max(0.02f, active.hitRetractTime);
+                retractProgress += Time.deltaTime / Mathf.Max(0.02f, active.hitRetractTime/forged.roll.Speed/(activeIsHeavy?1:1+.1f*SoulProgress.Value(AttributePath.Dexterity)));
                 float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(retractProgress));
                 float pull = 4 * k * (1 - k);
                 RecoverSword(Vector3.Lerp(retractFromPos, Vector3.zero, k) + new Vector3(.02f,-.048f,-.105f) * pull,
@@ -682,7 +684,7 @@ namespace DungeonGen
             }
 
             float pace=t<active.windupEnd?DrawFactor:1;
-            t += Time.deltaTime / Mathf.Max(0.05f, active.duration*pace);
+            t += Time.deltaTime / Mathf.Max(0.05f, active.duration*pace/forged.roll.Speed/(activeIsHeavy?1:1+.1f*SoulProgress.Value(AttributePath.Dexterity)));
 
             // Whoosh at the slash launch — the moment the blade actually accelerates.
             if (!whooshFired && t >= active.windupEnd)
@@ -770,10 +772,11 @@ namespace DungeonGen
                 return;
             }
             // Push this swing's combat values onto the shared sweep, aim the blow.
-            melee.damage = active.damage * forged.Multiplier;
+            melee.roll=forged.roll;
+            melee.damage = active.damage * forged.Multiplier * (activeIsHeavy?1+.2f*SoulProgress.Value(AttributePath.Strength):1+.15f*SoulProgress.Value(AttributePath.Dexterity));
             melee.knockback = active.knockback;
-            melee.poiseDamage = active.poiseDamage * forged.Poise;
-            if (active.range > 0f) melee.range = active.range;
+            melee.poiseDamage = active.poiseDamage * forged.Poise * (1+.25f*SoulProgress.Value(AttributePath.Strength));
+            if (active.range > 0f) melee.range = active.range+forged.roll.Reach;
             if (active.sweepRadius > 0f) melee.sweepRadius = active.sweepRadius;
             melee.blowDirectionOverride = ComputeBlowDirection(active);
 
@@ -859,9 +862,7 @@ namespace DungeonGen
 
         bool CanBash(bool ignoreCooldown = false)
         {
-            if(guard && !guard.enabled)return false;
-            if(Equipped && (Equipped.TwoHanded || Equipped.BowSlot))return false;
-            if (!isActiveAndEnabled || Time.time < deflectedUntil || !stamina.Ready(MeleeStamina.Shove)) return false;
+            if (!BashEquipped || Time.time < deflectedUntil || !stamina.Ready(MeleeStamina.Shove)) return false;
             if (!ignoreCooldown && Time.time < readyAt) return false;   // shares the swing cooldown gate
             if (Cursor.lockState != CursorLockMode.Locked) return false;
             if (swinging || charging) return false;
@@ -1161,6 +1162,7 @@ namespace DungeonGen
                 OnImpact?.Invoke(pushed);
                 return;
             }
+            melee.roll=default;
             melee.damage = shieldBash.damage*Mathf.Lerp(.65f,1,bashPower);
             melee.knockback = shieldBash.knockback*BashForce;
             melee.poiseDamage = shieldBash.poiseDamage*BashForce;

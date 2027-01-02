@@ -184,7 +184,16 @@ namespace DungeonGen
             }
 
             bool blade = SwordGuard;
-            info.amount *= 1f - Mathf.Clamp01(blockDamageReduction) * (blade ? .625f : 1);
+            float efficiency=1;
+            if(DepthBalance.Enabled && TryGetComponent<MeleeStamina>(out var reserve))
+            {
+                float cost=Mathf.Clamp(before*.45f,4,15)*(1-(blade && melee?melee.HeldWork().roll.Guard:0));
+                if(CampaignInventory.Has(this,GearBook.Cloister))cost*=.88f;
+                cost*=1-.2f*SoulProgress.Value(AttributePath.Resolve);
+                efficiency=Mathf.Lerp(.45f,1,Mathf.Clamp01(reserve.Current/cost));
+                reserve.Drain(cost);
+            }
+            info.amount *= 1f - Mathf.Clamp01(blockDamageReduction) * (blade ? .625f : 1)*efficiency;
             info.impulse *= 1f - Mathf.Clamp01(blockImpulseReduction) * (blade ? .5f : 1);
 
             // The cost of blocking. Taken from poise and REMOVED from the blow, so a blocked

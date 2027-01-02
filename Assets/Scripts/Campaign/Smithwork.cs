@@ -17,22 +17,24 @@ namespace DungeonGen
         public Inscription rune;
         // Computed from the physical item when the ledger is consulted.
         [NonSerialized] internal Workmanship make;
-        internal float Cost(bool heavy,WeaponDefinition weapon=null) => (heavy?MeleeStamina.Heavy:MeleeStamina.Light)+
-            (weapon && weapon.TwoHanded ? (heavy?8:5) : 0)+
-            (weapon ? weapon.form switch {
-                WeaponDefinition.Form.Rapier=>heavy?-5:-4,
-                WeaponDefinition.Form.Flail=>heavy?5:3,
-                _=>0
-            } : 0)+
+        [NonSerialized] internal WeaponRoll roll;
+        internal float Cost(bool heavy,WeaponDefinition weapon=null) => Mathf.Max(heavy?22:10,-roll.Saving+(heavy?MeleeStamina.Heavy:MeleeStamina.Light)+
+            (roll.depth>0?DepthBalance.Weight(weapon,heavy):
+                (weapon && weapon.TwoHanded ? (heavy?8:5) : 0)+
+                (weapon ? weapon.form switch {
+                    WeaponDefinition.Form.Rapier=>heavy?-5:-4,
+                    WeaponDefinition.Form.Flail=>heavy?5:3,
+                    _=>0
+                } : 0))+
             (make switch {
                 Workmanship.Lightened=>heavy?-5:-3,
                 Workmanship.Weighted=>heavy?5:3,
                 Workmanship.Fine=>heavy?-3:-2,
                 _=>0
-            });
+            }));
         internal bool Plain=>rank==0 && rune==Inscription.None;
-        internal float Multiplier=>1+.15f*rank-(rune is Inscription.Cinder or Inscription.Rime?.10f:0);
-        internal float Poise=>(rune==Inscription.Reprisal?.8f:1)*(make switch {
+        internal float Multiplier=>roll.Power*(1+.15f*rank-(rune is Inscription.Cinder or Inscription.Rime?.10f:0));
+        internal float Poise=>roll.Stagger*(rune==Inscription.Reprisal?.8f:1)*(make switch {
             Workmanship.Lightened=>.85f, Workmanship.Weighted=>1.25f, Workmanship.Fine=>1.08f, _=>1f });
         internal string Name=>rank==0?"Untempered":rank==1?"Tempered":"Masterwork";
         internal string Grade(WeaponDefinition w)=>w.form!=WeaponDefinition.Form.Staff?Name:
@@ -87,9 +89,10 @@ namespace DungeonGen
                     if(entry.id!=item.id)continue;
                     var mark=entry;
                     mark.make=item.make;
+                    mark.roll=item.roll;
                     return mark;
                 }
-            return new Smithwork{id=item.id,make=item.make};
+            return new Smithwork{id=item.id,make=item.make,roll=item.roll};
         }
         internal void SetMark(Smithwork entry)
         {
@@ -134,6 +137,7 @@ namespace DungeonGen
             bool owned=false;
             foreach(var candidate in Weapons())if(candidate.Equals(item)){owned=true;item=candidate;break;}
             var prior=Ledger.Mark(item);
+            if(WorkshopProgress.Gate(WorkshopProgress.Forge(job,prior.rank)) is string gate)return gate;
             if(!owned || !prior.Equals(quoted) || !prior.Allows(job,item.Weapon))return "Choose another treatment.";
             var needs=Recipes.Cost(job,prior.rank,item.Weapon);
             if(!Ledger.stock.Has(needs))return "Missing "+Ledger.stock.Missing(needs)+".";

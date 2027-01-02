@@ -16,6 +16,9 @@ namespace DungeonGen
         public GoblinDisposition disposition = GoblinDisposition.Varied;
         internal GoblinPersonality Personality { get; private set; }
         internal readonly GoblinDialogue Dialogue = new();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal string FallVariation => reactions.Variation;
+#endif
         readonly GoblinReactions reactions = new GoblinReactions();
         GoblinCombat.Pose lastPose;
         float fatigue;
@@ -49,6 +52,7 @@ namespace DungeonGen
             intensity >= 0.99f && performance != null && performance.Valid &&
             !body.IsPlowed && Time.time >= quietUntil;
         GoblinPerformance performance;
+        readonly TravelCloth hem = new();
         [Range(0f, 1.5f)] public float intensity = 1f;
         [Range(0f, 20f)] public float stalkingLean = 11f;
         [Range(0f, 25f)] public float listeningTilt = 14f;
@@ -288,6 +292,11 @@ namespace DungeonGen
                     startle, bank, collapsing ? Vector2.zero : body.LocalVelocity, stalkingLean, listeningTilt,
                     expressiveMovement && !body.IsPlowed, collapsing ? null : footsteps,
                     Mathf.SmoothStep(1f, 0f, attackBlend), lastPose, fatigue, Dialogue);
+                if (collapsing && TryGetComponent<NpcRagdollReaction>(out var ragdoll))
+                    ragdoll.SampleFall(dt);
+                var feet=performance.Stride;
+                float phase=Mathf.Atan2(feet.load,feet.stride)/(2*Mathf.PI);
+                hem.Play(skin,phase,feet.blend*(.52f+.48f*feet.run)*(1-attackBlend)*w);
                 return;
             }
             float inhale = Mathf.Sin(breath);

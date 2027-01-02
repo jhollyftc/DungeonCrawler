@@ -503,6 +503,10 @@ namespace DungeonGen
                 yield break;
             }
             var testAll=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-allChapters")>=0;
+            var chapelOnly=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-funeralReview")>=0;
+            var promises=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-promiseReview")>=0;
+            if(promises)for(int n=0;n<2;n++)Button("›").onClick.Invoke();
+            if(chapelOnly)Button("›").onClick.Invoke();
             var breadOnly=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-breadReview")>=0;
             var film=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),breadOnly?"-breadCapture":"-inkCapture")>=0;
             if(film)
@@ -510,7 +514,7 @@ namespace DungeonGen
                 folder=Path.Combine(Root,breadOnly?"Logs/BreadFilm/Capture":"Logs/InkFilm/Capture");
                 Directory.CreateDirectory(folder);
             }
-            for(int i=breadOnly?1:0;i<(breadOnly?2:testAll?MemorySession.Chapters.Length:1);i++)
+            for(int i=promises?3:chapelOnly?2:breadOnly?1:0;i<(promises?5:chapelOnly?3:breadOnly?2:testAll?MemorySession.Chapters.Length:1);i++)
             {
                 if(i>0)Button("›").onClick.Invoke();
                 Button("ENTER MEMORY").onClick.Invoke();
@@ -551,7 +555,9 @@ namespace DungeonGen
                 var atDesk=Vector3.zero;
                 var gaze=Quaternion.identity;
                 float fov=0;
-                for(;frame<3000 && MemorySession.Playing;frame++)
+                float budget=Time.realtimeSinceStartup+175;
+                int screened=0;
+                for(;(i is 2 or 4 or 9?Time.realtimeSinceStartup<budget:frame<3000) && MemorySession.Playing;frame++)
                 {
                     yield return null;
                     if(!m || !m.View || !m.View.targetTexture)break;
@@ -559,6 +565,16 @@ namespace DungeonGen
                     {
                         audio.Frame();
                         CaptureMemory(m,composite,Path.Combine(folder,(breadOnly?"Bread":"Ink")+frame.ToString("D4")));
+                    }
+                    if(i is 2 or 4 or 9)
+                    {
+                        var player=m.GetComponent<UnityEngine.Video.VideoPlayer>();
+                        Time.captureDeltaTime=player?0:1f/14;
+                        if(player && player.frame>80 && screened== (player.url.Contains("ReversedRite")?1:0))
+                        {
+                            CaptureMemory(m,composite,Path.Combine(folder,"StoryFilm"+i+"_"+screened));
+                            screened++;
+                        }
                     }
                     if(m.Step!=prev){prev=m.Step;seen=0;}
                     seen++;
@@ -703,7 +719,7 @@ namespace DungeonGen
                         camera.localRotation=turn;
                         m.View.Render();composite.Render();
                     }
-                    if(i==9 && m.Prompt=="Approach the throne" && !repeated)
+                    if(i==8 && m.Prompt=="Approach the throne" && !repeated)
                     {
                         if(seen<775)continue;
                         if(m.GetComponentInChildren<Canvas>().transform.Find("Spoken").GetComponent<UnityEngine.UI.Text>().text.Contains("Father"))
@@ -734,6 +750,10 @@ namespace DungeonGen
                 Object.Destroy(target);
                 Debug.Log($"Room {i} frames {frame} actions {action} beat {prev} still playing {MemorySession.Playing}");
                 if(!film && i==0)Check(returnFrames*Time.captureDeltaTime>=3.85f,"watch the office age back to the present");
+                if(i==2)Check(screened==2 && action>=7,"playroom, oratory and roll");
+                if(i==3)Check(action==4,"knock, open the pipe, examine and sign");
+                if(i==4)Check(action==2,"turn the page and reach the stair");
+                if(i is 4 or 9)Check(screened==1,"approved film shown once "+i);
                 if(i==0)Check(action==2,"only the search and verdict need input");
                 if(i==1)Check(action==2 && knocks==2 && again && pauses*Time.captureDeltaTime>1.45f,
                     "two knocks, an unanswered nine, ten, then the offer to start again before setting the bowl");
@@ -751,7 +771,7 @@ namespace DungeonGen
             // must stop both the voice and the loop, even after a prior replay.
             foreach(bool atBook in new[]{false,true})
             {
-                if(testAll || breadOnly)break; // The selector is no longer on Wet Ink.
+                if(testAll || breadOnly || chapelOnly || promises)break; // The selector is no longer on Wet Ink.
                 Button("ENTER MEMORY").onClick.Invoke();
                 yield return null;
                 var scene=Object.FindAnyObjectByType<MemorySession>();

@@ -18,7 +18,7 @@ namespace DungeonGen
         {
             local=Quaternion.Inverse(Rotation)*(p-Origin);
             return local.y>=-.25f && local.y<12 && local.z>=Start && local.z<=86 &&
-                (local.z<46.5f ? Mathf.Abs(local.x-3)<=1.5f : local.x>=-5 && local.x<=21);
+                (local.z<46.5f ? Mathf.Abs(local.x-3)<=1.5f : (local.x>=-5 || CampaignWing.InWorkshop(local)) && local.x<=21);
         }
 
         internal static SanctuaryRoad Plan(DungeonGenerator plan,bool stair=false,bool entrance=false,ExpeditionMemory.Link saved=default)
@@ -72,7 +72,7 @@ namespace DungeonGen
                         // starting cellblock. Reject overlapping wings.
                         bool conflict=false;
                         for(int z=0;z<=17+extra && !conflict;z++)
-                        for(int u=z<4+extra?0:-3;u<=(z<4+extra?0:6);u++)
+                        for(int u=z<4+extra?0:-5;u<=(z<4+extra?0:6);u++)
                         {
                             var point=test.Origin+test.Rotation*new Vector3(3+u*3,0,test.Start+1.5f+z*3);
                             var q=Quaternion.Inverse(home.Rotation)*(point-home.Origin);

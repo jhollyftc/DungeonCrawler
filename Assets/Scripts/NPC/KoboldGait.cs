@@ -52,6 +52,9 @@ public sealed partial class KoboldBodyLanguage
         wasMoving=false;
     }
 
+    // One cycle begins with the left foot leaving the floor.
+    internal float HemPhase => swing<0 ? next*.5f : (swing+progress)*.5f;
+
     void AdvanceFeet(float dt)
     {
         if(dt<=0) return;

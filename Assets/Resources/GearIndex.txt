@@ -4,6 +4,7 @@ BeardedAxe
 Blackbriar
 BoneHarvester
 Briarheart
+Burrowthorn
 Chapel
 Exile
 Faultmaker
@@ -34,6 +35,9 @@ Starfracture
 Stormcall
 Sunspire
 Verdigris
+WatchHammer
+WatchMace
+WatchSword
 Watchspike
 Weapon_Sword_01
 Weapon_Sword_02

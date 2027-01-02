@@ -37,6 +37,7 @@ namespace DungeonGen
         public bool courtSealed, wardenFallen;
         public float wardenYaw;
         public ShadowAmbush.Memory ambush;
+        public bool pipeClosed;
         public Vector3 wellPoint,wellFacing;
         public bool wellSpent,legacyAscent,recipeRooms;
         public bool Valid(Campaign.Record run)=>Valid(run.depth,run.seed);
@@ -46,7 +47,7 @@ namespace DungeonGen
             float.IsFinite(feet.sqrMagnitude) && float.IsFinite(facing) && changes!=null && loose!=null &&
             changes.TrueForAll(c=>c!=null && float.IsFinite(c.value) && float.IsFinite(c.at.sqrMagnitude)) &&
             loose.TrueForAll(item=>item!=null && !string.IsNullOrEmpty(item.kind) && float.IsFinite(item.at.sqrMagnitude)
-                && Enum.IsDefined(typeof(Workmanship),item.make));
+                && item.roll.Fits(GearBook.Lookup(item.kind),item.make) && Enum.IsDefined(typeof(Workmanship),item.make));
 
         [Serializable] internal sealed class Change
         {
@@ -64,6 +65,7 @@ namespace DungeonGen
             public Quaternion rotation;
             public string kind, identity;
             public Workmanship make;
+            public WeaponRoll roll;
             public int swallowedBy;
         }
 
@@ -102,7 +104,7 @@ namespace DungeonGen
 
         // Taken once at generation, before the first simulation step. Never derive
         // a key from an item's *current* parent or a creature's patrol position.
-        static int Key(MonoBehaviour item)
+        internal static int Key(MonoBehaviour item)
         {
             unchecked
             {
@@ -155,6 +157,7 @@ namespace DungeonGen
         // expedition map over the Sanctuary map while looking into a suspended room.
         internal void PrepareWindow(ExpeditionMemory data)
         {
+            if(data.pipeClosed)vis.GetComponentInChildren<StolenVoice>()?.Seal();
             foreach(var row in data.changes){
                 if(!objects.TryGetValue(row.key,out var obj) || !obj)continue;
                 if(row.gone){
@@ -192,6 +195,7 @@ namespace DungeonGen
                 wellPoint=run.wellPoint,wellFacing=run.wellFacing,wellSpent=run.wellSpent,legacyAscent=run.legacyAscent,recipeRooms=vis.Generator.Config.recipeRooms,
                 facing=user.eulerAngles.y,chart=map?map.CopySurvey():null};
             data.mapped=vis.Generator.SecretMapped;
+            data.pipeClosed=vis.GetComponentInChildren<StolenVoice>()?.Closed==true;
             user.GetComponent<PrisonAscent>()?.Remember(data);
             var shadow=Object.FindAnyObjectByType<ShadowAmbush>();
             if(shadow)data.ambush=shadow.Remember();
@@ -271,6 +275,7 @@ namespace DungeonGen
                         HealingFlask flask=>flask.isMana?"ManaFlask":"HealingFlask",
                         GaolerShield=>"GaolerShield", LockpickPickup=>"Lockpick", _=>null };
                     if(kind!=null)data.loose.Add(new ExpeditionMemory.Loose{kind=kind,identity=id,
+                        roll=item is WeaponPickup found?found.roll:default,
                         make=item is WeaponPickup arm?arm.make:Workmanship.Standard,
                         swallowedBy=host,at=item.transform.position,rotation=item.transform.rotation});
                 }
@@ -302,6 +307,7 @@ namespace DungeonGen
 
         internal void Restore(ExpeditionMemory data)
         {
+            if(data.pipeClosed)vis.GetComponentInChildren<StolenVoice>()?.Seal();
             if(data.ambush!=null)Object.FindAnyObjectByType<ShadowAmbush>()?.Restore(data.ambush);
             foreach(var row in data.changes)
             {
@@ -365,7 +371,9 @@ namespace DungeonGen
                     item=Object.Instantiate(prefab,drop.at,drop.rotation);
                     if(item.TryGetComponent<WeaponPickup>(out var pickup))
                     {
+                        pickup.weapon=weapon;
                         pickup.identity=drop.identity;
+                        pickup.roll=drop.roll;
                         pickup.Dress(drop.make);
                     }
                 }

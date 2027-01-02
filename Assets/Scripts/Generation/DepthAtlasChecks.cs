@@ -27,7 +27,7 @@ public static class DepthAtlasChecks
         int tested=0;
         foreach(var d in atlas.depths)
         {
-            Check(d.id==atlas.depths.IndexOf(d)+1 && atlas.For(d)!=null && atlas.Playable(d.id)==(d.id<=3),"id "+d.id);
+            Check(d.id==atlas.depths.IndexOf(d)+1 && atlas.For(d)!=null && atlas.Playable(d.id) && d.campaignReady==(d.id<=3),"id "+d.id);
             if(d.reward!=0)rewards.Add(d.id);
             Check(d.regions.Where(x=>x.definition && x.weight>0 && x.minDepth<=d.id)
                 .Select(x=>x.definition).Distinct().Count()>=d.count,"pool "+d.id);
@@ -136,7 +136,7 @@ public static class DepthAtlasChecks
         var gear=new GearLedger{highestLanding=3};
         gear.FinishRoute(1);gear.FinishRoute(2);gear.FinishRoute(3);
         Check(gear.completedDepths==3 && !gear.RouteClear(4) && !gear.Defeat(9),"cap");
-        Check(gear.Defeat(3) && !gear.Defeat(3) && gear.wardenSlain && gear.recoveredSeals==8 && gear.completedDepths==7 && !gear.RouteClear(4) && DawnSeals.Valid(gear),"first victory");
+        Check(gear.Defeat(3) && !gear.Defeat(3) && gear.wardenSlain && gear.recoveredSeals==8 && gear.completedDepths==7 && gear.RouteClear(4) && gear.RouteClear(20) && !gear.Defeat(9) && !gear.RouteClear(21) && DawnSeals.Valid(gear),"first victory");
         var run=new Campaign.Record{gear=gear,depth=3,stage=Campaign.Stage.Expedition};
         var saved=JsonUtility.FromJson<Campaign.Record>(JsonUtility.ToJson(run.AfterDeath()));
         Check(saved.gear.completedDepths==7 && saved.gear.recoveredSeals==8 && saved.CanStart(3) && !saved.CanStart(4),"death and reload");

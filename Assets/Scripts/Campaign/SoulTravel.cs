@@ -13,7 +13,24 @@ namespace DungeonGen
         ExpeditionIndex index;
         internal SoulWell Well { get; private set; }
         internal SoulEffect Gate { get; private set; }
+        SoulEffect paired;
         RecallJewel gem;
+        void PrepareNave()
+        {
+            if(wing)return;
+            var dungeon=FindAnyObjectByType<DungeonVisualizer>();
+            var state=Random.state;
+            try{
+                wing=CampaignWing.Build(dungeon,true);
+                GetComponent<CampaignPlayer>().EnterStreamedDepth(wing,landing);
+            }finally{Random.state=state;}
+        }
+        void ReleasePassages()
+        {
+            if(paired)Destroy(paired.gameObject);
+            if(Gate)Destroy(Gate.gameObject);
+            paired=Gate=null;
+        }
         AudioSource channel;
         SoulWell drawing;
         Vector3 landing, origin, portalPoint, forward, gateLocal;
@@ -46,7 +63,7 @@ namespace DungeonGen
             channel.volume=.32f;
             AudioBus.Route(channel,null);
         }
-        void OnDestroy(){WallEmber.Snuffed-=GatherFuel;if(health)health.OnDamaged-=Hit;}
+        void OnDestroy(){ReleasePassages();WallEmber.Snuffed-=GatherFuel;if(health)health.OnDamaged-=Hit;}
         void GatherFuel(Vector3 point)
         {
             if(Expedition && index!=null)index.GatherFuel(WallEmber.Find(point),bag);
@@ -55,7 +72,7 @@ namespace DungeonGen
 
         internal void LeaveGrid()
         {
-            if(Gate)Destroy(Gate.gameObject);
+            ReleasePassages();
             GetComponent<PrisonAscent>()?.ReleaseDepth();
             // Drops created outside the generated hierarchy also belong to this floor.
             void RemoveLoose<T>() where T:Component
@@ -82,15 +99,7 @@ namespace DungeonGen
 
         void Initialize(bool streamed=false)
         {
-            if(Linked)
-            {
-                // On the right of the nave, facing the altar from the arrival point.
-                if(Campaign.Run.memory is ExpeditionMemory saved && saved.Valid(Campaign.Run))
-                    new ExpeditionIndex(transform,preview:true).PrepareWindow(saved);
-                Open(wing.transform.TransformPoint(6,0,61.15f),wing.transform.right);
-                return;
-            }
-            if(!Expedition && !Campaign.Run.onFoot)return;
+            if(!Linked && !Expedition && !Campaign.Run.onFoot)return;
             Physics.SyncTransforms();
             index??=new ExpeditionIndex(transform);
             var memory=Campaign.Run.memory;
@@ -106,6 +115,10 @@ namespace DungeonGen
                     Well.Mouth+Well.Facing*.88f+Vector3.up*.84f+Vector3.Cross(Well.Facing,Vector3.up)*.51f,Well.Facing);
             gameObject.AddComponent<PrisonAscent>().Enter(this);
             hintAt=!Well?0:Time.time+14.5f;
+            if(Linked){
+                wing.RecallWard(true);
+                Open(wing.RecallPoint,-wing.RecallInward);
+            }
         }
 
         static bool Ground(Vector3 at,out Vector3 floor)
@@ -161,10 +174,18 @@ namespace DungeonGen
             if(Gate && Gate.gameObject.activeSelf)
             {
                 var here=Gate.transform.InverseTransformPoint(transform.position);
-                if(!armed && Mathf.Abs(here.z)>.42f)armed=true;
+                // The new mouth stays dormant until the player steps clear or looks back at it.
+                float towardPlane=-Mathf.Sign(here.z)*Vector3.Dot(transform.forward,Gate.transform.forward);
+                if(!armed && (Mathf.Abs(here.z)>.42f || Linked && towardPlane>.35f)){
+                    armed=true;
+                    Gate.Hold(false);
+                    gateLocal=here;
+                }
                 if(armed && Mathf.Abs(here.x)<.7f && here.y>.15f && here.y<1.95f &&
-                   (Mathf.Abs(here.z)<.15f || here.z*gateLocal.z<=0) && bag.ReadyForRecall)
+                   (Mathf.Abs(here.z)<.15f || here.z*gateLocal.z<=0) && bag.ReadyForRecall){
                     Cross();
+                    return; // ReleaseNear has already recorded the new mouth's coordinates.
+                }
                 gateLocal=here;
                 if(!crossing && Expedition && Input.GetKeyDown(KeyCode.R))Dismiss();
                 return;
@@ -253,6 +274,7 @@ namespace DungeonGen
             {Cancel("The channel breaks");return;}
             age+=Time.deltaTime;
             float f=ChannelProgress;
+            if(!drawing && !wing && age>.35f)PrepareNave();
             var eye=motor.cam;
             var at=eye.position+eye.forward*.64f-eye.up*(.12f+.35f*(1-Mathf.SmoothStep(0,1,f*4)));
             gem.transform.SetPositionAndRotation(at,Quaternion.Euler(9,Time.time*93+f*f*390,9));
@@ -300,20 +322,29 @@ namespace DungeonGen
 
         void Open(Vector3 at,Vector3 facing)
         {
-            if(!Gate)Gate=SoulEffect.Make(null,true);
-            Gate.transform.SetPositionAndRotation(at,Quaternion.LookRotation(facing));
-            Gate.gameObject.SetActive(true);
-            Gate.Restart();
-            if(!Gate.TryGetComponent<RecallWindow>(out var window))
-                window=Gate.gameObject.AddComponent<RecallWindow>();
-            window.Open(Gate.Window,wing,Linked?Campaign.Run.memory:null);
+            PrepareNave();
+            ReleasePassages();
+            SoulEffect Mouth(Vector3 pos,Vector3 direction,ExpeditionMemory destination)
+            {
+                var effect=SoulEffect.Make(null,true);
+                effect.transform.SetPositionAndRotation(pos,Quaternion.LookRotation(direction));
+                effect.gameObject.AddComponent<RecallWindow>().Open(effect.Window,wing,destination);
+                return effect;
+            }
+            Gate=Mouth(at,facing,Linked?Campaign.Run.memory:null);
+            if(!Linked){
+                // Collect both views before crossing, including normally culled dungeon walls.
+                paired=Mouth(wing.RecallPoint,-wing.RecallInward,new ExpeditionMemory{
+                    feet=at,facing=Quaternion.LookRotation(-facing).eulerAngles.y});
+                paired.Hold(true);
+            }
             gateLocal=Gate.transform.InverseTransformPoint(transform.position);
             armed=Mathf.Abs(gateLocal.z)>.42f;
         }
         internal void Dismiss()
         {
             if(crossing || Linked || !Gate)return;
-            Gate.gameObject.SetActive(false);
+            ReleasePassages();
             PlayerMessage.Show("Passage closed   ·   Charge kept");
         }
 
@@ -387,23 +418,69 @@ namespace DungeonGen
         {
             if(crossing || !Gate || !Gate.gameObject.activeSelf || health.IsDead || FloorTransition.Active)return;
             var run=Campaign.Run;
-            if(Linked)
-            {
-                if(run.memory==null || !run.memory.Valid(run)){PlayerMessage.Show("Return route unavailable");return;}
-                if(!FloorTransition.Begin(run.depth,run.depth,run.seed,.61f,false,true))return;
-                run.Rejoin(bag.Items,Campaign.Kit.Read(gameObject));
+            bool returning=Linked;
+            var saved=run.memory;
+            if(returning && (saved==null || !saved.Valid(run))){PlayerMessage.Show("Return route unavailable");return;}
+            if(!returning && (!paired || !run.CanOpen || !Ground(Feet,out _)))return;
+            var mouth=Gate.transform;
+            var destination=returning?saved.feet:wing.RecallPoint;
+            var exit=returning?Quaternion.Euler(0,saved.facing,0):Quaternion.LookRotation(wing.RecallInward);
+            var turn=RecallWindow.PassageRotation(mouth,exit);
+            var offset=Quaternion.Inverse(mouth.rotation)*(Feet-mouth.position);
+            // Land just beyond the crossing plane on the side we were walking toward.
+            float direction=gateLocal.z>0?-1:1;
+            offset.z=direction*Mathf.Clamp(direction*offset.z,.18f,.36f);
+            offset.y=0;
+            offset.x=Mathf.Clamp(offset.x,-.67f,.67f);
+            var target=destination+exit*offset;
+            // A patrol can move into the old aperture while the player is at the forge.
+            // Search only on the same ledge, with an unobstructed line back to the mouth.
+            bool Safe(Vector3 at,out Vector3 result)=>Ground(at,out result) &&
+                Clear(result,capsule.radius+.02f) && !Physics.Linecast(destination+Vector3.up,result+Vector3.up,
+                    LayerMask.GetMask("Default","Doors","DoorBarred","Props"),QueryTriggerInteraction.Ignore);
+            if(!Safe(target,out var floor)){
+                int i=0;
+                while(i<=32 && !Safe(destination+Quaternion.Euler(0,i*137.5f,0)*Vector3.forward*(.32f*Mathf.Sqrt(i)),out floor))i++;
+                if(i>32){PlayerMessage.Show("The far side is obstructed");return;}
             }
-            else
-            {
-                if(!run.CanOpen || !Ground(Feet,out var floor))return;
-                var snapshot=index.Remember(floor,true);
+            if(returning){
+                if(!run.Rejoin(bag.Items,Campaign.Kit.Read(gameObject)))return;
+                run.health=health.Current;
+                run.mana=GetComponent<PlayerMana>().Current;
+            }else{
+                var snapshot=index.Remember(mouth.position,true);
+                snapshot.facing=Quaternion.LookRotation(-mouth.forward).eulerAngles.y;
                 if(!snapshot.Valid(run)){PlayerMessage.Show("Cannot secure this location   ·   Charge kept");return;}
-                if(!FloorTransition.Begin(run.depth,run.depth,run.seed,.64f,true))return;
                 Record(snapshot);
-                run.Suspend();
+                if(!run.Suspend())return;
+                bag.AfterRecallBank();
+                index.ReturnBoundGear(run.gear);
             }
             crossing=true;
-            Campaign.Save();
+            capsule.enabled=false;
+            motor.RecallTurn(turn);
+            transform.position=floor+Vector3.up*(capsule.height*.5f+.045f-capsule.center.y);
+            capsule.enabled=true;
+            wing.AllowPassage(capsule);
+            wing.RecallWard(!returning);
+            Physics.SyncTransforms();
+            ReleaseNear();
+            if(returning)lastFloor=floor;
+            Sound(transform.position,.93f);
+            crossing=false;
+            if(!Campaign.Save())PlayerMessage.Show("Checkpoint unavailable");
+        }
+
+        void ReleaseNear()
+        {
+            Gate.gameObject.SetActive(false);
+            Destroy(Gate.gameObject);
+            Gate=paired;
+            paired=null;
+            armed=false;
+            if(!Gate)return;
+            gateLocal=Gate.transform.InverseTransformPoint(transform.position);
+            Gate.Restart();
         }
 
         internal static void Abandon()

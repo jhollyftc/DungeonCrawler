@@ -41,7 +41,9 @@ namespace DungeonGen
             chest=bones["Thorax"];
             abdomen=bones["Abdomen"];
             rest=chest.localPosition;
-            if(root.InverseTransformPoint(abdomen.position).z>0)
+            // The abdomen joint can sit at the root pivot. Measure the actual bite axis.
+            var jaws=(bones["FangL"].position+bones["FangR"].position)*.5f;
+            if(Vector3.Dot(jaws-abdomen.position,root.forward)<0)
                 model.localRotation=Quaternion.Euler(0,180,0)*model.localRotation;
             previous=root.position;
             facing=root.rotation;

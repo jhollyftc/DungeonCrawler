@@ -38,7 +38,7 @@ namespace DungeonGen
 
         Transform Disc(int mode,Vector3 pos)
         {
-            var go=GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var go=GameObject.CreatePrimitive(portal?PrimitiveType.Sphere:PrimitiveType.Quad);
             go.GetComponent<Collider>().enabled=false;
             go.transform.SetParent(transform,false);
             go.transform.localPosition=pos;
@@ -73,6 +73,13 @@ namespace DungeonGen
             Restart();
         }
 
+        internal void Hold(bool hidden)
+        {
+            enabled=!hidden;
+            Glow.enabled=!hidden;
+            foreach(var r in GetComponentsInChildren<MeshRenderer>())r.enabled=!hidden;
+            GetComponent<RecallWindow>().standby=hidden;
+        }
         internal void Restart()
         {
             time=0;
@@ -86,8 +93,9 @@ namespace DungeonGen
             float grow=Mathf.SmoothStep(0,1,time*2.35f);
             if(portal)
             {
-                veil.localScale=new Vector3(2.19f*grow,3.17f*Mathf.Sqrt(grow),1);
-                Glow.intensity=grow*(3.22f+.38f*Mathf.Sin(4.3f*time));
+                veil.localScale=Vector3.one*(2.34f*grow);
+                Window.SetVector("_Orb",new Vector4(veil.position.x,veil.position.y,veil.position.z,1.17f*grow));
+                Glow.intensity=grow*(1.65f+.22f*Mathf.Sin(4.3f*time));
             }
             var up=transform.InverseTransformDirection(eye.transform.up);
             var right=transform.InverseTransformDirection(eye.transform.right);
@@ -102,12 +110,13 @@ namespace DungeonGen
                 for(int j=0;j<Tail;j++)
                 {
                     float u=Mathf.Repeat(t-j*.0075f,1),a=spin+u*(portal?2.86f:5.4f);
-                    float r=portal?.82f+.13f*seed+.032f*Mathf.Sin(3*a+time*1.7f):.17f+seed*.29f;
-                    var p=new Vector3(Mathf.Cos(a)*r,portal?1.21f+Mathf.Sin(a)*r*1.45f:-.24f+u*(1.25f+seed*.83f),
+                    float r=portal?(1.21f+.46f*seed*(1-u)-.36f*u*u):.17f+seed*.29f;
+                    var p=new Vector3(Mathf.Cos(a)*r,portal?1.20f+Mathf.Sin(a)*r:-.24f+u*(1.25f+seed*.83f),
                         portal?.29f*Mathf.Sin(a*3+i):Mathf.Sin(a)*r);
                     if(portal){
-                        float drift=u*u*seed;
-                        p+=new Vector3(.065f*Mathf.Sin(i+u*7),.26f*drift,.11f*drift);
+                        p=Quaternion.Euler(0,i*137.5f+time*7,0)*new Vector3(p.x,p.y-1.2f,0)+Vector3.up*1.2f;
+                        size*=j==0?.35f:1;
+                        dye=new Color(.49f,1.18f,1.72f);
                         p=Vector3.Lerp(Vector3.up*1.2f,p,grow);
                     }
                     else if(Pull>0)

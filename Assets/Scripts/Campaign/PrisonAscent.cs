@@ -27,7 +27,7 @@ namespace DungeonGen
             (run.NeedsRegister || (run.courtSealed && !run.Guarded && !run.Saw(StoryBeat.WetInk)));
         string MainGoal=>NeedsKeys?KeysPrompt:SearchPending?"Search the register for Ada Moss":!HasNext && !run.Guarded?"Return to Sanctuary":
             run.depth==DepthAtlas.WardenDepth && !run.Guarded?"Descend to Depth "+(run.depth+1):
-            DepthAtlas.Current.At(run.depth)?.objective??"Explore the dungeon";
+            DepthAtlas.Current.CampaignObjective(run.depth);
         string Objective=>MainGoal+(map?"   ·   Floor "+map.FloorNumber(SearchPending?registerFloor:goalFloor):"");
         internal string Journal=>Objective+"\n"+Trail;
         string Trail
@@ -291,6 +291,7 @@ namespace DungeonGen
             mob.GetComponent<SkeletonBreakup>().Conjured=true;
             Warden=mob.GetComponent<Health>();
             Warden.max=118-18*run.brokenSeals;
+            if(DepthBalance.Enabled)DepthCombat.Install(Warden.transform,3,true);
             Warden.SyncLife(wounded?Mathf.Min(mem.wardenLife,Warden.max):Warden.max);
             Warden.OnDied+=Defeated;
             senses=mob.GetComponent<NpcPerception>();

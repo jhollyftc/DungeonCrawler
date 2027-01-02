@@ -31,6 +31,7 @@ namespace DungeonGen
 
         internal static Smithwork Equipped(Component player,WeaponDefinition weapon)
         {
+            if(!Campaign.Active && weapon && player.TryGetComponent<PlayerWeaponSlots>(out var slots))return slots.fieldBow;
             if(!Campaign.Active || !player.TryGetComponent<CampaignInventory>(out var bag) || bag.Items==null)
                 return default;
             if(!weapon)return new Smithwork{rank=bag.Ledger.prisonBowRank};
@@ -71,6 +72,7 @@ namespace DungeonGen
             if(!found)return "That weapon is no longer here.";
             var mark=BowMark(item);
             if(mark.rank>=2)return "Both upgrades are complete.";
+            if(WorkshopProgress.Gate(WorkshopProgress.Bow(mark.rank)) is string gate)return gate;
             if(mark.rank!=quotedRank)return "Review the current upgrade.";
             var cost=Bowcraft.Plan(item.Weapon,mark.rank).cost;
             if(!Ledger.stock.Has(cost))return "Missing "+Ledger.stock.Missing(cost);

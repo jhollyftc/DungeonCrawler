@@ -42,6 +42,10 @@ namespace DungeonGen
         GUIStyle title, caption;
         string heading, direction;
         bool awakening;
+        // Test Dungeon replaces the whole scene on stair travel. Own the two
+        // equipped copies only for this crossing, never across menu entries.
+        WeaponDefinition blade,bow;
+        Smithwork bladeWork,bowWork;
         int knocks;
         float lastKnock;
         const float KnockSpacing = 1.75f, AfterKnocks = 1.55f, CellReveal = 2.25f;
@@ -71,6 +75,13 @@ namespace DungeonGen
                 current.direction = returningHome && Campaign.Run.trial ? "T H E   W A R D" :
                     resumeLink ? "T H R O U G H   T H E   V E I L" : returningHome ? "F I N D S   S E C U R E D" : to > from ? "D E S C E N D I N G" :
                     Campaign.Run.Bound ? "B O U N D   O N C E   M O R E" : "A W A K E N I N G";
+            }
+            if(!Campaign.Active && !CoopSession.Live && from!=to && FindAnyObjectByType<PlayerWeaponSlots>() is PlayerWeaponSlots kit)
+            {
+                current.blade=kit.CurrentMelee;
+                current.bow=kit.FieldBow;
+                current.bladeWork=kit.fieldMark;
+                current.bowWork=kit.fieldBow;
             }
             current.StartCoroutine(current.Reload(scene, to, seed, Mathf.Max(0f, fadeSeconds)));
             return true;
@@ -130,6 +141,12 @@ namespace DungeonGen
                     yield return loading;
                     yield return null;
                     yield return null;
+                    if((blade || bow) && FindAnyObjectByType<PlayerWeaponSlots>() is PlayerWeaponSlots kit)
+                    {
+                        kit.Wear(blade?blade:kit.CurrentMelee,bow,PlayerLoadout.Slot.Melee);
+                        kit.fieldMark=bladeWork;
+                        kit.fieldBow=bowWork;
+                    }
                 }
                 if (awakening)
                 {

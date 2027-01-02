@@ -276,6 +276,7 @@ namespace DungeonGen
             var go=Instantiate(arrowPrefab,spawn,Quaternion.LookRotation(direction));
             go.transform.localScale=Vector3.Scale(go.transform.localScale,SiegeRig.BoltScale);
             var bolt=go.GetComponent<Arrow>();
+            bolt.roll=Bowcraft.Equipped(this,weapon).roll;
             bolt.damage=(braced?weapon.HeavyDamage:weapon.LightDamage)*Bowcraft.Equipped(this,weapon).Multiplier;
             bolt.knockback=weapon.knockback;
             bolt.poiseDamage=weapon.poiseDamage;

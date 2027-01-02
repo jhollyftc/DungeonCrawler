@@ -17,13 +17,16 @@ namespace DungeonGen
 
         internal static VinePrize Grow(Transform barrier,System.Random rng)
         {
-            bool weapon=rng.Next(3)==0;
-            var blade=weapon ? (CampaignArsenal.NewLoot ? CampaignArsenal.FindInWild(barrier,rng.Next()) :
+            var world=barrier.GetComponentInParent<DungeonVisualizer>();
+            var curve=new DepthBalance(world?world.config.depth:1);
+            bool weapon=DepthBalance.Enabled?rng.NextDouble()<curve.Chance(FindSource.Wild):rng.Next(3)==0;
+            var blade=weapon ? (CampaignArsenal.NewLoot || DepthBalance.Enabled ? CampaignArsenal.FindInWild(barrier,rng.Next()) :
                 Resources.Load<WeaponDefinition>("Arsenal/"+Blades[rng.Next(Blades.Length)])) : null;
             var prefab=weapon ? blade?.worldPrefab :
                 Resources.Load<GameObject>(rng.Next(2)==0?"CombatProps/HealingFlask":"CombatProps/ManaFlask");
             if(!prefab)return null;
             var item=Instantiate(prefab,barrier,false);
+            if(DepthBalance.Enabled && weapon)curve.Dress(item.GetComponent<WeaponPickup>(),rng.Next());
             var prize=item.AddComponent<VinePrize>();
             prize.Weapon=weapon;
             prize.Anchor=barrier.position;

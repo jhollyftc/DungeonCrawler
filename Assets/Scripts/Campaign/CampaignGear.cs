@@ -11,9 +11,10 @@ namespace DungeonGen
     {
         public string id, key;
         public Workmanship make;
+        public WeaponRoll roll;
         internal bool Restored => key==Craftsmanship.LostBlade && Campaign.Run?.gear?.Mark(this).rank>0;
         internal string Portrait => Restored?"LastOath":key;
-        internal bool ValidMake => make==Workmanship.Standard || (Weapon && Weapon.Forgeable && Enum.IsDefined(typeof(Workmanship),make));
+        internal bool ValidMake => roll.Fits(Weapon,make) && (make==Workmanship.Standard || (Weapon && Weapon.Forgeable && Enum.IsDefined(typeof(Workmanship),make)));
         // One-based to leave old saves and fresh pickups unpositioned.
         public int cell;
         public bool Equals(Possession other) => id==other.id && key==other.key;
@@ -23,20 +24,25 @@ namespace DungeonGen
         internal bool Empty => string.IsNullOrEmpty(id);
         internal bool Relic => GearBook.Relic(key);
         internal WeaponDefinition Weapon => GearBook.Lookup(key);
-        internal string Label => Relic ? GearBook.Title(key) : Restored ? "Last Oath" : Weapon ? Weapon.Label : key;
+        internal string Label => Relic ? GearBook.Title(key) : Restored ? "Last Oath" : Weapon ? roll.Title(Weapon) : key;
         internal static Possession New(string key) => new() { id=Guid.NewGuid().ToString("N"),key=key };
     }
 
     internal static class GearBook
     {
         internal const string Heart="Red Votive", Spring="Wellglass", Thorn="Briar Seal";
-        internal static readonly string[] Charms = { Heart,Spring,Thorn };
-        internal static bool Relic(string key) => key is Heart or Spring or Thorn;
+        internal const string Cloister="Cloister Seal", Hour="Blue Hour", Censer="Ash Censer";
+        internal static int FirstDepth(string key)=>key switch{Cloister=>2,Hour=>3,Censer=>5,_=>1};
+        internal static readonly string[] Charms = { Heart,Spring,Thorn,Cloister,Hour,Censer };
+        internal static bool Relic(string key) => key is Heart or Spring or Thorn or Cloister or Hour or Censer;
         internal static string Title(string key) => key switch {
             "HealingFlask"=>"Health potion", "ManaFlask"=>"Mana potion","Lockpick"=>"Lockpick",
             "Bow"=>"Prison bow", "Shield"=>"Round shield","Torch"=>"Pitch torch",_=>key };
         internal static string Effect(string key) => key switch {
-            Heart=>"Health potions restore 40 HP instead of 30.",
+            Cloister=>"Blocking drains 12% less stamina.",
+            Hour=>"Recover 1 extra mana per second while regenerating.",
+            Censer=>"Venom deals 25% less damage.",
+            Heart=>"Health potions restore 10 additional HP.",
             Spring=>"Mana potions restore 65 MP instead of 50.",
             Thorn=>"Successful parries restore 8 extra stamina.",
             _=>"" };
@@ -50,6 +56,7 @@ namespace DungeonGen
                 catalog=new();
                 foreach(var weapon in Resources.LoadAll<WeaponDefinition>("Arsenal")) catalog[weapon.name]=weapon;
                 foreach(var weapon in Resources.LoadAll<WeaponDefinition>("Armoury")) catalog[weapon.name]=weapon;
+                foreach(var weapon in Resources.LoadAll<WeaponDefinition>("FieldArms")) catalog[weapon.name]=weapon;
                 foreach(var weapon in Resources.LoadAll<WeaponDefinition>("Underkeep")) catalog[weapon.name]=weapon;
                 var kit=Resources.Load<CampaignKit>("CampaignKit");
                 var blade=kit["Sword_01_Pickup"].GetComponentInChildren<WeaponPickup>().weapon;
@@ -147,7 +154,7 @@ namespace DungeonGen
         {
             if(!DepthAtlas.Current.Playable(destination))return false;
             foreach(var d in DepthAtlas.Current.depths)
-                if(d.id<destination && d.reward!=DepthAtlas.Seal.None && (completedDepths&d.ProgressBit)==0)
+                if(d.campaignReady && d.id<destination && d.reward!=DepthAtlas.Seal.None && (completedDepths&d.ProgressBit)==0)
                     return false;
             return true;
         }
@@ -161,7 +168,7 @@ namespace DungeonGen
         internal bool Defeat(int depth)
         {
             var d=DepthAtlas.Current.At(depth);
-            if(!DepthAtlas.Current.Playable(depth) || d.reward==DepthAtlas.Seal.None ||
+            if(!DepthAtlas.Current.Playable(depth) || !d.campaignReady || d.reward==DepthAtlas.Seal.None ||
                 !RouteClear(depth) || (completedDepths&d.ProgressBit)!=0)return false;
             completedDepths|=d.ProgressBit;
             if(!Campaign.GateDemo)recoveredSeals|=(int)d.reward;
@@ -189,7 +196,7 @@ namespace DungeonGen
         {
             if(prisonBowRank is <0 or >2)return false;
             var ids=new Dictionary<string,string>();
-            if(!DawnSeals.Valid(this))return false;
+            if(soul==null || !soul.Valid || !DawnSeals.Valid(this))return false;
             if(silver!=0 || stock==null || !stock.Valid || stored==null || home==null || landing==null || remedies<0 || tonics<0 || picks<0 ||
                 !home.Valid(ids) || !landing.Valid(ids))return false;
             foreach(var item in stored)
@@ -201,6 +208,7 @@ namespace DungeonGen
 
         internal void Bank(Equipment equipped)
         {
+            soul.atRisk=0;
             // A bound weapon left on the floor, on another depth or in a slime
             // comes back to the chest. A recovered copy is already accounted for.
             foreach(var item in home.All())

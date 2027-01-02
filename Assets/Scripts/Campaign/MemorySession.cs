@@ -15,8 +15,7 @@ namespace DungeonGen
         internal static readonly (string title,string place)[] Chapters={
             ("Wet Ink","Depth 3   ·   The Warden’s desk"),
             ("A Second Place","Depth 4   ·   The Provisioner’s Hall"),
-            ("What the Water Keeps","Depths 7–9   ·   The channel"),
-            ("Chapel of the Unnamed","Depths 10–12   ·   The burial rite"),
+            ("The Princess’s Playroom","Depths 10–12   ·   From the nursery to the crypt"),
             ("The First Promise","Depths 13–14   ·   Outside the cell"),
             ("My Little Brother","Depths 15–16   ·   The service stair"),
             ("The Second Promise","Depth 17   ·   The iron door"),
@@ -76,11 +75,13 @@ namespace DungeonGen
             return Begin(1,null,null,visitor,!source,source,record);
         }
         static bool Begin(int id,MainMenuController title,RectTransform panel,GameObject owner,bool pack,
-            AdaEncounter hatch=null,Campaign.Record record=null)
+            AdaEncounter hatch=null,Campaign.Record record=null,int funeral=0,Transform nave=null)
         {
             var go=new GameObject("Remember · "+Chapters[id].title,typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler));
             var m=current=go.AddComponent<MemorySession>();
             m.chapter=id;
+            m.funeralDepth=funeral;
+            m.naveRoot=nave;
             m.menu=title;
             m.selector=panel;
             m.run=id==1?record:title?null:Campaign.Run;
@@ -108,7 +109,7 @@ namespace DungeonGen
                 m.Fade(0);
                 m.started=true;
                 m.Sound("Inhale",.44f);
-                if(id!=1)m.Sound("Moss/Tap0",.36f,0,.46f);
+                if(id is not (1 or 2 or 3 or 4))m.Sound("Moss/Tap0",.36f,0,.46f);
                 return true;
             }
             catch(Exception e)
@@ -152,7 +153,7 @@ namespace DungeonGen
             var image=Area("From the register",0,1).gameObject.AddComponent<RawImage>();
             image.material=threshold;
             image.texture=surface;
-            letters=Own(Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},44));
+            letters=Own(DungeonGen.DungeonType.Face(44));
             Text Label(string name,float bottom,float top,int size,Color tint)
             {
                 var text=Area(name,bottom,top).gameObject.AddComponent<Text>();
@@ -230,7 +231,7 @@ namespace DungeonGen
                 if(run!=null && chapter==0)MossStory.Record(run,StoryBeat.WetInk);
                 leaving=true;
                 exitTime=clock;
-                if(chapter!=10 && chapter!=0 && chapter!=1)Sound("Moss/VeilDepart",.21f);
+                if(chapter is not (0 or 1 or 3 or 4 or 9) && funeralDepth!=1)Sound("Moss/VeilDepart",.21f);
                 return;
             }
             var beat=beats[index];
@@ -263,6 +264,7 @@ namespace DungeonGen
             var to=p+Quaternion.Euler(0,yaw,0)*drive.normalized*(dt*1.52f);
             to.x=Clamp(to.x,walk.xMin,walk.xMax);
             to.z=Clamp(to.z,walk.yMin,walk.yMax);
+            if(chapter==2)to=ChapelWalk(p,to);
             if(office)to=office.Move(p,to);
             if(provisioner)to=provisioner.Move(p,to);
             // The service stair is around the left edge of the writing table.
@@ -349,13 +351,14 @@ namespace DungeonGen
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if(DepthReviewProbe.Active && Time.captureDeltaTime>0)dt=Time.captureDeltaTime;
 #endif
+            if(Screening())return;
             float before=clock;
             clock+=dt;
             if(leaving)
             {
                 float elapsed=clock-exitTime;
                 if(dungeonView){Finish();return;}
-                if(chapter==10)
+                if(chapter==9)
                 {
                     threshold.SetFloat("_Flare",1-SmoothStep(0,1,elapsed/.55f));
                     threshold.SetFloat("_Black",SmoothStep(0,1,elapsed/.55f));
@@ -367,7 +370,7 @@ namespace DungeonGen
             else if(index<0)
             {
                 Fade(clock/entryDuration);
-                if(chapter!=1 && before<.29f && clock>=.29f)Sound("Moss/Tap1",.29f,0,.42f);
+                if(chapter is not (1 or 2 or 3 or 4) && before<.29f && clock>=.29f)Sound("Moss/Tap1",.29f,0,.42f);
                 if(before<1 && clock>=1)Sound("Moss/VeilGather",.27f);
                 if(phase>=1)Advance();
             }
@@ -394,6 +397,8 @@ namespace DungeonGen
         {
             if(finished)return;
             finished=true;
+            StopFilm();
+            if(started)returnToAisle?.Invoke();
             RestoreView();
             if(lifting)lifting.SetLocalPositionAndRotation(bowlRest,Quaternion.Euler(0,0,180));
             if(current==this)

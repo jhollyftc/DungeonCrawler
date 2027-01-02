@@ -39,15 +39,15 @@ The [playable memory](PHASE_10_MEMORIES.md#a-second-place) puts the Provisioner�
 
 The [Chapel and campaign cutscene plan](CUTSCENE_PLAN.md) includes five painted films. Give each one a familiar object or place that connects it to play.
 
-- **First binding — [Who Answers for the Dead?](AssetReview/Moss/Brothers.mp4)** Let the player cleanse the Chapel. Show the three Brothers in life, an empty family pew and the call they refuse to answer.
-- **Depth 10 — [The King’s Grief](AssetReview/Moss/KingsGriefWhisper.mp4).** Enter the Chapel’s past through the waterworks. Hear the daughter at the empty chair. Keep the whispered ending.
-- **Depth 12 — [The Reversed Rite](AssetReview/Moss/ReversedRite.mp4).** After the guardian, discover the decree. Follow Martha Bell’s answer from the open pipe to the bread list. The King gets to hear his daughter again.
+- **First arrival — [Who Answers for the Dead?](AssetReview/Moss/Brothers.mp4).** Ring the bell. Witness the funeral. Return to the ruined Chapel, hear the answer, fight the Brothers, bind and cleanse.
+- **Depth 10 — [The King’s Grief](AssetReview/Moss/KingsGriefWhisper.mp4).** Rock the horse in the Princess’s Playroom. Hear the living exchange before the chair leads into the film.
+- **Depth 11 — [The Reversed Rite](AssetReview/Moss/ReversedRite.mp4).** Inspect the order in the royal oratory. Follow Martha Bell’s answer to the bread list. At 12 discover the consequences beneath the altar after the guardian.
 - **Depths 15–16 — My Little Brother.** Turn Eleanor’s page. Show her confrontation with Elias, the escape, her arrest and his visit to Rusk. Return to play for the second promise.
 - **After the Gate of Dawn — Ending cinematic.** The player must walk through. Show what the silence means for the King, the dead in the Chapel, the children and Elias.
 
-Keep [Wet Ink](PHASE_10_MEMORIES.md), the water wheel and the two promises playable. Let the player approach the original cell and make the finger connection themselves. Preserve the silence after the discovery. Leave the final knocks to the children and the last step into daylight to the player.
+Keep [Wet Ink](PHASE_10_MEMORIES.md), [The Stolen Voices](PHASE_10_MEMORIES.md#the-stolen-voices) and the two promises playable. Let the player approach the original cell and make the finger connection themselves. Preserve the silence after the discovery. Leave the final knocks to the children and the last step into daylight to the player.
 
-Save the victory first. Offer the memory at a quiet threshold. Allow skip, subtitles and replay from the Chapel. A skip leaves a brief physical clue accessible and never marks the full memory witnessed. No repeat on death or backtracking. Never interrupt a live fight, active recall or the streaming handoff between floors.
+For memories following a fight, save the victory first. The first Chapel bell precedes combat and has its own retry point. Allow skip, subtitles and replay from the Chapel. A skip leaves a brief physical clue accessible and never marks the full memory witnessed. No repeat on death or backtracking. Never interrupt a live fight, active recall or the streaming handoff between floors.
 
 ## Target staging
 
@@ -97,10 +97,10 @@ Use the deadlines below to design the last natural place for each discovery. A r
 | --- | --- | --- |
 | 3 | Tom, Ada, the knock game, the separation and the false death record | Duty station, Warden approach and desk |
 | 6 | Both children lost their rations | Two struck names on a delivery list at the service passage |
-| 9 | A pipe repeats a voice exactly | The same breath sounds twice as the player turns a water wheel |
-| 12 | The court reversed the burial rite. Eleanor raised the clerk. | The chapel threshold, with a mourner answering for the dead |
+| 9 | An open pipe can repeat a voice exactly | Offer Matthias’s repeated breath along the route. Closing a pipe is optional. Martha’s reply at 11 makes the point if missed. |
+| 12 | The court reversed the burial rite. Eleanor is searching for the clerk who signed a nameless entry. | The oratory order, exposed pipes, burial roll and Eleanor’s note |
 | 14 | Elias tricked Ada and signed the order | An unavoidable first-person view from the guard’s side of the cell |
-| 16 | Eleanor challenged Elias and helped prisoners escape. Her arrest sent him to Rusk. | Turn her page to watch *My Little Brother* |
+| 16 | Eleanor raised Elias, challenged him and helped prisoners escape. Her arrest sent him to Rusk. | Turn her page to watch *My Little Brother* |
 | 17 | Rusk used the same lie against Elias | The iron door, with the player standing on the other side this time |
 | 18 | The opening corpse was Elias’s own body | The original cell returns after the Sentinel falls |
 | 19 | Ada knew who was crying and chose to knock | The same wall seen from Ada’s side, before the royal court |

@@ -7,7 +7,10 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public sealed class MeleeStamina : MonoBehaviour
     {
+        internal const float Refill=30,RecoverAt=40;
+        internal static float ResumeAfter(bool exhausted)=>exhausted?.94f:.64f;
         public const float Light=18, Heavy=34, Bash=38, Shove=24;
+        internal static float Capacity=>100+Mathf.Round(30*SoulProgress.Value(AttributePath.Endurance));
         public float Current { get; private set; } = 100;
         public bool Exhausted { get; private set; }
         float resume, alpha, trail=100, lastSpend, warning;
@@ -34,12 +37,12 @@ namespace DungeonGen
             Current=Mathf.Max(0,Current-cost);
             Exhausted |= Current < Light;
             lastSpend=Time.time;
-            resume=lastSpend+(Exhausted ? .94f : .64f);
+            resume=lastSpend+ResumeAfter(Exhausted);
         }
 
         internal void RewardParry(float extra=0)
         {
-            Current=Mathf.Min(100,Current+Light+extra+(CampaignInventory.Has(this,GearBook.Thorn)?8:0));
+            Current=Mathf.Min(Capacity,Current+Light+extra+(CampaignInventory.Has(this,GearBook.Thorn)?8:0));
             Exhausted=false;
             resume=Time.time;
             warning=0;
@@ -47,11 +50,11 @@ namespace DungeonGen
 
         void Update()
         {
-            if (Time.time>=resume) Current=Mathf.MoveTowards(Current,100,(Alchemy.Active(this,Tonic.Endurance)?45:30)*Time.deltaTime);
-            if (Current>=40) Exhausted=false;
+            if (Time.time>=resume) Current=Mathf.MoveTowards(Current,Capacity,(Alchemy.Active(this,Tonic.Endurance)?45:Refill)*(1+.15f*SoulProgress.Value(AttributePath.Endurance))*Time.deltaTime);
+            if (Current>=RecoverAt) Exhausted=false;
             if (Time.time-lastSpend>.18f) trail=Mathf.MoveTowards(trail,Current,92*Time.deltaTime);
             trail=Mathf.Max(Current,trail);
-            alpha=Mathf.MoveTowards(alpha,Current<100 ? 1 : 0,Time.deltaTime*(Current<100 ? 12 : 2));
+            alpha=Mathf.MoveTowards(alpha,Current<Capacity ? 1 : 0,Time.deltaTime*(Current<Capacity ? 12 : 2));
         }
 
         internal bool InVitals { get; set; }
@@ -86,12 +89,12 @@ namespace DungeonGen
             Bar(x-4,y-3,w+8,h+6,new Color(.045f,.027f,.015f,.88f));
             Bar(x-2,y-2,w+4,h+4,new Color(.63f,.47f,.27f));
             Bar(x-1,y-1,w+2,h+2,new Color(.08f,.065f,.046f));
-            Bar(x,y,w*trail*.01f,h,new Color(.72f,.39f,.13f));
+            Bar(x,y,w*trail/Capacity,h,new Color(.72f,.39f,.13f));
             var fill=Exhausted ? new Color(.85f,.28f,.1f) : new Color(.39f,.72f,.52f);
             if (Time.time<warning) fill=Color.Lerp(fill,new Color(1,.66f,.27f),.57f);
-            Bar(x,y,w*Current*.01f,h,fill);
-            Bar(x,y,w*Current*.01f,1,new Color(1,.97f,.76f,.7f));
-            for(int i=1;i<=5;i++)Bar(x+Mathf.Round(w*i*Light*.01f),y,1,h,new Color(.05f,.04f,.02f,.75f));
+            Bar(x,y,w*Current/Capacity,h,fill);
+            Bar(x,y,w*Current/Capacity,1,new Color(1,.97f,.76f,.7f));
+            for(int i=1;i<=5;i++)Bar(x+Mathf.Round(w*i*Light/Capacity),y,1,h,new Color(.05f,.04f,.02f,.75f));
         }
     }
 }

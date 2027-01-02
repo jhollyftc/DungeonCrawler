@@ -9,7 +9,7 @@ namespace DungeonGen
     internal static class Campaign
     {
         internal static int Summit=>DepthAtlas.CampaignLimit;
-        internal const int SaveVersion=24;
+        internal const int SaveVersion=26;
         internal static readonly bool GateDemo=(Application.isEditor || Debug.isDebugBuild) &&
             Array.IndexOf(Environment.GetCommandLineArgs(),"-gateDemo")>=0;
         internal enum Stage { Cell, Pick, Escape, Sanctuary, Expedition }
@@ -127,10 +127,11 @@ namespace DungeonGen
             // ExpeditionMemory identifies spawned actors by hierarchy. Keep a suspended
             // expedition on its original placement rules until the next fresh run.
             public bool legacyPopulation;
-            public bool legacyLoot, legacyArmoury, legacyTwoHanded, legacyWorkshop;
+            public bool legacyCombat, legacyLoot, legacyArmoury, legacyTwoHanded, legacyWorkshop;
             // Trial is an expedition without a bound spirit. Arrival is its short,
             // safe interval between crossing the ward and touching the shrine.
             public bool trial, arrived, collapsed, stairOpen;
+            public bool naveCleared, bellHeard, brothersDefeated;
             internal bool Prison => !Bound && !arrived;
             internal bool LegacyWalk => depth==1 && Bound && (stage==Stage.Expedition || onFoot || linked);
             internal int MapDepth => depth==1 && !Prison && !LegacyWalk ? 2 : depth;
@@ -196,7 +197,7 @@ namespace DungeonGen
                 visited.Clear();
                 legacyAscent=legacyRegions=false;
                 legacyPopulation=false;
-                legacyLoot=legacyArmoury=legacyTwoHanded=legacyWorkshop=false;
+                legacyCombat=legacyLoot=legacyArmoury=legacyTwoHanded=legacyWorkshop=false;
                 wellPoint=wellFacing=default;
                 linked=wellSpent=onFoot=false;
             }
@@ -214,7 +215,9 @@ namespace DungeonGen
         }
 
         internal static Record Run { get; private set; }
+        static bool chapelPractice;
         internal static bool OfficePractice {get;private set;}
+        static bool Practice => chapelPractice || OfficePractice;
         internal static bool Active => Run != null && !CoopSession.Live;
         internal static bool Prisoner => Active && Run.Prison && !Run.trial && !armed;
         static bool armed;
@@ -236,9 +239,22 @@ namespace DungeonGen
         internal static string Region(int depth)=>DepthAtlas.Current.For(DepthAtlas.Current.At(depth))?.title??"The Dungeon";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        internal static void Leave() { Run = null; armed = false; OfficePractice = false; }
+        internal static void Leave() { Run = null; armed = false; OfficePractice = chapelPractice = false; }
 
         // Exercise the actual playable route, with no writes or reads of the campaign slot.
+        internal static bool RehearseChapel()
+        {
+            if(!Debug.isDebugBuild || Run!=null || CoopSession.Live || FloorTransition.Active)return false;
+            var kit=new Kit{weapon="Weapon_Sword_01"};
+            var r=new Record{version=SaveVersion,stage=Stage.Escape,arrived=true,seed=12345,
+                depth=1,health=100,mana=PlayerMana.Capacity,secured=kit,carried=kit,
+                story=StoryBeat.Awakening|StoryBeat.MetTom};
+            r.gear=GearLedger.Begin(r);
+            chapelPractice=true;
+            Run=r;
+            return true;
+        }
+
         internal static bool RehearseOffice(bool fight=false)
         {
             if(!Debug.isDebugBuild || Run!=null || CoopSession.Live || FloorTransition.Active)return false;
@@ -264,7 +280,7 @@ namespace DungeonGen
 
         internal static Record Load()
         {
-            if(OfficePractice)return null;
+            if(Practice)return null;
             LaterSave=false;
             foreach (var path in new[] { FileName, FileName + ".bak" })
             {
@@ -283,6 +299,7 @@ namespace DungeonGen
                     // empty instances instead of null. No depth zero exists.
                     if(r!=null && r.memory!=null && r.memory.depth==0 && !r.linked)r.memory=null;
                     if(r==null || !r.RestoreLandings())continue;
+                    if(r?.gear!=null && r.version<26)r.gear.soul=new SoulProgress();
                     if(r!=null && r.version<21 && r.tonic==Tonic.Stoneblood && r.doses is 1 or 2)
                     {
                         r.tonicSeconds=r.doses*Alchemy.Duration/2;
@@ -299,7 +316,7 @@ namespace DungeonGen
                         && r.explorationSeconds>=0 && float.IsFinite(r.explorationSeconds) &&
                         r.charge >= 0 && r.charge <= 100 && (r.Bound || r.charge == 0)
                         && (r.stage != Stage.Expedition || r.health > 0 && float.IsFinite(r.health) &&
-                            r.mana >= 0 && r.mana <= PlayerMana.Capacity)
+                            r.mana >= 0 && r.mana <= 140)
                         && Alchemy.Valid(r) && Valid(r.secured) && Valid(r.carried))
                     {
                         if(r.version==1 && r.Bound)r.gear=GearLedger.Begin(r);
@@ -313,6 +330,7 @@ namespace DungeonGen
                         if(r.Bound && (r.gear==null || r.version>=22 && !r.gear.RouteClear(r.depth) || r.gear.highestLanding<Mathf.Min(Summit,r.depth) ||
                             r.gear.highestLanding>Summit || (r.brokenOnDepth & ~6)!=0))continue;
                         if(r.Bound && r.version<8 && r.version!=1 && !r.gear.ConvertStores())continue;
+                        if(r.version<25 && (r.memory!=null || r.visited.Count>0))r.legacyCombat=true;
                         if(r.version<11 && (r.memory!=null || r.visited.Count>0))r.legacyPopulation=true;
                         if(r.version<14 && (r.memory!=null || r.visited.Count>0))r.legacyArmoury=true;
                         if(r.version<15 && (r.memory!=null || r.visited.Count>0))r.legacyTwoHanded=true;
@@ -355,7 +373,7 @@ namespace DungeonGen
         {
             if(DepthCrossing.Streaming)return false;
             if (!Active) return false;
-            if(OfficePractice)return true;
+            if(Practice)return true;
             try
             {
                 var path = FileName;
@@ -440,6 +458,7 @@ namespace DungeonGen
             Run.collapsed=true;
             Run.gear ??= GearLedger.Begin(Run);
             Run.gear.FinishRoute(1);
+            if(!Run.gear.soul.bound){Run.gear.soul.fragments+=8;Run.gear.soul.bound=true;}
             Run.gear.highestLanding=Mathf.Max(2,Run.gear.highestLanding);
             player.GetComponent<CampaignInventory>().Restore();
             player.GetComponent<Health>().Heal(float.MaxValue);
@@ -502,9 +521,17 @@ namespace DungeonGen
 
         internal static void Died()
         {
+            // Arrival has already banked the prison run. Preserve that inventory and the funeral checkpoint.
+            if(Run.arrived)
+            {
+                Run.gear.landing=Run.gear.home.Copy();
+                Run.health=Mathf.Max(Run.health,100);
+                Save();
+                return;
+            }
             Run.Report("Defeated");
             bool bound = Run.Bound;
-            if(bound)Run.gear.landing=Run.gear.home.Copy();
+            if(bound){Run.gear.soul.Fall();Run.gear.landing=Run.gear.home.Copy();}
             Run=Run.AfterDeath();
             armed = false;
             Save();

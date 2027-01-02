@@ -17,10 +17,18 @@ Shader "Dungeon/ToonLit"
         [HideInInspector] _BasinFlow ("Fountain patina", Vector) = (0,0,0,0)
         [Toggle(_STONE_FINISH)] _UseFinish ("Painted stone", Float) = 0
         [Toggle(_AGED_STONE)] _AgedStone ("Weather plain stone", Float) = 0
+        [Toggle(_AGED_BRASS)] _AgedBrass ("Weathered speaking brass", Float) = 0
         [NoScaleOffset] _StoneGrain ("Stone grain and deposits", 2D) = "gray" {}
         [Toggle(_BLADE_BLOOD)] _UseBladeBlood ("Sword coating", Float) = 0
         [Toggle(_TUNNEL_COAT)] _TunnelCoat ("Tunnel coat", Float) = 0
         [Toggle(_CREATURE_EYES)] _UseCreatureEyes ("Textured creature eyes", Float) = 0
+        _IrisTint ("Resting iris tint", Color) = (1,1,1,0)
+        [HideInInspector] _BierWood ("Bier wood darkening", Range(0,1)) = 0
+        [HideInInspector] _HabitDye ("Chapel wool", Color) = (1,1,1,0)
+        [HideInInspector] _KoboldSkinTint ("Kobold scales", Color) = (1,1,1,0)
+        [HideInInspector] _BoneTint ("Bone age", Color) = (1,1,1,0)
+        [HideInInspector] _KitTint ("Skeleton equipment", Color) = (1,1,1,0)
+        [HideInInspector] _GoblinSkinTint ("Goblin skin tint", Color) = (1,1,1,0)
         _IrisGlow ("Red iris glow", Range(0,16)) = 0
         [Toggle(_SPIDER_EYES)] _UseSpiderEyes ("Stone spider eyes", Float) = 0
         _SpiderGlint ("Living eye reflection", Range(0,1)) = 0
@@ -147,6 +155,10 @@ Shader "Dungeon/ToonLit"
             half4  _RimColor;
             half   _RimAmount;
             half   _RimThreshold;
+            half4  _IrisTint;
+            half   _BierWood;
+        half4  _HabitDye;
+            half4  _GoblinSkinTint, _KoboldSkinTint, _BoneTint, _KitTint;
             half   _IrisGlow;
             half   _SpiderGlint;
             half4  _EmissionColor;
@@ -230,9 +242,12 @@ Shader "Dungeon/ToonLit"
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
-            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES _SPIDER_EYES _TUNNEL_COAT _SLIME_GEL _FOUNTAIN_STONE
+            #pragma shader_feature_local _ _STONE_FINISH _AGED_STONE _BLADE_BLOOD _CREATURE_EYES _SPIDER_EYES _TUNNEL_COAT _SLIME_GEL _FOUNTAIN_STONE _AGED_BRASS
             #if defined(_AGED_STONE) || defined(_STONE_FINISH)
             #include "WeatherStone.hlsl"
+            #elif defined(_AGED_BRASS)
+            TEXTURE2D(_StoneGrain);
+            SAMPLER(sampler_StoneGrain);
             #endif
             #pragma multi_compile_instancing
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
@@ -253,6 +268,8 @@ Shader "Dungeon/ToonLit"
                 float2 uv         : TEXCOORD0;
                 #if defined(_BLADE_BLOOD)
                 float2 bladeUV    : TEXCOORD1;
+                #elif defined(_AGED_BRASS)
+                float2 patinaUV   : TEXCOORD1;
                 #endif
                 // Per-element flicker id (see EmissionFlicker). A mesh without vertex
                 // colours supplies white, so declaring this is free and inert.
@@ -271,11 +288,14 @@ Shader "Dungeon/ToonLit"
                 // Constant across the piece (it is per-INSTANCE, not per-vertex), so it is
                 // resolved once in the vertex stage rather than three sines per pixel.
                 half   emissionFlicker : TEXCOORD5;
+                half2  skinMask : TEXCOORD9;
                 #if defined(_TUNNEL_COAT)
                 half3 coat : TEXCOORD8;
                 #endif
                 #if defined(_STONE_FINISH)
                 float2 finishUV : TEXCOORD6;
+                #elif defined(_AGED_BRASS)
+                float3 patina : TEXCOORD6;
                 #elif defined(_BLADE_BLOOD)
                 float2 blade : TEXCOORD6;
                 half4 metalwork : TEXCOORD7;
@@ -296,11 +316,14 @@ Shader "Dungeon/ToonLit"
                 o.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 o.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w);
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                o.skinMask = input.color.rg;
                 o.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 // After UNITY_SETUP_INSTANCE_ID — it reads unity_ObjectToWorld.
                 o.emissionFlicker = EmissionFlicker(input.positionOS.xyz, input.color);
                 #if defined(_TUNNEL_COAT)
                 o.coat = input.color.rgb;
+                #elif defined(_AGED_BRASS)
+                o.patina = float3(input.patinaUV, input.color.r);
                 #endif
                 #if defined(_STONE_FINISH)
                 // FBX local XY on the flags, YZ on masonry. Both LODs use the same pivot.
@@ -372,6 +395,46 @@ Shader "Dungeon/ToonLit"
 
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = paint.rgb * _BaseColor.rgb;
+                UNITY_BRANCH if (_BierWood > 0)
+                {
+                    // Darken the reddish timber while leaving the ivory shroud on the same atlas alone.
+                    half timber = smoothstep(.30h,.55h,1-paint.g/max(.002h,paint.r));
+                    albedo *= 1 - timber*_BierWood;
+                }
+                UNITY_BRANCH if (_HabitDye.a > 0)
+                {
+                    // Madder cloth has more red AND blue than green. Ivory and
+                    // bronze on the same atlas have green above blue.
+                    half red = max(paint.r, .002h);
+                    half wool = smoothstep(.06h,.26h,(red-paint.g)/red)
+                              * smoothstep(-.14h,.035h,(paint.b-paint.g)/red);
+                    albedo = lerp(albedo, red * _HabitDye.rgb, wool);
+                }
+                UNITY_BRANCH if (_KoboldSkinTint.a > 0)
+                {
+                    // The scales are lighter and pinker than the ochre straps.
+                    // Reject dark hides and neutral teeth before lighting.
+                    half coverage = smoothstep(.045h,.122h,paint.r)
+                                  * smoothstep(.50h,.79h,paint.b/max(.003h,paint.g))
+                                  * smoothstep(.08h,.24h,1-paint.b/max(.003h,paint.r));
+                    albedo *= lerp(1.0h,_KoboldSkinTint.rgb,coverage);
+                }
+                UNITY_BRANCH if (_BoneTint.a > 0)
+                {
+                    // Pale warm ivory shares an atlas with dark iron and vestments.
+                    half ivory = smoothstep(.075h,.27h,paint.g) * smoothstep(.0h,.14h,paint.r-paint.b);
+                    albedo *= lerp(_KitTint.rgb,_BoneTint.rgb,ivory);
+                }
+                UNITY_BRANCH if (_GoblinSkinTint.a > 0)
+                {
+                    // Select the olive pigment in the unlit atlas. The shared leather
+                    // is warmer, while the hardware and ivory are less saturated.
+                    half span = max(paint.r - paint.b, .001h);
+                    half olive = smoothstep(.68h, .79h, (paint.g - paint.b) / span);
+                    half chroma = smoothstep(.41h, .58h, span / max(paint.r, .004h));
+                    half coverage = max(input.skinMask.g, input.skinMask.r * olive * chroma);
+                    albedo *= lerp(1.0h, _GoblinSkinTint.rgb, coverage);
+                }
                 #if defined(_BLADE_BLOOD)
                 // Workmanship tints warm fittings. Quenching the oath blade
                 // removes its oxide, exposing the original Tripo paint.
@@ -411,7 +474,8 @@ Shader "Dungeon/ToonLit"
                 half red = saturate(_BaseColor.r - _BaseColor.g);
                 half3 white = paint.rgb * (.45h + _RimColor.rgb) * (.58h + _RimAmount);
                 half grain = saturate(paint.r * .64h + paint.g * .72h);
-                half3 iris = lerp(paint.rgb, half3(.85h,.035h,.009h) * grain, red);
+                half3 resting = lerp(paint.rgb, grain * _IrisTint.rgb, .78h * _IrisTint.a);
+                half3 iris = lerp(resting, half3(.85h,.035h,.009h) * grain, red);
                 albedo = lerp(lerp(white, iris, paint.a), half3(.006h,.003h,.002h), pupil);
                 #endif
                 #if defined(_STONE_FINISH)
@@ -445,6 +509,22 @@ Shader "Dungeon/ToonLit"
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, input.uv);
                 half smoothness = 1.0h - mask.g;
                 half metal = mask.b;
+                #if defined(_AGED_BRASS)
+                // Both castings share a metre-scale pattern. The grain stays on
+                // the swinging cover. Deposits collect in the artist-marked seams.
+                float2 uv = input.patina.xy;
+                half3 tarnish = SAMPLE_TEXTURE2D(_StoneGrain,sampler_StoneGrain,uv*.84).rgb;
+                half3 pits = SAMPLE_TEXTURE2D(_StoneGrain,sampler_StoneGrain,uv.yx*3.3).rgb;
+                half grain = dot(tarnish,half3(.45,.35,.2))*.63 + pits.r*.37;
+                half deposit = smoothstep(.565,.73,grain + input.patina.z*.21 + (pits.g-.5)*.16);
+                half lightness = dot(albedo,half3(.28,.61,.11));
+                half3 bronze = lerp(albedo, lightness*half3(1.25,.95,.67),.38);
+                bronze *= clamp(.94+(grain-.5)*1.65+(pits.b-.5)*.42,.48,1.27);
+                half3 patina = half3(.28,.75,.64)*(.03+lightness*.78)*(.7+pits.g*.54);
+                albedo = lerp(bronze,patina,deposit*.88);
+                smoothness *= .68-.47*deposit;
+                metal *= .76-.58*deposit;
+                #endif
                 #if defined(_BLADE_BLOOD)
                 smoothness = lerp(smoothness,.55h,input.metalwork.a);
                 metal = lerp(metal,.72h,input.metalwork.a);

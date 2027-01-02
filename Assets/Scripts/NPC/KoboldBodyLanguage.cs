@@ -18,7 +18,7 @@ public sealed partial class KoboldBodyLanguage : MonoBehaviour
 
     void Awake()
     {
-        if (!skin || (bones = skin.bones).Length != 28)
+        if (!skin || (bones = skin.bones).Length < 28)
         {
             enabled = false;
             return;
@@ -29,6 +29,19 @@ public sealed partial class KoboldBodyLanguage : MonoBehaviour
             anchors[i] = transform.InverseTransformPoint(bones[16 + i * 3].position);
         clock = Random.Range(0f, 14f);
         side = Random.value > .5f ? 1 : -1;
+    }
+
+    // Keep procedural feet and the pelvis in the same proportion. The
+    // controller, navigation radius and combat distances stay at prefab scale.
+    internal void FitStature(float factor)
+    {
+        if (bones == null || bones.Length < 28) return;
+        hips *= factor;
+        height *= factor;
+        bones[0].localPosition = hips;
+        bones[0].localScale *= factor;
+        for (int i = 0; i < anchors.Length; ++i) anchors[i] *= factor;
+        ResetFeet();
     }
 
     public void Restart()
@@ -144,6 +157,13 @@ public sealed partial class KoboldBodyLanguage : MonoBehaviour
             bones[26+i].rotation = Quaternion.Slerp(bones[14+i*3].rotation, bones[15+i*3].rotation, .5f);
         }
         AnimateTail(look - peek - back, watch, duck, coil);
+        if(bones.Length>=62)
+        {
+            SampleHem(pike && Attacking && CurrentAttack==Attack.Rake ? weight : 0);
+            if(pike)ScoutThrust();
+            else {ScoutFingers(-1,0);ScoutFingers(1,0);}
+        }
+        else if(pike)SpearGrip();
         if (Attacking) TraceClaw();
         CheckContact();
     }

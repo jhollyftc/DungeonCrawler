@@ -26,7 +26,7 @@ namespace DungeonGen
             scale.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scale.referenceResolution=new Vector2(1600,900);
             scale.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
-            type=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},30);
+            type=DungeonGen.DungeonType.Face(30);
 
             RectTransform Part(Transform parent,string name,float y,float w,float h)
             {

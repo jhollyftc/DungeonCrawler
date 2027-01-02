@@ -7,7 +7,7 @@ namespace DungeonGen
     // Shared by the title screen and the in-game pause canvas.
     internal sealed partial class MenuOptions
     {
-        readonly Font font = Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},36);
+        readonly Font font = DungeonGen.DungeonType.Face(36);
         readonly Color gold = new Color32(216,169,92,255);
         readonly Color ivory = new Color32(255,232,188,255);
         readonly Color jade = new Color32(83,196,182,255);

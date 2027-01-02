@@ -451,7 +451,15 @@ namespace DungeonGen
             return fpc != null ? fpc.GetComponent<CharacterController>() : null;
         }
 
-        /// <summary>Full ragdoll death — stay limp, no blend back. The killing blow's impulse throws it. Owns its own linger + sink + destroy.</summary>
+        GoblinCollapse fallMotion;
+        internal void SampleFall(float dt)
+        {
+            if (!HasRagdoll || !animator || !animator.isHuman) return;
+            fallMotion ??= new GoblinCollapse(animator, bodies, cols);
+            fallMotion.Sample(dt);
+        }
+
+        /// <summary>Full ragdoll death — stay limp, no blend back. Owns its own linger + sink + destroy.</summary>
         public void Die(Vector3 point, Vector3 impulse, bool fromCollapse = false)
         {
             if (!HasRagdoll) return;
@@ -459,20 +467,35 @@ namespace DungeonGen
             StopAllCoroutines();
             blending = false;
 
-            EnterPhysics(fullBody: true, gravity: true);   // a corpse collapses whole, under gravity
-            if (fromCollapse)
+            bool goblinRelease = fromCollapse && TryGetComponent<GoblinBodyLanguage>(out _);
+            if (goblinRelease && animator && animator.isHuman)
             {
-                // Carry the tipping motion into physics while the feet trail.
-                Vector3 drift = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(impulse, Vector3.up) * 0.15f, 1.35f);
-                foreach (var part in bodies)
-                {
-                    float height = transform.InverseTransformPoint(part.worldCenterOfMass).y;
-                    part.linearVelocity = Vector3.down * 0.4f + drift * Mathf.InverseLerp(0.18f, 0.82f, height);
-                    part.angularVelocity = Vector3.zero;
-                }
-                StartCoroutine(SettleCollapse());
+                fallMotion ??= new GoblinCollapse(animator, bodies, cols);
+                fallMotion.ClearPose();
+                GoblinCollapse.Bind(animator, bodies);
+                StartCoroutine(GoblinCollapse.Separate(cols));
             }
-            ApplyForce(point, impulse * deathForceScale);  // deathForceScale, NOT forceScale — see its tooltip
+            EnterPhysics(fullBody: true, gravity: true);   // a corpse collapses whole, under gravity
+            if (goblinRelease)
+            {
+                fallMotion?.Release(impulse);
+                fallMotion = null;
+            }
+            else
+            {
+                if (fromCollapse)
+                {
+                    Vector3 drift = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(impulse, Vector3.up) * .15f, 1.35f);
+                    foreach (var part in bodies)
+                    {
+                        float height = transform.InverseTransformPoint(part.worldCenterOfMass).y;
+                        part.linearVelocity = Vector3.down * .4f + drift * Mathf.InverseLerp(.18f, .82f, height);
+                        part.angularVelocity = Vector3.zero;
+                    }
+                    StartCoroutine(SettleCollapse());
+                }
+                ApplyForce(point, impulse * deathForceScale);
+            }
             if (TryGetComponent<SkeletonBreakup>(out var breakup) && breakup.isActiveAndEnabled)
                 breakup.Release(point, impulse);
 
@@ -528,18 +551,34 @@ namespace DungeonGen
             float settle = TryGetComponent<GoblinBodyLanguage>(out _) ? Mathf.Min(6, corpseLinger) : 0;
             if (settle > 0)
             {
-                yield return new WaitForSeconds(settle);
-                // A resting body needn't simulate a joint chain or snag a patrol
-                // for the full time it is available as evidence.
-                bool resting = true;
-                foreach (var part in bodies)
-                    if (part.linearVelocity.sqrMagnitude > .09f) { resting = false; break; }
-                if (resting)
+                // A single quiet frame can be a turning point on stairs. Wait for
+                // sustained rest, then retire the joints before trapped gear jitters.
+                float until = Time.time + settle;
+                float quiet = 0;
+                var step = new WaitForFixedUpdate();
+                while (Time.time < until)
+                {
+                    yield return step;
+                    bool resting = true;
+                    if (until - Time.time < settle - .8f)
+                        foreach (var part in bodies)
+                            part.angularDamping = Mathf.Max(part.angularDamping, 3f);
+                    foreach (var part in bodies)
+                        if (part.linearVelocity.sqrMagnitude > .0225f || part.angularVelocity.sqrMagnitude > 1f)
+                        {
+                            resting = false;
+                            break;
+                        }
+                    quiet = resting ? quiet + Time.fixedDeltaTime : 0;
+                    if (quiet < .65f) continue;
                     foreach (var part in bodies)
                     {
                         part.isKinematic = true;
                         part.detectCollisions = false;
                     }
+                    break;
+                }
+                if (until > Time.time) yield return new WaitForSeconds(until - Time.time);
             }
             yield return new WaitForSeconds(corpseLinger - settle);
             if (TryGetComponent<GoblinRemains>(out var fallen)) yield return fallen.Retire();

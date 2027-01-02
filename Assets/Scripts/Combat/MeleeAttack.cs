@@ -25,6 +25,8 @@ namespace DungeonGen
     {
         [Header("Weapon (inline until WeaponDefinition lands in phase 6)")]
         [Tooltip("Damage per landed hit.")]
+        internal WeaponRoll roll;
+        internal float depthPace=1;
         public float damage = 10f;
         [Tooltip("Reach of the sweep (m), measured from the origin forward.")]
         public float range = 1.6f;
@@ -335,7 +337,7 @@ namespace DungeonGen
             CancelInvoke(nameof(AnimationSweepTimedOut));
             IsSwinging = false;
             PoseDriven = false;
-            readyAt = Time.time + recovery*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
+            readyAt = Time.time + (TryGetComponent<DepthCombat>(out var state)?state.Recovery():0) + recovery/depthPace*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
             OnSwingCancelled?.Invoke();
             if (debugAttack) Debug.Log($"[Melee] {name}: swing CANCELLED.", this);
         }
@@ -394,7 +396,7 @@ namespace DungeonGen
 
             IsSwinging = false;
             PoseDriven = false;
-            readyAt = Time.time + recovery*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
+            readyAt = Time.time + (TryGetComponent<DepthCombat>(out var state)?state.Recovery():0) + recovery/depthPace*(TryGetComponent<Health>(out var injured) && injured.Wear?injured.RecoveryFactor:1);
             OnSwingEnd?.Invoke();
         }
 
@@ -766,6 +768,7 @@ namespace DungeonGen
 
             var info = new DamageInfo
             {
+                roll = this.roll,
                 amount = damage,
                 point = c.ClosestPoint(origin),
                 direction = blow,
@@ -1005,6 +1008,7 @@ namespace DungeonGen
 
             var info = new DamageInfo
             {
+                roll = this.roll,
                 amount = damage,
                 point = c.ClosestPoint(origin),
                 direction = blowDir,   // the SWING's direction, not just "toward the target" — drives the recoil

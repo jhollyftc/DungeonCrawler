@@ -1,4 +1,4 @@
-"""Blender 5.1, project root. Use -- <GLB folder> for the register and rose, append orra for the scale alone."""
+"""Blender 5.1, project root. Use -- <GLB folder> for the register and rose, append rose for V2 alone or orra for the scale alone."""
 import json
 from pathlib import Path
 import struct
@@ -51,6 +51,7 @@ if sys.argv[-1] == "orra":
     convert("Orra's Balance", "OrraBalance", assets/"Art/RoomKit", Vector((1.29,)*3), False)
     sys.exit(0)
 # The key rail, ledger and lectern fit the existing gaoler's station footprint.
-convert("Warden's register", "WardenRegister", assets/"Art/RoomKit", Vector((1.26,.98,1.406)), False)
+if sys.argv[-1] != "rose":
+    convert("Warden's register", "WardenRegister", assets/"Art/RoomKit", Vector((1.26,.98,1.406)), False)
 # The rose is mounted by its centre and sized to the apse in Unity.
-convert("Rose of the Forgotten", "SanctuaryRose", assets/"Resources/Undercroft", Vector((1,.68,1)), True)
+convert("Rose of the Forgotten V2", "SanctuaryRose", assets/"Resources/Undercroft", Vector((1,1,1)), True)

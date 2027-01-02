@@ -137,7 +137,9 @@ namespace DungeonGen
             if(target.TryGetComponent<Health>(out var victim) && victim.IsDead)return;
             Vector3 offset=target.position-transform.position;
             offset.y=0;
-            if(Vector3.Dot(transform.forward,offset.normalized)<.94f)return;
+            var trained=GetComponent<DepthCombat>();
+            if(Vector3.Dot(transform.forward,offset.normalized)<(trained?.965f-.045f*trained.rules.T:.94f))return;
+            if(trained && trained.rules.d<4)guarded=false;
             // Give the scout a different opener. Save the leap for longer reaches.
             var move=previous switch
             {
@@ -150,6 +152,7 @@ namespace DungeonGen
                 Attack.Feint when distance>.96f => Attack.Snap,
                 _ => Attack.Rake
             };
+            if(rig.pike)move=previous==Attack.Rake && distance<.94f ? Attack.Feint : Attack.Rake;
             if (rig.underCover && move==Attack.Snap) move=previous==Attack.Rake ? Attack.Feint : Attack.Rake;
             if(!CoopSession.Predicting)PlayMove(move);
         }
@@ -169,6 +172,13 @@ namespace DungeonGen
             melee.sweepUpExtent=.11f;
             melee.sweepDownExtent=.11f;
             melee.range=bite ? 1.08f : .84f;
+            if(rig.pike && move==Attack.Rake)
+            {
+                melee.damage*=1.1f;
+                melee.range=1.43f;
+                melee.sweepRadius=.13f;
+                melee.recovery+=.18f;
+            }
             body.Stop();
             if(!melee.BeginAttack(true))rig.CancelAttack();
             else {previous=move;CoopSession.Strike(this,(int)move);}
@@ -179,7 +189,7 @@ namespace DungeonGen
         internal bool Scout { get; set; }
         internal void Dodge(float side)
         {
-            if(Time.time>=nextDodge && rig.TryEvade(side))nextDodge=Time.time+3.5f;
+            if(Time.time>=nextDodge && rig.TryEvade(side))nextDodge=Time.time+(TryGetComponent<DepthCombat>(out var training)?4.2f-1.25f*training.rules.T:3.5f);
         }
 
         // Only pry at an actual obstruction on an active search path.

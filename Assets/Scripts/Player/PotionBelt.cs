@@ -197,7 +197,7 @@ namespace DungeonGen
             {
                 if (Count == 0 || hp.Current >= hp.max) return;
                 float before = hp.Current;
-                hp.Heal(HealingFlask.Healing + (CampaignInventory.Has(this,GearBook.Heart)?10:0));
+                hp.Heal(HealingFlask.Healing + SoulProgress.Meal + (CampaignInventory.Has(this,GearBook.Heart)?10:0));
                 Count--;
                 LastDrink = Time.time;
                 GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Health);

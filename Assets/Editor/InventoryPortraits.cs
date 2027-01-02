@@ -32,6 +32,7 @@ public static class InventoryPortraits
         var weapons=Resources.LoadAll<WeaponDefinition>("Arsenal")
             .Concat(Resources.LoadAll<WeaponDefinition>("Armoury"))
             .Concat(Resources.LoadAll<WeaponDefinition>("Underkeep"))
+            .Concat(Resources.LoadAll<WeaponDefinition>("FieldArms"))
             .Concat(AssetDatabase.FindAssets("t:WeaponDefinition",new[]{"Assets/_Settings/WeaponsDefinitions"})
                 .Select(g=>AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(g))))
             .OrderBy(w=>w.name,System.StringComparer.Ordinal).ToArray();
@@ -105,6 +106,22 @@ public static class InventoryPortraits
         Paint("Shield",Resources.Load<GameObject>("PatrolShield"));
         Paint("Bow",rig.bowViewmodels.FirstOrDefault());
         Paint("Torch",rig.torchViewmodels.FirstOrDefault());
+        // Lift the unlit metal and timber midtones without washing out
+        // polished edges or changing alpha along thin bow strings.
+        for(int i=0;i<names.Count;i++)
+        {
+            if(i>=weapons.Length && names[i]!="Bow" && names[i]!="LastOath")continue;
+            int x=i%6*Size,y=(rows-1-i/6)*Size;
+            var pixels=atlas.GetPixels(x,y,Size,Size);
+            for(int j=0;j<pixels.Length;j++)
+            {
+                var c=pixels[j];
+                float k=names[i]=="Bow"?1.6f:1.05f;
+                float lift=1+k*(1-c.maxColorComponent);
+                pixels[j]=new Color(c.r*lift,c.g*lift,c.b*lift,c.a);
+            }
+            atlas.SetPixels(x,y,Size,Size,pixels);
+        }
         atlas.Apply();
         const string path="Assets/Resources/GearPortraits.png";
         File.WriteAllBytes(path,atlas.EncodeToPNG());

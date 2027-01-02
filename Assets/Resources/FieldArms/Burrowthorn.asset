@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc950adf974a2a64b8176875ddd44846, type: 3}
+  m_Name: Burrowthorn
+  m_EditorClassIdentifier: Assembly-CSharp::DungeonGen.WeaponDefinition
+  form: 9
+  power: 9
+  heavyDamage: 20
+  bonus: 3
+  tempo: 1.03
+  technique: Third jab and heavy thrust deal +3 damage.
+  displayName: Burrowthorn
+  viewmodelPrefab: {fileID: 4989949777255395901, guid: cd6e27ba9d09afe468dedcb7ef90a139, type: 3}
+  worldPrefab: {fileID: 3264882350960754032, guid: 4306f13863bc11042b728cfb2562e095, type: 3}
+  damage: 10
+  range: 1.78
+  sweepRadius: 0.063
+  sweepUpExtent: 0.1
+  sweepDownExtent: 0.3
+  knockback: 4
+  poiseDamage: 17
+  moveSpeedMultiplier: 0.96
+  windup: 0.45
+  recovery: 0.8
+  drawClips: []
+  dropClips:
+  - {fileID: 8300000, guid: 2746c57417d4a5a479327f3298dddf28, type: 3}

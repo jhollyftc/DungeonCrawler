@@ -30,7 +30,7 @@ namespace DungeonGen
                 Centre(depth switch {1=>"I",2=>"II",3=>"III",_=>depth.ToString()},378,y+22,56,48,22,open?Gold:Muted,true);
                 Type(PrisonAscent.Name(depth),475,y,465,47,31,open?Ivory:Muted,true);
                 Type(depth==1?"The passage behind the shrine collapsed.":depth==2?"Take the long stair through the right arch.":
-                    depth!=DepthAtlas.WardenDepth?atlas.At(depth).objective:
+                    depth!=DepthAtlas.WardenDepth?atlas.CampaignObjective(depth):
                     ledger.wardenSlain?"The Warden has fallen.":"Find the Warden’s register beyond the last hall.",475,y+45,540,38,20,Muted);
                 if(depth==1)Centre("Sealed",992,y+22,250,48,20,Muted);
                 else if(depth==2 && bag.Connected && !Campaign.Run.LegacyWalk)Command("On foot",1010,y+22,213,bag.Close);

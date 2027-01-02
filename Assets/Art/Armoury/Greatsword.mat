@@ -96,6 +96,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
+    - _AgedBrass: 0
     - _AgedStone: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
@@ -123,10 +124,11 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _GrottoAir: 0
+    - _IrisGlow: 0
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _OutlineEnabled: 1
-    - _OutlineWidth: 0.0015
+    - _OutlineWidth: 0.005
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1
@@ -138,6 +140,7 @@ Material:
     - _SpecPower: 34
     - _SpecSoftness: 0.1991
     - _SpecularHighlights: 1
+    - _SpiderGlint: 0
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
@@ -145,6 +148,7 @@ Material:
     - _UseBladeBlood: 1
     - _UseCreatureEyes: 0
     - _UseFinish: 0
+    - _UseSpiderEyes: 0
     - _WorkflowMode: 1
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1

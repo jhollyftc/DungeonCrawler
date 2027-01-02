@@ -634,7 +634,7 @@ namespace DungeonGen
                 cavern.Populate(gen,root,tracker,this,baker,depth);
             if(tracker && hollowShades.overrideDefaults && hollowShades.Available)
                 root.gameObject.AddComponent<ShadowAmbush>().Build(vis,tracker,hollowShades.Left,shrineShadeChance);
-            if(CampaignEncounters && depth>=2)
+            if((CampaignEncounters || DepthBalance.Enabled) && depth>=2)
                 foreach(Transform actor in root)
                     if(actor.TryGetComponent<DungeonRat>(out var rat) && rat.Giant)Veteran(actor,depth);
             // ExpeditionIndex identifies existing creatures by name and sibling index.
@@ -756,7 +756,10 @@ namespace DungeonGen
         {
             mob.rotation=Quaternion.LookRotation(facing);
             mob.GetComponent<NpcBrain>().post=new Post(duty,mob.position,facing,end,watch,bend);
-            Veteran(mob,GetComponent<DungeonVisualizer>().config.depth);
+            int depth=GetComponent<DungeonVisualizer>().config.depth;
+            Veteran(mob,depth);
+            GoblinArmor.Equip(mob,depth);
+            CreatureProfile.Apply(mob,GetComponent<DungeonVisualizer>(),depth);
             if(logAssignments)Debug.Log($"[Post] {mob.name} {duty} in {room?.Type.ToString() ?? "passage"} at {mob.position}");
         }
 

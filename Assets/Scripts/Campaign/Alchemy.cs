@@ -136,6 +136,7 @@ namespace DungeonGen
         {
             if(!Home || !player.Sheltered || !Ledger.mill || !Apothecary || !Apothecary.Tool ||
                 !Apothecary.Tool.gameObject.activeInHierarchy || Brewing)return "Use the restored alchemy table.";
+            if(WorkshopProgress.Gate(WorkshopProgress.Brew(f.tonic)) is string gate)return gate;
             if(!f.Known)return "Find the recipe in the "+f.Source+".";
             if(f.tonic==Tonic.None && Quantity(f.mix.belt,false)>=PotionBelt.Capacity)
                 return "Belt full. Store a potion in the stash first.";

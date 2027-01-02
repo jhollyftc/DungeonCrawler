@@ -90,7 +90,7 @@ namespace DungeonGen
             GameObject prefab;
             if (roll == 0)
             {
-                var def = CampaignArsenal.NewLoot ? CampaignArsenal.FindInWild(transform,random.Next()) :
+                var def = CampaignArsenal.NewLoot || DepthBalance.Enabled ? CampaignArsenal.FindInWild(transform,random.Next()) :
                     Resources.Load<WeaponDefinition>("Arsenal/"+Relics[random.Next(Relics.Length)]);
                 prefab = def ? def.worldPrefab : null;
             }
@@ -109,6 +109,8 @@ namespace DungeonGen
             }
             if (!prefab) return;
             var item = Instantiate(prefab,transform.position,prefab.transform.rotation);
+            if(roll==0 && DepthBalance.Enabled && GetComponentInParent<DungeonVisualizer>() is DungeonVisualizer world)
+                new DepthBalance(world.config.depth).Dress(item.GetComponent<WeaponPickup>(),random.Next());
             if (!item.GetComponentInChildren<Collider>())
             {
                 // The existing shield is a bare mesh. Give it a physical world form.

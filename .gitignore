@@ -73,3 +73,18 @@ desktop.ini
 /.env
 
 /tripo.env
+
+# Local playtest captures, frame sequences and backup archives
+/Balance/*.zip
+/Balance/*.mp4
+/Balance/*.jpg
+/Balance/BeforeHandoff/
+/Balance/Falls/
+/Balance/FallVariants/
+/Balance/Frames/
+/Balance/Garments/
+/Balance/GravityOnly/
+/Balance/JointAudit/
+/Balance/JointFit/
+/Balance/Momentum/
+/Balance/Pass[0-9]/

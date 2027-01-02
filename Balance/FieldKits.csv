@@ -1,0 +1,177 @@
+Depth,Family,Kit,Count
+2,Kobold,ordinary,2
+2,Slime,ordinary,3
+2,Beast,ordinary,9
+2,Goblin,ordinary,10
+2,Skeleton,ordinary,7
+3,Skeleton,ordinary,9
+3,Goblin,ordinary,7
+3,Beast,ordinary,9
+3,Captain,ordinary,6
+3,Slime,ordinary,2
+3,Kobold,ordinary,2
+4,Captain,ordinary,6
+4,Skeleton,ordinary,15
+4,Beast,ordinary,16
+4,Goblin,ordinary,10
+4,Slime,ordinary,5
+4,Kobold,ordinary,2
+5,Beast,ordinary,17
+5,Goblin,ordinary,10
+5,Slime,ordinary,6
+5,Skeleton,ordinary,9
+5,Kobold,ordinary,2
+5,Captain,ordinary,9
+6,Skeleton,ordinary,15
+6,Kobold,ordinary,4
+6,Beast,ordinary,11
+6,Goblin,ordinary,10
+6,Goblin,tempered mace_spiked,1
+6,Captain,ordinary,9
+6,Slime,ordinary,3
+7,Skeleton,ordinary,18
+7,Beast,ordinary,15
+7,Kobold,ordinary,2
+7,Slime,ordinary,6
+7,Goblin,ordinary,11
+7,Captain,ordinary,10
+7,Goblin,tempered Hammer,1
+7,Slime,gel Frost,2
+8,Slime,ordinary,12
+8,Beast,ordinary,15
+8,Kobold,ordinary,2
+8,Captain,ordinary,9
+8,Skeleton,ordinary,16
+8,Goblin,ordinary,9
+8,Slime,gel Frost,3
+9,Goblin,ordinary,11
+9,Beast,ordinary,18
+9,Skeleton,ordinary,20
+9,Kobold,ordinary,2
+9,Slime,ordinary,6
+9,Captain,ordinary,7
+9,Goblin,tempered Sword,1
+9,Captain,watch hammer,1
+9,Goblin,tempered Hammer,1
+9,Goblin,tempered mace_spiked,1
+9,Slime,gel Flame,1
+9,Slime,gel Frost,1
+10,Skeleton,ordinary,25
+10,Captain,ordinary,5
+10,Beast,ordinary,21
+10,Goblin,ordinary,11
+10,Slime,ordinary,6
+10,Captain,flanged mace,2
+10,Slime,gel Flame,1
+10,Goblin,tempered Hammer,3
+10,Kobold,ordinary,2
+10,Slime,split slam,1
+10,Captain,watch hammer,1
+10,Goblin,tempered Sword,1
+11,Beast,ordinary,27
+11,Captain,ordinary,7
+11,Skeleton,ordinary,26
+11,Goblin,ordinary,11
+11,Slime,gel Frost,2
+11,Goblin,tempered mace_spiked,3
+11,Goblin,tempered Hammer,2
+11,Kobold,ordinary,2
+11,Slime,ordinary,1
+12,Skeleton,ordinary,32
+12,Goblin,tempered mace_spiked,1
+12,Beast,ordinary,24
+12,Slime,ordinary,4
+12,Goblin,ordinary,16
+12,Captain,ordinary,5
+12,Kobold,ordinary,2
+12,Slime,split slam,1
+12,Slime,gel Flame,2
+13,Beast,ordinary,31
+13,Captain,ordinary,5
+13,Skeleton,ordinary,33
+13,Goblin,tempered Sword,3
+13,Goblin,ordinary,12
+13,Slime,gel Frost,1
+13,Kobold,ordinary,2
+13,Captain,flanged mace,1
+13,Goblin,tempered mace_spiked,3
+13,Slime,split slam,1
+14,Goblin,ordinary,14
+14,Skeleton,ordinary,36
+14,Slime,ordinary,5
+14,Goblin,tempered mace_spiked,3
+14,Captain,watch hammer,2
+14,Beast,ordinary,37
+14,Goblin,tempered Sword,2
+14,Kobold,ordinary,1
+14,Slime,split slam,2
+14,Captain,ordinary,3
+14,Goblin,tempered Hammer,3
+14,Kobold,veteran spear,1
+15,Captain,ordinary,3
+15,Goblin,ordinary,11
+15,Beast,ordinary,38
+15,Skeleton,ordinary,39
+15,Goblin,tempered Sword,2
+15,Kobold,scout spear,2
+15,Slime,ordinary,3
+15,Goblin,tempered mace_spiked,3
+15,Slime,split slam,2
+15,Captain,flanged mace,1
+15,Goblin,tempered Hammer,1
+16,Goblin,tempered Sword,5
+16,Skeleton,ordinary,40
+16,Slime,split slam,2
+16,Captain,ordinary,4
+16,Goblin,ordinary,11
+16,Beast,ordinary,40
+16,Kobold,veteran spear,2
+16,Slime,ordinary,5
+16,Goblin,tempered mace_spiked,3
+16,Goblin,tempered Hammer,2
+17,Goblin,ordinary,10
+17,Beast,ordinary,34
+17,Slime,ordinary,2
+17,Skeleton,ordinary,42
+17,Goblin,tempered Hammer,6
+17,Goblin,tempered Sword,1
+17,Slime,gel Flame,1
+17,Captain,ordinary,3
+17,Kobold,veteran spear,1
+17,Kobold,ordinary,1
+17,Captain,watch hammer,1
+18,Skeleton,ordinary,52
+18,Beast,ordinary,46
+18,Goblin,tempered mace_spiked,3
+18,Goblin,tempered Hammer,5
+18,Goblin,ordinary,10
+18,Slime,ordinary,3
+18,Captain,ordinary,3
+18,Slime,gel Flame,1
+18,Kobold,scout spear,2
+18,Goblin,tempered Sword,1
+19,Slime,split slam,6
+19,Beast,ordinary,50
+19,Captain,watch hammer,1
+19,Skeleton,ordinary,44
+19,Captain,flanged mace,1
+19,Goblin,ordinary,11
+19,Goblin,tempered Hammer,2
+19,Goblin,tempered Sword,2
+19,Slime,ordinary,1
+19,Goblin,tempered mace_spiked,1
+19,Captain,ordinary,2
+19,Kobold,scout spear,1
+19,Kobold,ordinary,1
+19,Slime,gel Flame,1
+19,Slime,gel Frost,1
+20,Goblin,ordinary,8
+20,Slime,ordinary,3
+20,Skeleton,ordinary,63
+20,Beast,ordinary,58
+20,Kobold,veteran spear,3
+20,Captain,ordinary,3
+20,Kobold,ordinary,1
+20,Goblin,tempered Sword,2
+20,Slime,split slam,2
+20,Slime,gel Flame,1

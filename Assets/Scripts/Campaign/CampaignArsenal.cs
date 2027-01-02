@@ -41,7 +41,12 @@ namespace DungeonGen
 
         internal static float Damage(WeaponDefinition w,bool heavy)
         {
-            if(Campaign.Active && profiles.TryGetValue(w.name,out var p))return heavy?p.heavy:p.light;
+            if((Campaign.Active || DepthBalance.Enabled) && profiles.TryGetValue(w.name,out var p))
+            {
+                if(DepthBalance.Enabled && w.name=="Greatsword")return heavy?38:17;
+                if(DepthBalance.Enabled && w.name=="Watchspike")return heavy?20:10;
+                return heavy?p.heavy:p.light;
+            }
             return heavy?w.heavyDamage:w.damage;
         }
 
@@ -50,7 +55,7 @@ namespace DungeonGen
         internal static WeaponDefinition FindInWild(Transform parent,int roll)
         {
             var vis=parent.GetComponentInParent<DungeonVisualizer>();
-            int depth=vis ? vis.config.depth : Campaign.Run.MapDepth;
+            int depth=vis ? vis.config.depth : Campaign.Run?.MapDepth??1;
             string key=depth switch
             {
                 1=>roll%2==0 ? "Sawtooth":"Gutthorn",
@@ -73,7 +78,8 @@ namespace DungeonGen
 
         internal ExpeditionLoot(int floor,List<WeaponDefinition> catalog)
         {
-            depth=Mathf.Clamp(floor,1,3);
+            depth=Mathf.Clamp(floor,1,20);
+            charms.RemoveAll(key=>GearBook.FirstDepth(key)>depth);
             expanded=Campaign.Active && !Campaign.Run.legacyArmoury;
             pool=catalog.FindAll(w=>{
                 int first=CampaignArsenal.Debut(w);
@@ -98,7 +104,9 @@ namespace DungeonGen
         {
             if(!expanded)return;
             var pickup=tray.GetComponentInChildren<WeaponPickup>(true);
-            if(!pickup || !pickup.weapon || !pickup.weapon.Forgeable)return;
+            if(!pickup || !pickup.weapon)return;
+            if(DepthBalance.Enabled){new DepthBalance(depth).Dress(pickup,roll^0x517abc);return;}
+            if(!pickup.weapon.Forgeable)return;
             pickup.Dress(pickup.weapon.name==Craftsmanship.LostBlade?Workmanship.Standard:
                 Craftsmanship.Roll(roll,depth,guarded));
         }

@@ -5,8 +5,9 @@ namespace DungeonGen
     [DisallowMultipleComponent]
     public sealed class PlayerMana : MonoBehaviour
     {
-        public const float Capacity = 100, Potion = 50;
-        public float Current { get; private set; } = Capacity;
+        public const float Potion = 50;
+        public static float Capacity=>100+Mathf.Round(40*SoulProgress.Value(AttributePath.Spirit));
+        public float Current { get; private set; } = 100;
         internal float Warning => Mathf.Clamp01((warnUntil-Time.time)/.45f);
         internal float Restored => Mathf.Clamp01((restoredUntil-Time.time)/.72f);
         float resume, warnUntil, restoredUntil, nextMessage;
@@ -20,7 +21,7 @@ namespace DungeonGen
             if (Current >= Capacity || Time.time < resume || (hp && hp.IsDead) || FloorTransition.Active) return;
             if (!belt) belt=GetComponent<PotionBelt>();
             if (belt && belt.DrinkingMana) return;
-            Current = Mathf.MoveTowards(Current, Capacity, 3 * Time.deltaTime);
+            Current = Mathf.MoveTowards(Current, Capacity, (CampaignInventory.Has(this,GearBook.Hour)?4:3) * Time.deltaTime);
         }
 
         internal void RestoreMana(float value) => Current = Mathf.Clamp(value,0,Capacity);

@@ -21,7 +21,8 @@ namespace DungeonGen
         internal float Blade => blade?Catch:0;
         internal float Block => blade?0:Catch;
         internal bool Riposte => Time.time < riposteUntil;
-        internal bool Bracing => Time.time-firstBlock < .88f && Time.time>=nextParry;
+        float braceWindow=.88f;
+        internal bool Bracing => Time.time-firstBlock < braceWindow && Time.time>=nextParry;
         internal float BracePose { get; private set; }
 
         void Awake()
@@ -52,6 +53,7 @@ namespace DungeonGen
             if(hit.type==DamageType.Melee && hit.poiseDamage>=38){firstBlock=-10;return Mitigation.None;}
             bool unshielded=health.Wear && health.Wear.Broken;
             if(unshielded && (hit.type!=DamageType.Melee || Time.time<nextParry || Random.value>.23f))return Mitigation.None;
+            if(TryGetComponent<DepthCombat>(out var training) && !training.Brace())return Mitigation.None;
             struck=Time.time;
             blade=false;
             if (hit.type == DamageType.Melee)
@@ -66,6 +68,18 @@ namespace DungeonGen
                     return Mitigation.Of(DamageOutcome.Parried,SurfaceType.Metal);
                 }
                 firstBlock=Time.time;
+                // Hold the visible guard a little longer with a living shield mate.
+                braceWindow=.88f;
+                if(training && training.rules.d>=6)
+                foreach(var ally in NpcPerception.All)
+                {
+                    if(!ally || ally.transform==transform || !ally.TryGetComponent<SkeletonGuard>(out var mate)
+                        || mate.Raised<.9f || !mate.health || mate.health.IsDead ||
+                        (mate.transform.position-transform.position).sqrMagnitude>9f ||
+                        Vector3.Dot(mate.transform.forward,transform.forward)<.5f)continue;
+                    braceWindow+=.18f*training.rules.T;
+                    break;
+                }
             }
             float coverage=health.Injured(CreatureWear.Zone.LeftArm)?reduction*.85f:reduction;
             if(PlayerMelee.WrapsGuard(hit))coverage=Mathf.Min(coverage,.3f);

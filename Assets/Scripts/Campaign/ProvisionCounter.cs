@@ -155,7 +155,7 @@ namespace DungeonGen
                 Orb(brass,new(.47f*sign,.302f,-.004f),new(.021f,.021f,.012f),sheet);
             Focus=transform.InverseTransformPoint(sheet.TransformPoint(0,-.073f,0));
 
-            face=Own(Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},44));
+            face=Own(DungeonGen.DungeonType.Face(44));
             letters=Own(new Material(Resources.Load<Shader>("Memories/Letterpress")));
             Transform Print(string s,float x,float y,float w,Color dye,FontStyle style=FontStyle.Normal)
             {

@@ -61,18 +61,19 @@ Shader "Forgotten/Rose of the Forgotten"
                 float a=atan2(i.disc.x,i.disc.y+.00001);
                 float teal=smoothstep(.018,.14,max(albedo.b,albedo.g)-albedo.r);
                 float gold=smoothstep(.26,.58,albedo.r-albedo.b)*smoothstep(.12,.3,albedo.g);
-                float pane=max(teal,gold)*(1-smoothstep(.81,.84,r));
-                // Each of the eleven lobes has an inner and outer light. The
+                float ruby=smoothstep(.055,.35,albedo.r-max(albedo.g,albedo.b));
+                float pane=max(max(teal,gold),ruby)*(1-smoothstep(.735,.77,r));
+                // Each of the twelve petals has an inner and outer light. The
                 // central crystal remains visible even in the abandoned nave.
-                float sector=round(a*11/6.283185);
+                float sector=round(a*12/6.283185);
                 float band=step(.57,r);
                 float threshold=.13+.52*frac(sector*.618034+.31)+band*.25;
                 float whole=max(1-step(.217,r),smoothstep(threshold-.08,threshold+.08,_Mending));
-                float crack=abs(frac(a*1.7507+.21*r+.018*sin(58*r))-.35);
+                float crack=abs(frac(a*1.90986+.21*r+.018*sin(58*r))-.35);
                 whole*=1-(1-smoothstep(.36,.9,_Mending))*smoothstep(.24,.28,r)*
                     (1-smoothstep(.002,.005+fwidth(crack),crack));
                 float3 rim=albedo*(min(light,1.25)+.13*_Mending);
-                float3 glass=albedo*(.059+whole*(.76+1.22*_Mending+.085*sin(a*11+5*r+.63*_Time.y)));
+                float3 glass=albedo*(.059+whole*(.76+1.22*_Mending+.085*sin(a*12+5*r+.63*_Time.y)));
                 glass+=albedo*whole*_Vow*(.44+.12*sin(_Time.y*1.6));
                 float3 color=lerp(rim,glass,pane);
                 // Keep the jewel readable down the full nave without brightening the frame.

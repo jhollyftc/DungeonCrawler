@@ -10,7 +10,7 @@ namespace DungeonGen
     internal sealed class RecallWindow : MonoBehaviour
     {
         const int Layer=31;
-        const float Range=25, HalfWidth=1.095f, HalfHeight=1.585f;
+        const float Range=30;
         static readonly Vector3 Centre=Vector3.up*1.2f;
         static readonly Vector3 Stage=new(800,0,0);
         sealed class Group
@@ -25,11 +25,13 @@ namespace DungeonGen
         readonly Plane[] planes=new Plane[6];
         readonly List<Light> lights=new();
         Camera view;
+        internal Camera ReviewCamera=>view;
         RenderTexture target;
         Material glass;
-        CampaignWing nave;
+        AudioSource echo;
         Quaternion facing;
         Vector3 shift;
+        internal bool standby;
         float opened;
         public void Open(Material face,CampaignWing wing,ExpeditionMemory memory)
         {
@@ -41,28 +43,24 @@ namespace DungeonGen
             bool home=memory==null;
             Vector3 origin;
             if(home){
-                if(!wing){
-                    if(!nave)nave=CampaignWing.PortalNave(vis);
-                    wing=nave;
-                }
-                origin=wing.transform.TransformPoint(6,0,61.15f)+Centre;
-                facing=Quaternion.LookRotation(-wing.transform.right);
+                origin=wing.RecallPoint+Centre;
+                facing=Quaternion.LookRotation(wing.RecallInward);
             }else{
                 origin=memory.feet+Centre;
                 facing=Quaternion.Euler(0,memory.facing,0);
             }
             shift=Stage-origin;
             Transform root=home?wing.transform:vis.transform;
-            // A detached nave is inactive as a whole. Still respect disabled props
-            // and their lights beneath that root, just as in a connected Sanctuary.
-            bool Visible(Transform item)
-            {
-                if(item.gameObject.activeInHierarchy)return true;
-                if(!home || !nave || wing!=nave)return false;
-                for(var t=item;t && t!=root;t=t.parent)
-                    if(!t.gameObject.activeSelf)return false;
-                return true;
+            bool Visible(Transform item)=>item.gameObject.activeInHierarchy;
+            if(!echo){
+                echo=gameObject.AddComponent<AudioSource>();
+                echo.spatialBlend=1;echo.dopplerLevel=0;echo.loop=true;echo.playOnAwake=false;
+                echo.minDistance=1;echo.maxDistance=12;echo.rolloffMode=AudioRolloffMode.Linear;
+                AudioBus.Route(echo,null);
             }
+            echo.clip=Resources.Load<AudioClip>(home?"DungeonAtmosphere/Vigil1":"DungeonAtmosphere/Undercurrent");
+            echo.volume=0;
+            if(echo.clip)echo.Play();
             if(!home)
                 foreach(var instancer in vis.GetComponentsInChildren<InstancedDungeonRenderer>(true))
                     instancer.CollectPortalRoom(this,origin,Range);
@@ -92,7 +90,7 @@ namespace DungeonGen
                 }
             }
             if(groups.Count==0)return;
-            target=new RenderTexture(496,718,24,RenderTextureFormat.DefaultHDR){
+            target=new RenderTexture(896,896,24,RenderTextureFormat.DefaultHDR){
                 name="Beyond the veil",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             target.Create();
             glass.SetTexture("_Beyond",target);
@@ -140,9 +138,13 @@ namespace DungeonGen
             group.pieces.Add((Matrix4x4.Translate(shift)*pose,box,properties));
         }
 
+        // One fixed mapping per mouth keeps opposite views distinct all the way around.
+        internal static Quaternion PassageRotation(Transform mouth,Quaternion exit) =>
+            exit*Quaternion.Inverse(mouth.rotation);
+
         void LateUpdate()
         {
-            if(!view || Time.timeScale<=0)return;
+            if(standby || !view || Time.timeScale<=0)return;
             var player=Camera.main;
             Vector3 here=transform.position+Centre;
             bool watch=player && (player.transform.position-here).sqrMagnitude<22*22;
@@ -153,17 +155,29 @@ namespace DungeonGen
             if(lights.Count>0 && lights[0].enabled!=watch){
                 foreach(var lamp in lights)lamp.enabled=watch;
             }
-            if(!watch)return;
-            var eye=transform.InverseTransformPoint(player.transform.position)-Centre;
-            float side=eye.z<=0?1:-1;
-            float x=side*eye.x,y=eye.y,d=Mathf.Max(.035f,Mathf.Abs(eye.z));
-            view.transform.SetPositionAndRotation(Stage+facing*new Vector3(x,y,-d),facing);
-            // The portal itself is the near plane. Geometry between the virtual eye
-            // and the plane must never occlude the room, even at a grazing angle.
-            view.nearClipPlane=d;
-            view.farClipPlane=d+Range;
-            view.projectionMatrix=Matrix4x4.Frustum(-HalfWidth-x,HalfWidth-x,-HalfHeight-y,HalfHeight-y,d,d+Range);
-            glass.SetFloat("_Side",side);
+            float distance=player?Vector3.Distance(player.transform.position,here):100;
+            echo.volume=Mathf.MoveTowards(echo.volume,.32f*Mathf.InverseLerp(9,1,distance),Time.deltaTime);
+            if(!watch || distance>10 && (Time.frameCount&1)!=0)return;
+            // A circular aperture can be viewed obliquely. Project its sight cone into
+            // the far room, widening to full peripheral vision as the eye passes inside.
+            var offset=player.transform.position-here;
+            var turn=PassageRotation(transform,facing);
+            var look=Quaternion.Slerp(player.transform.rotation,
+                Quaternion.LookRotation(distance>.001f?-offset:player.transform.forward,Vector3.up),
+                Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.32f,2.55f,distance)));
+            view.transform.SetPositionAndRotation(Stage+turn*offset,turn*look);
+            float angle=Mathf.Asin(Mathf.Clamp01(1.19f/Mathf.Max(distance,.001f)));
+            float half=Mathf.Lerp(1.05f,Mathf.Min(1.05f,angle*1.82f),Mathf.SmoothStep(0,1,Mathf.InverseLerp(2,3,distance)));
+            view.fieldOfView=2*half*Mathf.Rad2Deg;
+            view.aspect=1;
+            view.nearClipPlane=Mathf.Max(.035f,distance-.09f);
+            view.farClipPlane=distance+Range;
+            float scale=.5f/Mathf.Tan(half);
+            glass.SetVector("_RayX",look*Vector3.right*scale);
+            glass.SetVector("_RayY",look*Vector3.up*scale);
+            glass.SetVector("_Axis",look*Vector3.forward);
+            glass.SetFloat("_Facing",Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.2f,.45f,
+                Vector3.Dot(player.transform.forward,-offset.normalized)+Mathf.Max(0,distance-1.2f))));
             glass.SetFloat("_Window",Mathf.SmoothStep(0,1,(Time.time-opened)*2.9f));
             GeometryUtility.CalculateFrustumPlanes(view,planes);
             foreach(var group in groups.Values){
@@ -195,13 +209,14 @@ namespace DungeonGen
 
         void OnDisable()
         {
-            if(view){view.enabled=false;view.targetTexture=null;Destroy(view.gameObject);}
+            if(echo)echo.Stop();
+            if(view){view.enabled=false;view.targetTexture=null;Destroy(view.gameObject);view=null;}
             foreach(var lamp in lights)if(lamp){lamp.enabled=false;Destroy(lamp.gameObject);}
             lights.Clear();
             if(glass){glass.SetFloat("_Window",0);glass.SetTexture("_Beyond",null);}
-            if(target){target.Release();Destroy(target);}
+            if(target){target.Release();Destroy(target);target=null;}
             groups.Clear();
         }
-        void OnDestroy(){if(nave)Destroy(nave.gameObject);}
+        void OnDestroy(){OnDisable();}
     }
 }

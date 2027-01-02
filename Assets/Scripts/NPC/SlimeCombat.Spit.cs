@@ -54,7 +54,7 @@ namespace DungeonGen
             // Take a single bearing before the wind-up. No tracking after this point.
             aim=capsule.bounds.center;
             FlightTime=Mathf.Clamp(Vector3.Distance(Lip,aim)/7.6f,.42f,.94f);
-            nextSpit=Time.time+6.3f;
+            nextSpit=Time.time+6.3f-(TryGetComponent<DepthCombat>(out var profile)?profile.rules.T:0);
             if (!sounds) sounds=GetComponent<CreatureAudio>();
             gel=Tint.a>0 ? Tint : new Color(.64f,.81f,.077f);
         }
@@ -120,7 +120,7 @@ namespace DungeonGen
 
         void LateUpdate()
         {
-            if (!flying && (Current!=Move.Spit || resolved || Age<=.33f)) return;
+            if (!Forked && !flying && (Current!=Move.Spit || resolved || Age<=.33f)) return;
             if (!film)
             {
                 film=new Material(Resources.Load<Shader>("SlimeGlob")) {hideFlags=HideFlags.HideAndDontSave};
@@ -131,6 +131,19 @@ namespace DungeonGen
                 matProps=properties, shadowCastingMode=ShadowCastingMode.Off, receiveShadows=false,
                 lightProbeUsage=LightProbeUsage.Off, motionVectorMode=MotionVectorGenerationMode.ForceNoMotion
             };
+            if(Forked)
+            {
+                properties.SetVector(GlobTint,Tint.a>0?Tint:new Color(.64f,.81f,.077f));
+                float t=Age/ImpactTime;
+                float spread=Mathf.SmoothStep(0,1,t)*(1-Mathf.SmoothStep(0,1,(t-1)*3));
+                for(int sign=-1;sign<=1;sign+=2){
+                    var lobe=transform.position+Vector3.up*(.16f+.44f*Mathf.Sin(Mathf.PI*Mathf.Min(1,t)))+
+                        transform.right*(1.29f*sign*spread);
+                    if(spread>.03f)Graphics.RenderMesh(draw,sphere,0,Matrix4x4.TRS(lobe,transform.rotation,
+                        new Vector3(.74f,.47f,.74f)*spread));
+                }
+                if(!flying)return;
+            }
             properties.SetVector(GlobTint,gel);
             if (!flying)
             {

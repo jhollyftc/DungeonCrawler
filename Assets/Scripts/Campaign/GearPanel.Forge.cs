@@ -224,6 +224,7 @@ namespace DungeonGen
             Centre(effect,1061,506,435,66,20,Ivory);
             bool replace=job!=SmithJob.Temper && job!=SmithJob.Attune && current.rune!=Inscription.None;
             var cost=Recipes.Cost(job,current.rank,w);
+            string gate=WorkshopProgress.Gate(WorkshopProgress.Forge(job,current.rank));
             bool enough=ledger.stock.Has(cost);
             if(possible && cost.Length>0)
             {
@@ -239,7 +240,8 @@ namespace DungeonGen
             }
             Centre(!possible?"Maximum rank reached":!enough?"Count shown as held / needed":replace?
                 "Destroys "+current.rune+" on this weapon.":job is SmithJob.Temper or SmithJob.Attune?"Permanent   ·   Two ranks maximum":"One rune per weapon",1050,676,456,35,18,replace || !enough?Copper:accent);
-            if(possible && enough)
+            if(possible && gate!=null)Centre(gate,1050,720,456,48,22,Copper);
+            else if(possible && enough)
             {
                 if(confirm)
                 {

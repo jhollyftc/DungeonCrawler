@@ -207,7 +207,7 @@ namespace DungeonGen
                     var visitor=Camera.main.GetComponentInParent<FirstPersonController>();
                     Check(other.seed==seed && other.FailedPasses.Count==0 && visitor.VisitAda(),"visit on "+seed);
                 }
-                Check(!Campaign.Active && !File.Exists(SaveFile) && Campaign.Summit==3,"independent preview, cap 3");
+                Check(!Campaign.Active && !File.Exists(SaveFile) && Campaign.Summit==DepthAtlas.Finale,"independent preview, cap 20");
             }
         }
     }

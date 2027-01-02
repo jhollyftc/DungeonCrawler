@@ -368,7 +368,13 @@ namespace DungeonGen
                 if (Input.GetKeyDown(KeyCode.End)) warpTypeIndex = (warpTypeIndex + 1) % WarpTargetCount;
                 if (Input.GetKeyDown(KeyCode.F2))
                 {
-                    if (dungeon && dungeon.config.depth==4 && !CoopSession.Live &&
+                    if (dungeon && dungeon.config.depth>=7 && !CoopSession.Live && !Campaign.Active &&
+                        (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+                    {
+                        if(VisitFuneral())return;
+                        if(!VisitPipe())PlayerMessage.Show("No accessible speaking pipe on this landing.");
+                    }
+                    else if (dungeon && dungeon.config.depth==4 && !CoopSession.Live &&
                         (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
                     {
                         if(!VisitAda())PlayerMessage.Show("No clear place beside the ration list.");
@@ -757,12 +763,32 @@ namespace DungeonGen
             if (Campaign.Active || CoopSession.Live || !dungeon || dungeon.config.depth!=4) return false;
             var scene=dungeon.GetComponentInChildren<AdaEncounter>();
             if (!scene) return false;
-            var rail=scene.transform;
-            var foot=rail.position-Vector3.up*1.36f;
+            if(!VisitFitting(scene.transform,1.36f,1.8f))return false;
+            scene.Rehearse();
+            return true;
+        }
+
+        internal bool VisitFuneral()
+        {
+            if(Campaign.Active || CoopSession.Live || !dungeon)return false;
+            var echo=dungeon.GetComponentInChildren<FuneralEcho>();
+            return echo && (VisitFitting(echo.transform,0,1.34f) || VisitFitting(echo.transform,0,1.95f));
+        }
+
+        internal bool VisitPipe()
+        {
+            if(Campaign.Active || CoopSession.Live || !dungeon)return false;
+            var pipe=dungeon.GetComponentInChildren<StolenVoice>();
+            return pipe && (VisitFitting(pipe.transform,0,1.55f) || VisitFitting(pipe.transform,0,2.05f));
+        }
+
+        bool VisitFitting(Transform rail,float height,float distance)
+        {
+            var foot=rail.position-Vector3.up*height;
             var mask=LayerMask.GetMask("Default","Props","Doors","DoorBarred","Destructible");
             foreach(float offset in new[]{0f,.32f,-.32f,.65f,-.65f})
             {
-                var at=foot+rail.forward*1.8f+rail.right*offset;
+                var at=foot+rail.forward*distance+rail.right*offset;
                 if(!NavMesh.SamplePosition(at,out var ground,.4f,NavMesh.AllAreas))continue;
                 var p=ground.position;
                 if(Physics.CheckCapsule(p+Vector3.up*(cc.radius+.08f),p+Vector3.up*(cc.height-cc.radius),
@@ -774,7 +800,6 @@ namespace DungeonGen
                 FaceOpening(10);
                 externalVelocity=Vector3.zero;
                 verticalVelocity=0;
-                scene.Rehearse();
                 return true;
             }
             return false;
@@ -876,6 +901,14 @@ namespace DungeonGen
         /// so this has to live at class scope — nested inside Update() it's just an
         /// unused local function, which compiles clean and never runs.
         /// </summary>
+        internal void RecallTurn(Quaternion turn)
+        {
+            transform.rotation=turn*transform.rotation;
+            externalVelocity=turn*externalVelocity;
+            sustainedVelocity=turn*sustainedVelocity;
+            IntendedVelocity=turn*IntendedVelocity;
+        }
+
         internal void FaceOpening(float down)
         {
             pitch = down;

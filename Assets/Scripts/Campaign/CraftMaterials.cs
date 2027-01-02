@@ -109,10 +109,10 @@ namespace DungeonGen
             Blood=>"Break down urns or distil spider venom.",
             Ward=>"Recover one from a vigil chalice or an armoured guard.",
             Ash=>"Extinguish a fresh wall torch or salvage burial urns.",
-            Dust=>"Grind a signet, a chalice or a tide opal at the bench.",
+            Dust=>"Scrape silver seams in caverns or reclaim at the bench.",
             Essence=>"Clear mature amber glowcaps or hunt shades.",
             Sapphire=>"Loot caches and scattered blue gems.",
-            Glowcap=>"Pick mushrooms for alchemy.",
+            Glowcap=>"Pick luminous clusters. Dim caps are unripe.",
             Hardwood or Sinew=>"Break crates, search chests or salvage a spare bow or crossbow.",
             Venom=>"Search the remains of stone spiders.",
             _=>""
@@ -129,7 +129,14 @@ namespace DungeonGen
             new(new Portion(Blood,2),false,new Portion(Venom),new Portion(Ash)),
             new(new Portion(Ember),true,new Portion(Ash,3),new Portion(Dust)),
             new(new Portion(Frost),true,new Portion(Essence),new Portion(Dust)),
-            new(new Portion(Ward),true,new Portion(Steel),new Portion(Dust,2))
+            new(new Portion(Ward),true,new Portion(Steel),new Portion(Dust,2)),
+            // Reclaim. Every conversion spends more units than it yields.
+            new(new Portion(Coal),false,new Portion(Hardwood,2)),
+            new(new Portion(Ash,2),false,new Portion(Coal),new Portion(Hardwood,2)),
+            new(new Portion(Essence),false,new Portion(Glowcap,3),new Portion(Ash)),
+            new(new Portion(Dust),false,new Portion(Iron,3),new Portion(Essence)),
+            new(new Portion(Sinew),false,new Portion(Venom,2),new Portion(Hardwood)),
+            new(new Portion(Sapphire),false,new Portion(Frost),new Portion(Dust,2))
         };
 
         internal static Portion[] StaffCost(WeaponDefinition w,int rank)

@@ -17,6 +17,40 @@ namespace DungeonGen
             0,1,4, 1,5,4, 2,6,3, 3,6,7
         };
 
+        internal sealed class WindowRays
+        {
+            internal readonly List<Vector3> vertices=new();
+            internal readonly List<Vector3> sources=new();
+            internal readonly List<Vector4> axes=new();
+            internal readonly List<Vector4> extents=new();
+            internal readonly List<Color> colors=new();
+            internal readonly List<int> indices=new();
+            internal void Beam(Vector3 start,Vector3 forward,float lean,float slope,float width,float height,float length,Color light)
+            {
+                var right=Vector3.Cross(Vector3.up,forward);
+                var direction=forward+right*lean+Vector3.up*slope;
+                int first=vertices.Count;
+                for (int i=0;i<8;i++)
+                {
+                    vertices.Add(start + right*((i&1)==0?-width:width) + Vector3.up*((i&2)==0?-height:height)
+                        + direction*((i&4)==0?0:length));
+                    sources.Add(start);
+                    axes.Add(new Vector4(forward.x,forward.z,lean,slope));
+                    extents.Add(new Vector4(1/width,1/height,1/length,0));
+                    colors.Add(light);
+                }
+                foreach (int i in Box) indices.Add(first+i);
+            }
+
+            internal void Finish(Mesh mesh)
+            {
+                mesh.SetUVs(0,sources);
+                mesh.SetUVs(1,axes);
+                mesh.SetUVs(2,extents);
+                mesh.UploadMeshData(true);
+            }
+        }
+
         FogSettings settings;
         MeshRenderer shafts, dust;
         PlayerTorch player;
@@ -26,12 +60,7 @@ namespace DungeonGen
             settings = dungeon.fog;
             var random = new System.Random(dungeon.Generator.DecorSalt(47313));
             float Roll() => (float)random.NextDouble();
-            var vertices = new List<Vector3>();
-            var sources = new List<Vector3>();
-            var axes = new List<Vector4>();
-            var extents = new List<Vector4>();
-            var colors = new List<Color>();
-            var indices = new List<int>();
+            var rays=new WindowRays();
             var points = new List<Vector3>();
             var uv = new List<Vector4>();
             var tints = new List<Color>();
@@ -77,7 +106,7 @@ namespace DungeonGen
                 Color light = hue * (slit ? .22f : .043f+.04f*Roll());
                 light.a = Roll()*6.28f;
                 float width = slit ? .28f : .8f, height = slit ? .59f : 1.42f;
-                Beam(start,forward,lean,slope,width,height,length,light);
+                rays.Beam(start,forward,lean,slope,width,height,length,light);
                 for (int j=0;j<74;j++)
                 {
                     float z = Roll();
@@ -100,23 +129,6 @@ namespace DungeonGen
             for(int j=0;j<890;j++)
                 Mote(new Vector3(Roll(),Roll(),Roll())*9,new Color(.58f,.345f,.21f),0);
 
-            void Beam(Vector3 start,Vector3 forward,float lean,float slope,float width,float height,float length,Color light)
-            {
-                var right=Vector3.Cross(Vector3.up,forward);
-                var direction=forward+right*lean+Vector3.up*slope;
-                int first=vertices.Count;
-                for (int i=0;i<8;i++)
-                {
-                    vertices.Add(start + right*((i&1)==0?-width:width) + Vector3.up*((i&2)==0?-height:height)
-                        + direction*((i&4)==0?0:length));
-                    sources.Add(start);
-                    axes.Add(new Vector4(forward.x,forward.z,lean,slope));
-                    extents.Add(new Vector4(1/width,1/height,1/length,0));
-                    colors.Add(light);
-                }
-                foreach (int i in Box) indices.Add(first+i);
-            }
-
             // Append to the same GPU batch, after the original seeded cloud.
             foreach (var a in dungeon.roomAccents)
             {
@@ -124,7 +136,7 @@ namespace DungeonGen
                 if(motion==RoomAccent.Drift.Dawn && a.power>0)
                 {
                     var start=a.source+Vector3.up*(a.height-1.19f)-Vector3.forward*1.1f;
-                    Beam(start,Vector3.forward,.19f,-a.height/1.64f,.95f,1.44f,1.68f,
+                    rays.Beam(start,Vector3.forward,.19f,-a.height/1.64f,.95f,1.44f,1.68f,
                         new Color(.175f,.123f,.043f,Roll()*6));
                 }
                 if (motion==RoomAccent.Drift.Wick)
@@ -213,13 +225,10 @@ namespace DungeonGen
                 }
             }
 
-            if (vertices.Count>0)
+            if (rays.vertices.Count>0)
             {
-                shafts = Create("WindowLight", vertices, colors, indices, out var mesh);
-                mesh.SetUVs(0,sources);
-                mesh.SetUVs(1,axes);
-                mesh.SetUVs(2,extents);
-                mesh.UploadMeshData(true);
+                shafts = Create("WindowLight", rays.vertices, rays.colors, rays.indices, out var mesh);
+                rays.Finish(mesh);
             }
             dust = Create("SuspendedDust",points,tints,triangles,out var cloud);
             cloud.SetUVs(0,uv);

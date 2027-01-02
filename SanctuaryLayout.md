@@ -10,8 +10,8 @@
 - **Top View** hides the upper walls and roof for placement. **Aisle View** restores the vault and puts the Scene camera inside the hall. Use the Scene lighting toggle if a corner is too dark.
 - **Show Travel Clearances** switches the guides on or off. They never appear in gameplay.
 - **Reset Selected** restores just the selected items to the original positions, rotations, scales and visibility. **Ctrl+Z** undoes changes. Save again after an undo to update the game.
-- **Workshops** contains the assayer's desk, alchemy table, anvil, forge, workbench and trough. The anvil and furnace can move independently. Attachments such as the desk candle and scales move together with the parent.
-- **Furnishings** contains the storage chest and dry spring. **Shrine** contains the binding stone and two statues. Keep the spring against a wall and leave room to stand in front of the shrine and open the chest.
+- **Workshops** contains two rooms off the west aisle. The first arch from the entrance leads to the forge, anvil, workbench and trough. The second opens onto the alchemy table, assayer’s desk and enchanting altar. The center aisle between the pews leads directly to the binding stone. The anvil and furnace can move independently. Attachments such as the desk candle and scales move together with the parent.
+- **Furnishings** contains the storage chest and dry spring. **Shrine** contains the binding stone and two statues. The binding stone carries the two steps and funeral altar as a group. Keep its pivot on the upper landing (0.36 m above the nave floor). Keep the spring against a wall and leave room to stand in front of the shrine and open the chest.
 - **Garden**, **Ivy**, **Lighting** and **Ruins** contain optional decorations. Untick a decoration's GameObject in the Inspector to hide it in gameplay. The eye icon only affects your editor view.
 - The walls, floor, load-bearing columns, exits, arrival and portal positions are fixed. The scene is a placement reference. Use the generated dungeon to test interactions, collision, animated effects and gameplay lighting.
 
@@ -41,3 +41,7 @@ The [dockable palette](Assets/Editor/SanctuaryPropWindow.cs) uses Unity's native
 The Unity 6000.5 references for this extension include Editor Windows, IMGUI Controls, IMGUI Layout Modes, Customize IMGUI Controls, Undo.RegisterCreatedObjectUndo, DragAndDrop.StartDrag, DragAndDrop.AcceptDrag, HandleUtility.GUIPointToWorldRay and SceneView.pivot. The project uses its existing Unity packages.
 
 The editor checks covered placement, undo and redo, deleting a duplicate, reloading a saved scene, collision and decorative copies without gameplay scripts. A first thumbnail review exposed sideways furniture. The revised renderer uses the models' placement rotations and larger previews. The [wide palette](AssetReview/SanctuaryLayout/DungeonProps.png) shows the furniture upright and the [narrow search](AssetReview/SanctuaryLayout/FindRubble.png) shows all four rubble options.
+
+## Chapel playtest
+
+Run the development build with `-depthReview -storyReview -chapelReview` for a disposable bound save. The check captures the nave and workshop views, checks both doorways with a player-sized capsule, walks the altar steps in both directions, checks the binding target from the front, verifies refuge coverage and counts the five workshop actions. Use the Editor for rendered captures in `Logs/ChapelReview`. Check the working stations individually in a campaign after restoring their tools.

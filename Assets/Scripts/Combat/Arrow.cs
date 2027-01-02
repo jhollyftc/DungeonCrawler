@@ -22,6 +22,7 @@ namespace DungeonGen
     {
         [Header("Damage")]
         [Tooltip("Damage at a FULL draw. Scaled down by the draw the shot was released at.")]
+        internal WeaponRoll roll;
         public float damage = 18f;
         [Tooltip("Knockback impulse (m/s) delivered on hit.")]
         public float knockback = 2.5f;
@@ -345,6 +346,7 @@ namespace DungeonGen
 
             damageable.TakeDamage(new DamageInfo
             {
+                roll = this.roll,
                 amount = damage * drawScale * multiplier,
                 point = point,
                 direction = dir,

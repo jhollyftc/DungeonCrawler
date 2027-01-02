@@ -19,8 +19,8 @@ namespace DungeonGen
         int lastProc = -1;
         Smithwork forged;
         bool paidBlood;
-        Smithwork HeldWork()=>Campaign.Active && TryGetComponent<CampaignInventory>(out var bag)
-            ? bag.HeldMark() : default;
+        internal Smithwork HeldWork()=>Campaign.Active && TryGetComponent<CampaignInventory>(out var bag)
+            ? bag.HeldMark() : TryGetComponent<PlayerWeaponSlots>(out var slots)?(Equipped && Equipped.BowSlot?slots.fieldBow:slots.fieldMark):default;
 
         // Only confirmed creature hits trigger a rune. One life payment per
         // attack, including sweeps and Moonstring's three-projectile volley.
@@ -153,7 +153,7 @@ namespace DungeonGen
                 impactPlayed=true;
                 if(water && power==Power.Storm)return;
                 if(target && target.TryGetComponent<SpiderEgg>(out _)){
-                    target.TakeDamage(new DamageInfo{amount=active.damage*forged.Multiplier+Equipped.bonus,point=point,
+                    target.TakeDamage(new DamageInfo{roll=forged.roll,amount=active.damage*forged.Multiplier+Equipped.bonus,point=point,
                         direction=dir,type=DamageType.Projectile,spell=!bow,instigator=gameObject});
                     return;
                 }
@@ -213,7 +213,7 @@ namespace DungeonGen
 
         void Strike(Health h,Vector3 point,Vector3 dir,float damage)
         {
-            h.TakeDamage(new DamageInfo { amount=damage,point=point,direction=dir,type=DamageType.Projectile,spell=Equipped.form==Form.Staff,element=Equipped.Element==WeaponDefinition.Edge.Thorn?Power.None:Equipped.power,
+            h.TakeDamage(new DamageInfo { roll=forged.roll,amount=damage,point=point,direction=dir,type=DamageType.Projectile,spell=Equipped.form==Form.Staff,element=Equipped.Element==WeaponDefinition.Edge.Thorn?Power.None:Equipped.power,
                 instigator=gameObject,impulse=Equipped.knockback*.7f,poiseDamage=Equipped.poiseDamage*.8f*forged.Poise });
             if (h.LastOutcome != DamageOutcome.None || h.LastDamage<=0) return;
             if(RangedSwing)RuneHit(h,point);

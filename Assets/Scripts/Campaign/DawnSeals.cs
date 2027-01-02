@@ -22,7 +22,11 @@ namespace DungeonGen
             if((g.completedDepths>>Campaign.Summit)!=0)return false;
             int earned=0;
             foreach(var d in DepthAtlas.Current.depths)
-                if((g.completedDepths&d.ProgressBit)!=0)earned|=(int)d.reward;
+                if((g.completedDepths&d.ProgressBit)!=0)
+                {
+                    if(!d.campaignReady && d.reward!=DepthAtlas.Seal.None)return false;
+                    earned|=(int)d.reward;
+                }
             return earned==g.recoveredSeals && g.wardenSlain==((earned&Key)!=0) &&
                 ((g.placedSeals&Sun)==0 || g.completedDepths==GearLedger.AllDepths);
         }
@@ -53,9 +57,9 @@ namespace DungeonGen
                     if(Open)return "The way to dawn stands open.";
                     foreach(var d in DepthAtlas.Current.depths)
                         if(d.reward!=DepthAtlas.Seal.None && (Gear.recoveredSeals&(int)d.reward)==0)
-                            return DepthAtlas.Current.Playable(d.id)
+                            return d.campaignReady && DepthAtlas.Current.Playable(d.id)
                                 ? $"Defeat the {d.guardian} on Depth {d.id}."
-                                : "The remaining seals lie beyond the playtest.";
+                                : "The remaining seals await future encounters. Explore through Depth 20.";
                     return "Finish the descent before placing the Sun seal.";
                 }
                 return (All&~Gear.placedSeals) switch

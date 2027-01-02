@@ -129,7 +129,8 @@ namespace DungeonGen
                     Type(part.Name,1185,y,181,58,22,Ivory);
                     Type(have+" / "+part.count,1366,y,130,58,22,have>=part.count?Sea:Copper,true,TextAnchor.MiddleRight);
                 }
-                if(!ledger.stock.Has(job.cost))
+                if(WorkshopProgress.Gate(WorkshopProgress.Bow(mark.rank)) is string gate)Centre(gate,1114,653,391,47,20,Copper);
+                else if(!ledger.stock.Has(job.cost))
                 {
                     Centre("More materials needed",1114,653,391,47,20,Copper);
                     Command("Find materials",1115,715,389,()=>{

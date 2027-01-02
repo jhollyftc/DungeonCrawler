@@ -155,6 +155,19 @@ namespace DungeonGen
         RawImage tonicIcon;
         Text tonicCount;
         int shownTime=-1;
+        RectTransform quick,bolt;
+        RawImage bashIcon;
+        Text bashKey;
+        bool bashReady, bashKeyInitialized;
+        const float StaminaY = 105;
+        PlayerLoadout loadout;
+        PlayerWeaponSlots slots;
+        readonly RawImage[] hands=new RawImage[2];
+        readonly Text[] numbers=new Text[2];
+        readonly string[] equipped=new string[2];
+        readonly System.Collections.Generic.Dictionary<string,Rect> pictures=new();
+        Font numerals;
+        int selected=-1;
         void BuildBadges()
         {
             RectTransform Child(Transform parent,string label,float x,float y,float w,float h)
@@ -163,84 +176,104 @@ namespace DungeonGen
                 go.layer=gameObject.layer;
                 var tr=(RectTransform)go.transform;
                 tr.SetParent(parent,false);
-                tr.anchorMin=tr.anchorMax=tr.pivot=Vector2.up;
+                tr.anchorMin=tr.anchorMax=Vector2.up;
+                tr.pivot=Vector2.one*.5f;
                 tr.anchoredPosition=new Vector2(x,-y);
                 tr.sizeDelta=new Vector2(w,h);
                 return tr;
             }
-            badges=Child(transform,"Insignia",0,0,365,102);
-            void Icon(PilgrimIcon id,float x,float y,float size)
+            badges=Child(transform,"Vitals",0,0,0,0);
+            quick=Child(transform,"Quick slots",0,0,0,0);
+            quick.anchorMin=quick.anchorMax=new Vector2(.5f,0);
+            var gems=Resources.Load<Texture2D>("FieldGems");
+            RawImage Icon(Transform parent,int i,float x,float y,float size)
             {
-                var img=Child(badges,id.ToString(),x-size/2,y-size/2,size,size).gameObject.AddComponent<RawImage>();
-                if(id==PilgrimIcon.Heart)
-                {
-                    heart=img.rectTransform;
-                    heart.pivot=Vector2.one*.5f;
-                    heart.anchoredPosition=new Vector2(x,-y);
-                }
+                var img=Child(parent,"Inlay",x,y,size,size).gameObject.AddComponent<RawImage>();
                 img.raycastTarget=false;
-                img.texture=PilgrimArt.Atlas;
-                img.uvRect=PilgrimArt.Region(id);
+                img.texture=gems;
+                img.uvRect=new Rect(i%3/3f+.002f,i<3?.502f:.002f,1/3f-.004f,.496f);
+                return img;
             }
-            for(int i=0;i<3;i++)
-            {
-                if(i==1 && !stamina || i==2 && !mana)continue;
-                Icon((PilgrimIcon)i,34,30+i*26,i==0?34:28);
+            heart=Icon(badges,0,34,30,22).rectTransform;
+            if(mana)Icon(badges,2,34,58,22);
+            if(stamina){
+                bolt=Icon(transform,1,0,0,24).rectTransform;
+                bolt.anchorMin=bolt.anchorMax=new Vector2(.5f,0);
             }
             if(!belt)return;
-            tonicIcon=Child(badges,"Tonic",298,96,26,26).gameObject.AddComponent<RawImage>();
-            tonicIcon.raycastTarget=false;
-            var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            Text Label(string value,float x,float y,int size,Color c)
+            numerals=DungeonType.Face(24);
+            Text Label(string value,float x,float y,int size,Color color)
             {
-                var t=Child(badges,"Belt "+value,x,y-12,22,24).gameObject.AddComponent<Text>();
-                t.rectTransform.pivot=Vector2.one*.5f;
-                t.rectTransform.anchoredPosition=new Vector2(x+11,-y);
-                t.font=font;
-                t.alignment=TextAnchor.MiddleCenter;
-                t.raycastTarget=false;
-                t.fontStyle=FontStyle.Bold;
-                t.fontSize=size;
-                t.text=value;
-                t.color=c;
+                var t=Child(quick,"Legend",x,y,34,26).gameObject.AddComponent<Text>();
+                t.font=numerals;t.alignment=TextAnchor.MiddleCenter;t.raycastTarget=false;
+                t.fontStyle=FontStyle.Bold;t.fontSize=size;t.text=value;t.color=color;
+                t.horizontalOverflow=HorizontalWrapMode.Overflow;t.verticalOverflow=VerticalWrapMode.Overflow;
+                var outline=t.gameObject.AddComponent<Outline>();
+                outline.effectColor=new Color(0,0,0,.98f);outline.effectDistance=new Vector2(1,-1);
                 return t;
             }
-            tonicCount=Label("",324,109,17,new Color32(164,239,215,255));
-            for(int i=0;i<3;i++)
-                Icon(i==0?PilgrimIcon.HealthPotion:i==1?PilgrimIcon.Pick:PilgrimIcon.ManaPotion,311,30+i*26,24);
-            for(int i=0;i<3;i++)
+            tonicIcon=Icon(quick,0,233,-51,25);
+            tonicCount=Label("",273,-51,16,new Color32(164,239,215,255));
+            var atlas=Resources.Load<Texture2D>("GearPortraits");
+            var keys=Resources.Load<TextAsset>("GearIndex").text.Trim().Split('\n');
+            float row=atlas.width/(6f*atlas.height);
+            for(int j=0;j<keys.Length;j++)pictures[keys[j].Trim()]=new Rect(j%6/6f,1-(1+j/6)*row,1/6f,row);
+            slots=hp.GetComponent<PlayerWeaponSlots>();
+            loadout=hp.GetComponent<PlayerLoadout>();
+            bashKeyInitialized=false;
+            bashIcon=Icon(quick,0,Centre(5),-50,48);
+            bashIcon.texture=atlas;
+            bashIcon.uvRect=pictures["Shield"];
+            bashKey=Label("Q",Centre(5)-18,-69,16,Color.white);
+            for(int i=0;i<5;i++)
             {
-                shortcuts[i]=Label(i==0?"H":i==1?"E":"J",276,30+i*26,14,new Color32(255,216,149,255));
-                amounts[i]=Label("",324,30+i*26,17,Color.white);
+                float x=Centre(i);
+                if(i<3){
+                    Icon(quick,i+3,x,-50,49);
+                    shortcuts[i]=Label(i==0?"H":i==1?"E":"J",x-18,-69,16,new Color32(255,221,154,255));
+                    amounts[i]=Label("",x+18,-33,20,Color.white);
+                }else{
+                    var icon=hands[i-3]=Icon(quick,0,x,-51,54);
+                    icon.texture=atlas;
+                    numbers[i-3]=Label(i==3?"1":"2",x-18,-69,16,new Color32(255,221,154,255));
+                }
             }
         }
-
+        // Inventory indices H, E, J, melee, bow, bash. Leave extra room for the charge rim.
+        static float Centre(int i)=>i switch { 3=>-169, 4=>-103, 5=>-33, 0=>37, 2=>103, _=>169 };
         void RefreshBadges()
         {
             float s=ScaleFor(rectTransform.rect);
-            if(s!=badgeScale)
-            {
-                badges.localScale=Vector3.one*s;
-                badgeScale=s;
-                // Render text at native pixel size even on a high-DPI display.
-                void Fit(Text t,int size)
-                {
-                    if(!t || s<=0)return;
-                    t.fontSize=Mathf.RoundToInt(size*s);
-                    t.rectTransform.sizeDelta=new Vector2(22,24)*s;
-                    t.rectTransform.localScale=Vector3.one/s;
-                }
-                for(int i=0;i<3;i++)
-                {
-                    Fit(shortcuts[i],15);
-                    Fit(amounts[i],18);
-                }
-                Fit(tonicCount,17);
-                tonicCount.rectTransform.sizeDelta=new Vector2(64,24)*s;
-                tonicCount.alignment=TextAnchor.MiddleLeft;
-                tonicCount.rectTransform.anchoredPosition=new Vector2(359,-109);
+            float compact=Mathf.Min(s,rectTransform.rect.width/1100f);
+            badges.localScale=Vector3.one*s;
+            quick.localScale=Vector3.one*compact;
+            if(bolt){
+                bolt.localScale=Vector3.one*s;
+                bolt.anchoredPosition=new Vector2(-158,StaminaY)*s;
             }
             if(!belt)return;
+            bool ready=weapon && weapon.BashEquipped && stamina && !stamina.Exhausted && stamina.Current>=MeleeStamina.Bash;
+            if(ready!=bashReady || !bashKeyInitialized)
+            {
+                bashKeyInitialized=true;
+                bashReady=ready;
+                bashIcon.color=ready?Color.white:new Color(.58f,.58f,.58f,.55f);
+                bashKey.color=ready?new Color32(255,221,154,255):new Color32(161,161,161,255);
+                SetVerticesDirty();
+            }
+            int slot=loadout?(int)loadout.Current:-1;
+            if(slot!=selected){selected=slot;SetVerticesDirty();}
+            for(int i=0;i<2;i++)
+            {
+                string key=i==0?slots?.CurrentMelee?.name:loadout && loadout.BowVisible?slots?.FieldBow?.name??"Bow":null;
+                if(key==equipped[i] && (key!=null || !hands[i].enabled))continue;
+                SetVerticesDirty();
+                equipped[i]=key;
+                if(key!=null && pictures.TryGetValue(key,out var region)){
+                    hands[i].uvRect=region;hands[i].enabled=true;
+                }else hands[i].enabled=false;
+                numbers[i].enabled=hands[i].enabled;
+            }
             var active=Campaign.Active?Alchemy.Find(Campaign.Run.tonic):null;
             tonicCount.enabled=tonicIcon.enabled=active!=null;
             if(active!=null)
@@ -293,7 +326,7 @@ namespace DungeonGen
                 manaGlow=mana.Restored;
                 SetVerticesDirty();
             }
-            if(ring>0 || charge!=fill || (stamina && (stamina.Current!=lastStamina || stamina.Current<100)))
+            if(ring>0 || charge!=fill || (stamina && (stamina.Current!=lastStamina || stamina.Current<MeleeStamina.Capacity)))
             {
                 ring=Mathf.Max(0,ring-Time.unscaledDeltaTime*3.3f);
                 charge=fill;
@@ -327,6 +360,7 @@ namespace DungeonGen
 
         protected override void OnDestroy()
         {
+            if(numerals)Destroy(numerals);
             if (hp) hp.OnDamaged -= Hurt;
             if (thump) Destroy(thump);
             if (heartbeat) Destroy(heartbeat);
@@ -386,6 +420,27 @@ namespace DungeonGen
             }
         }
 
+        // Trace the clipped corners clockwise from twelve o'clock.
+        static readonly Vector2[] border = {
+            new(0,32),new(25,32),new(32,25),new(32,-25),new(25,-32),
+            new(-25,-32),new(-32,-25),new(-32,25),new(-25,32),new(0,32)
+        };
+        static void ChargeFrame(VertexHelper v,Vector2 centre,float unit,float progress)
+        {
+            float length=200+28*Mathf.Sqrt(2);
+            float remaining=length*progress;
+            var hot=progress>=.999f?Color.white:new Color(1,.83f,.24f);
+            for(int i=1;i<border.Length && remaining>0;i++)
+            {
+                var a=border[i-1];
+                float segment=Vector2.Distance(a,border[i]);
+                var b=Vector2.Lerp(a,border[i],remaining/segment);
+                Quad(v,centre+a*unit*.95f,centre+b*unit*.95f,centre+b*unit*1.09f,centre+a*unit*1.09f,
+                    hot,progress>=.999f?new Color(1,.85f,.29f):new Color(1,.41f,.03f));
+                remaining-=segment;
+            }
+        }
+
         protected override void OnPopulateMesh(VertexHelper v)
         {
             v.Clear();
@@ -394,7 +449,7 @@ namespace DungeonGen
             float scale = ScaleFor(r);
             float light = flash + pulse*.25f;
             if (light > 0) Warning(v,r,light);
-            if(aperture>=0) DrawExposure(v,new Vector2(r.center.x,r.yMin+62*scale),scale);
+            if(aperture>=0) DrawExposure(v,new Vector2(r.center.x,r.yMin+140*scale),scale);
 
             float x = r.xMin+47*scale, y = r.yMax-30*scale;
             var dark = new Color(.065f,.031f,.022f);
@@ -431,34 +486,48 @@ namespace DungeonGen
             }
             void Track(int row,float amount,float after,Color low,Color high,Color edge)
             {
-                float mid=-26*row, h=row==0?6:4.6f;
-                float stop=218*Mathf.Clamp01(amount);
+                float mid=row==2?-28:0, h=row==0?6:row==2?5:4;
+                float span=row==1?295:291;
+                float stop=span*Mathf.Clamp01(amount);
                 void Band(float end,float a,float b,Color bottom,Color top) =>
                     Strip(0,end,mid+a,mid+b,bottom,top);
                 void Frame(float pad,float point,Color bottom,Color top)
                 {
                     float q=h+pad;
-                    Strip(-11,218,mid-q,mid+q,bottom,top);
-                    Quad(v,P(218,mid-q),P(218+point,mid),P(218+point,mid),P(218,mid+q),bottom,top);
+                    Strip(-11,span,mid-q,mid+q,bottom,top);
+                    Quad(v,P(span,mid-q),P(span+point,mid),P(span+point,mid),P(span,mid+q),bottom,top);
                 }
                 Frame(4,h+4,dark,dark);
-                Frame(2.6f,h+2.6f,bronze,edge);
+                Frame(2.8f,h+2.8f,bronze,edge);
+                Frame(2,h+2,gold,bronze);
                 Frame(1,h+1,dark,new Color(.13f,.11f,.1f));
-                float radius=row==0?15:12;
+                float radius=row==1?11:17;
                 void Socket(float a,Color bottom,Color top) =>
                     Quad(v,P(-13-a,mid),P(-13,mid-a),P(-13+a,mid),P(-13,mid+a),bottom,top);
                 Socket(radius+1.6f,dark,dark);
                 Socket(radius,bronze,edge);
                 Socket(radius-1.5f,dark,dark);
-                if(after>amount)Band(218*after,-h,h,new Color(.72f,.28f,.06f),gold);
+                // Chased lozenge at the point of each resource channel.
+                void Finial(float size,Color a,Color b) =>
+                    Quad(v,P(span+1-size,mid),P(span+1,mid-size),P(span+1+size,mid),P(span+1,mid+size),a,b);
+                Finial(h,bronze,edge);
+                Finial(h*.65f,dark,bronze);
+                Finial(h*.34f,gold,edge);
+                if(after>amount)
+                {
+                    if(row==1)
+                        Strip(stop,span*after,mid-h,mid+h,new Color(.36f,.035f,.067f),new Color(.72f,.105f,.125f));
+                    else Band(span*after,-h,h,new Color(.72f,.28f,.06f),gold);
+                }
                 Band(stop,-h,h,low,high);
                 Band(stop,h-1.55f,h,Color.Lerp(high,Color.white,.18f),Color.Lerp(high,Color.white,.61f));
-                if(stop>1 && stop<217)
-                    Strip(stop-1,stop,mid-h,mid+h,high,Color.white);
-                float step=row==1?MeleeStamina.Light*.01f:.25f;
+                if(stop>1 && stop<span-1)
+                    Strip(stop-(row==1?2:1),stop,mid-h,mid+h,row==1?Color.white:high,Color.white);
+                if(row!=1)return;
+                float step=MeleeStamina.Light/MeleeStamina.Capacity;
                 for(float fraction=step;fraction<.999f;fraction+=step)
                 {
-                    float tick=fraction*218;
+                    float tick=fraction*span;
                     Strip(tick-.9f,tick+.9f,mid-h,mid-h*.08f,dark,dark);
                     Strip(tick-.7f,tick+.7f,mid-h,mid-h+1.5f,bronze,edge);
                 }
@@ -467,10 +536,12 @@ namespace DungeonGen
                 doses>0?new Color(.62f,.78f,.12f):Color.Lerp(new Color(.96f,.13f,.09f),gold,Mathf.Max(light,recovery)),gold);
             if(stamina)
             {
-                Color top=stamina.Exhausted?new Color(1,.39f,.11f):new Color(.44f,.88f,.31f);
-                Track(1,stamina.Current*.01f,stamina.Trail*.01f,
-                    stamina.Exhausted?new Color(.55f,.15f,.025f):new Color(.08f,.49f,.17f),
+                x=r.center.x-145*scale;y=r.yMin+StaminaY*scale;
+                Color top=stamina.Exhausted?new Color(1,.39f,.11f):new Color(1,.79f,.21f);
+                Track(1,stamina.Current/MeleeStamina.Capacity,stamina.Trail/MeleeStamina.Capacity,
+                    stamina.Exhausted?new Color(.55f,.15f,.025f):new Color(.74f,.32f,.028f),
                     stamina.Warning?gold:top,stamina.Warning?Color.white:gold);
+                x=r.xMin+47*scale;y=r.yMax-30*scale;
             }
             if(mana)
                 Track(2,mana.Current/PlayerMana.Capacity,0,new Color(.055f,.29f,.83f),
@@ -478,13 +549,46 @@ namespace DungeonGen
                     Color.Lerp(gold,new Color(1,.29f,.07f),manaWarning));
             if(belt)
             {
-                var iron=new Color(.03f,.045f,.06f,.93f);
-                Strip(229,301,-65,13,iron,iron);
-                for(int row=0;row<3;row++)
+                float unit=Mathf.Min(scale,r.width/1100f);
+                for(int i=0;i<6;i++)
                 {
-                    float mid=-26*row;
-                    Strip(230,249,mid-9.5f,mid+9.5f,bronze,gold);
-                    Strip(231,248,mid-8.5f,mid+8.5f,dark,dark);
+                    bool bash=i==5;
+                    if(!bash && i>=3 && (!hands[i-3] || !hands[i-3].enabled))continue;
+                    Vector2 centre=new(r.center.x+Centre(i)*unit,r.yMin+51*unit);
+                    void Rim(float radius,float cut,Color lower,Color upper)
+                    {
+                        Vector2 V(float u,float w)=>centre+new Vector2(u,w)*unit;
+                        float q=radius-cut;
+                        Quad(v,V(-radius,-q),V(radius,-q),V(radius,q),V(-radius,q),lower,upper);
+                        Quad(v,V(-q,-radius),V(q,-radius),V(radius,-q),V(-radius,-q),lower,lower);
+                        Quad(v,V(-radius,q),V(radius,q),V(q,radius),V(-q,radius),upper,upper);
+                    }
+                    bool lit=!bash && i>=3 && selected==i-3 && hands[i-3] && hands[i-3].enabled;
+                    if(bash && !bashReady)
+                    {
+                        Rim(31,7,Color.black,Color.black);
+                        Rim(29.6f,6,new Color32(70,70,70,255),new Color32(141,141,141,255));
+                        Rim(27,5,new Color32(19,19,19,255),new Color32(47,47,47,255));
+                        continue;
+                    }
+                    if(bash && charge>=0)ChargeFrame(v,centre,unit,charge);
+                    Rim(31,7,Color.black,Color.black);
+                    Rim(29.6f,6,lit?gold:bronze,lit?Color.white:gold);
+                    Rim(28,6,dark,bronze);
+                    Rim(26.9f,5,lit?gold:bronze,lit?gold:dark);
+                    Rim(26,5,new Color(.021f,.014f,.009f),lit?new Color(.32f,.165f,.05f):new Color(.114f,.071f,.046f));
+                    // Inset diamonds and tapered cuts on the horizontal rails.
+                    for(int side=-1;side<=1;side+=2)
+                    {
+                        Vector2 Etch(float u,float w)=>centre+new Vector2(u,28*side+w)*unit;
+                        void Jewel(float size,Color a,Color b)=>Quad(v,Etch(-size,0),Etch(0,-size*.74f),
+                            Etch(size,0),Etch(0,size*.74f),a,b);
+                        Jewel(4.8f,bronze,gold);
+                        Jewel(3.1f,dark,bronze);
+                        Jewel(1.55f,gold,Color.white);
+                        for(int sign=-1;sign<=1;sign+=2)
+                            Quad(v,Etch(sign*5,-.85f),Etch(sign*19,0),Etch(sign*19,0),Etch(sign*5,.85f),dark,gold);
+                    }
                 }
             }
             for(int i=0;i<doses;i++)

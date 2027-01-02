@@ -14,7 +14,7 @@ namespace DungeonGen
         static readonly string[] Supplies={"HealingFlask","ManaFlask","Lockpick"};
         static readonly Color Gold=C(241,199,129), Ivory=C(255,241,213), Muted=C(195,201,198), Sea=C(149,235,212),
             Line=C(120,100,68), Ink=C(14,21,25), Brass=C(152,121,72), Copper=C(235,146,89);
-        readonly Font serif=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","Times New Roman","DejaVu Serif","Arial"},38);
+        readonly Font serif=DungeonGen.DungeonType.Face(38);
         readonly Font sans=Font.CreateDynamicFontFromOSFont(new[]{"Segoe UI","Arial","DejaVu Sans"},24);
         readonly GameObject canvas;
         readonly Transform root;
@@ -220,6 +220,9 @@ namespace DungeonGen
             {
                 Badge(key switch {
                     GearBook.Heart=>PilgrimIcon.RedVotive,
+                    GearBook.Cloister=>PilgrimIcon.Guardian,
+                    GearBook.Hour=>PilgrimIcon.SilverDust,
+                    GearBook.Censer=>PilgrimIcon.Ember,
                     GearBook.Spring=>PilgrimIcon.Wellglass,
                     GearBook.Thorn=>PilgrimIcon.BriarSeal,
                     _=>throw new ArgumentOutOfRangeException(nameof(key))
@@ -255,6 +258,7 @@ namespace DungeonGen
             help=null;
             if(bag.Brewing || bag.Ritual || bag.BowSequence || (bag.Station && bag.Station.Sequence)){SmithingView();return;}
             shade.color=C(2,7,11,221);
+            if(bag.Shrine){ShrinePage();return;}
             if(showRoll){Journal();return;}
             if(!bag.Routes && !bag.Retiring)Box(66,23,1467,84,C(4,10,13,205));
             if(showRepairs){Repairs();return;}

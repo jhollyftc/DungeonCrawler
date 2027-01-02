@@ -77,7 +77,7 @@ namespace DungeonGen
 
         void Prepare()
         {
-            face=Font.CreateDynamicFontFromOSFont(new[]{"Georgia","DejaVu Serif","Times New Roman","Arial"},24);
+            face=DungeonGen.DungeonType.Face(24);
             RectTransform Plane(string name)
             {
                 var t=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();
@@ -182,7 +182,7 @@ namespace DungeonGen
         {
             int n=size>0?size:Size;
             var font=speech?FontStyle.Italic:FontStyle.Normal;
-            float cx=Screen.width*.5f, cy=Screen.height*(speech?.868f:y);
+            float cx=Screen.width*.5f, cy=Screen.height*(speech?.79f:y);
             var m=Measure(s,n,Mathf.Min(n*30,Screen.width*.72f),font);
             float w=Mathf.Min(Screen.width,m.x*1.18f+n*4),h=m.y+n*1.06f;
             if(!speech && y<.5f && reservedAt==Time.frameCount)

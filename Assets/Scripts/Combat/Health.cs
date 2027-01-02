@@ -142,6 +142,14 @@ namespace DungeonGen
             // (NpcCombatAudio's grunt volume, NpcHitReactions' knockback, NpcFace's shock)
             // must react to the blow that ACTUALLY landed, not the one that was thrown.
             DamageInfo blow = info;
+            if(Campaign.Active && TryGetComponent<CampaignPlayer>(out _))
+            {
+                float resolve=SoulProgress.Value(AttributePath.Resolve);
+                blow.poiseDamage*=1-.24f*resolve;
+                if(Health01<.33f && SoulProgress.Memory(StoryBeat.WetInk))blow.poiseDamage*=.85f;
+                if(blow.type==DamageType.Venom)blow.amount*=(1-.25f*resolve)*(CampaignInventory.Has(this,GearBook.Censer)?.75f:1);
+            }
+            DepthCombat.Resolve(this,ref blow,periodic);
             var leech=Alchemy.Modify(this,ref blow,periodic);
             Mitigation result = Mitigation.None;
             if (mitigators != null)

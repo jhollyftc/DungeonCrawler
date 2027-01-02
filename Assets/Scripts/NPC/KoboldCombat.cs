@@ -2,17 +2,18 @@ using UnityEngine;
 
 public sealed partial class KoboldBodyLanguage
 {
+    internal Transform pike;
     public enum Attack { None, Rake, Feint, Snap }
     public Attack CurrentAttack { get; private set; }
     public bool Attacking => CurrentAttack != Attack.None;
     public event System.Action<Attack> Contact;
     public float ContactTime => CurrentAttack switch
     {
-        Attack.Rake => .56f, Attack.Feint => .81f, Attack.Snap => .70f, _ => 0
+        Attack.Rake => pike?.74f:.56f, Attack.Feint => .81f, Attack.Snap => .70f, _ => 0
     };
     public float AttackDuration => CurrentAttack switch
     {
-        Attack.Rake => 1.29f, Attack.Feint => 1.68f, Attack.Snap => 1.88f, _ => 0
+        Attack.Rake => pike?1.65f:1.29f, Attack.Feint => 1.68f, Attack.Snap => 1.88f, _ => 0
     };
 
     // World-space samples are taken after both arms have finished posing.
@@ -23,7 +24,7 @@ public sealed partial class KoboldBodyLanguage
 
     void TraceClaw()
     {
-        if (Bite || cancelling || ClawSweep == null) return;
+        if (pike || Bite || cancelling || ClawSweep == null) return;
         float t = age - ContactTime;
         if (t < -.21f || t > .23f) return;
         Transform fingers = bones[Low ? 8 : 13];
@@ -96,6 +97,7 @@ public sealed partial class KoboldBodyLanguage
         feint = Low ? Beat(age, .06f, .24f, .28f, .53f) : 0;
         gather = Beat(t, Low ? -.51f : -.49f, -.23f, -.18f, .01f);
         thrust = Beat(t, Bite ? -.265f : -.18f, .012f, .074f, .49f);
+        if(pike && !Low && bones.Length>=62)thrust=Beat(t,-.228f,.012f,.074f,.49f);
         follow = Beat(t, -.025f, .148f, .208f, .51f);
         if (Bite) gather = Beat(t, -.55f, -.34f, -.32f, Takeoff);
         recoil = Beat(t, .08f, .215f, .24f, .57f);
@@ -126,12 +128,14 @@ public sealed partial class KoboldBodyLanguage
         float s = Low ? -1 : 1;
         float twist = Bite ? 7 * gather - 6 * thrust :
             s * (34 * gather - 28 * thrust - 19 * follow) - 18 * feint;
+        if(pike && !Low)twist=-16-22*thrust+14*gather;
         float tilt = 23 + 8 * gather + 8 * feint + (Bite ? 32 : Low ? 15 : 9) * thrust
             + 12 * recoil - (Low ? 23 * follow : 0);
         float dip = .056f + .006f * Mathf.Sin(age * 12) + (Low ? .09f : .036f) * gather
             + .054f * recoil + (Low ? .04f * thrust - .062f * follow : 0);
         float forward = -.028f - .065f * gather + .048f * feint
             + .142f * thrust + .061f * strideOut - .035f * recoil;
+        if(pike && !Low && bones.Length>=62)forward-=.052f*thrust;
         if (Bite)
         {
             float t = age - ContactTime;
@@ -139,13 +143,18 @@ public sealed partial class KoboldBodyLanguage
             forward = -.028f - .055f * gather + .076f * Ease(-.33f, -.095f, t)
                 + .178f * Ease(-.18f, .20f, t) - .254f * Ease(.20f, .81f, t);
         }
-        var offset = new Vector3(s * (.048f * gather - .038f * follow) + .04f * feint, -dip, forward);
+        bool braced=pike && !Low && bones.Length>=62;
+        if(braced){
+            twist=-49-9*thrust+2*gather;
+            tilt=13+6*gather+7*thrust+4*recoil;
+        }
+        var offset = new Vector3(braced?.079f:s * (.048f * gather - .038f * follow) + .04f * feint, -dip, forward);
         bones[0].localPosition = Vector3.Lerp(bones[0].localPosition, hips + height * offset, weight);
-        Pose(0, 4, twist * .24f, -4 * s * gather);
-        Pose(1, tilt * .46f, twist * .34f, s * (9 * gather - 8 * follow));
-        Pose(2, tilt * .54f - 4, twist * .42f, s * (6 * gather - 7 * thrust));
+        Pose(0, 4, twist * .24f, braced?-6:-4 * s * gather);
+        Pose(1, tilt * .46f, twist * .34f, braced?-9:s * (9 * gather - 8 * follow));
+        Pose(2, tilt * .54f - 4, twist * .42f, braced?-3:s * (6 * gather - 7 * thrust));
         Pose(3, -tilt + (Bite ? 15 * thrust - 13 * gather : 4 * recoil),
-            -.82f * twist + 13 * feint, s * (-9 * gather + 11 * follow));
+            (braced?-.95f:-.82f) * twist + 13 * feint, braced?11:s * (-9 * gather + 11 * follow));
         float gape = Bite ? Beat(age, .21f, .53f, .605f, .705f) : .55f * thrust;
         Pose(22, 3 + 25 * gape + 6 * recoil, 0, 0);
         Pose(23, -5 * gape, 0, 0);
@@ -167,12 +176,213 @@ public sealed partial class KoboldBodyLanguage
         bones[index].rotation = Quaternion.Slerp(bones[index].rotation, target, weight);
     }
 
+    // Place each elbow on the two-bone reach circle. The hands close
+    // around one rigid shaft, even as the shoulders turn independently.
+    // Joint angles fitted to the wrapped front grip and the narrower bare shaft.
+    void ScoutFingers(int side,float grip)
+    {
+        bool front=side==1;
+        int start=front?48:36;
+        void Curl(int i,float baseAngle,float mid,float tip,float spread)
+        {
+            int b=start+3*i;
+            bones[b].localRotation=Quaternion.Euler(0,-side*Mathf.Lerp(12,baseAngle,grip),side*spread*grip);
+            bones[b+1].localRotation=Quaternion.Euler(0,-side*Mathf.Lerp(16,mid,grip),0);
+            bones[b+2].localRotation=Quaternion.Euler(0,-side*Mathf.Lerp(9,tip,grip),0);
+        }
+        if(front)
+        {
+            Curl(0,24,51,62,-4);
+            Curl(1,37,48,63,-2);
+            Curl(2,39,47,61,12);
+        }
+        else
+        {
+            Curl(0,41,48,62,1);
+            Curl(1,36,48,64,-1);
+            Curl(2,33,44,64,3);
+        }
+        bones[start+9].localRotation=Quaternion.Euler(-93*grip,-side*Mathf.Lerp(12,front?50:54,grip),-side*(front?13:17)*grip);
+        bones[start+10].localRotation=Quaternion.Euler(0,-grip,side*(front?19:24)*grip);
+        bones[start+11].localRotation=Quaternion.Euler(0,-side*15*grip,side*59*grip);
+    }
+
+    internal static Vector3 ScoutSocket(int side)=>new Vector3(side*.059f,0,.061f);
+
+    const int StrikeKeys=32, StrideKeys=12;
+    readonly int[] activeHem={-1,-1,-1,-1,-1,-1,-1,-1};
+    void SampleHem(float drive)
+    {
+        const int first=3; // blink, brow, snarl
+        int count=skin.sharedMesh.blendShapeCount-first;
+        if(count<StrikeKeys)return;
+        int used=0;
+        foreach(int key in activeHem)
+            if(key>=0)skin.SetBlendShapeWeight(first+key,0);
+
+        void Apply(int key,float w)
+        {
+            if(w<=0)return;
+            activeHem[used++]=key;
+            skin.SetBlendShapeWeight(first+key,100*w);
+        }
+        if(drive>0){
+            float time=age*20;
+            int k=Mathf.FloorToInt(time);
+            if(k>0 && k<=StrikeKeys)Apply(k-1,drive*(1-(time-k)));
+            if(k<StrikeKeys)Apply(k,drive*(time-k));
+        }
+        if(count>=StrikeKeys+3*StrideKeys){
+            float phase=HemPhase*StrideKeys;
+            int step=Mathf.FloorToInt(phase);
+            float t=phase-step;
+            void Cycle(int mode,float amount){
+                int start=StrikeKeys+mode*StrideKeys;
+                Apply(start+step%StrideKeys,amount*(1-t));
+                Apply(start+(step+1)%StrideKeys,amount*t);
+            }
+            float moving=walk*(1-weight);
+            Cycle(0,moving*(1-reverse)*(1-run));
+            Cycle(1,moving*(1-reverse)*run);
+            Cycle(2,moving*reverse);
+        }
+        while(used<activeHem.Length)activeHem[used++]=-1;
+    }
+
+    // Pin the shaft to the lead palm, then solve back from the two wrist targets.
+    void ScoutThrust()
+    {
+        float drive=Attacking && CurrentAttack==Attack.Rake ? weight : 0;
+
+        float plant=drive*thrust,load=drive*gather,free=Attacking && Low ? weight : 0;
+        // Low travelling guard. Unroll the rear palm as the shaft levels for contact.
+        float carry=(1-drive)*(1-free);
+        float unit=height/1.608f*transform.lossyScale.y;
+        Vector3 forward=transform.forward, right=transform.right, up=Vector3.up;
+        Vector3 middle=(bones[5].position+bones[10].position)*.5f;
+        var aim=transform.rotation*Quaternion.Euler(-12*carry-6*load-41*free,68*carry+2*free,0);
+        var dir=aim*Vector3.forward;
+        Vector3 lead=middle+unit*(forward*(.31f+.111f*plant-.09f*load)+
+            right*(-.226f+.016f*drive+.361f*free)-up*(.18f-.025f*drive-.033f*plant+.004f*load));
+        // Keep the grip on the same attack line through the lunge.
+        lead+=right*((.025f*plant-.043f*(drive-plant))*unit);
+        lead+=(right*.311f-up*.094f-forward*.085f)*(carry*unit);
+        for(int side=1;side>=-1;side-=2)
+        {
+            int a=side==1?10:5;
+            var upper=bones[a];var fore=bones[a+1];var hand=bones[a+2];
+            float blend=side==1?1:1-free;
+            // The lead hand supports the shaft. The rear hand closes around its side.
+            var palm=Quaternion.AngleAxis(side<0?-46+5*drive-87*carry:33,dir)*
+                Quaternion.LookRotation(aim*up,dir)*Quaternion.Euler(0,0,side<0?-8-6*plant:6);
+            Vector3 socket=palm*ScoutSocket(side)*unit;
+            Vector3 target=lead-socket;
+            if(side<0)
+            {
+                // Slide the rear palm along the wood as the leading shoulder advances.
+                target-=dir*(unit*(.27f+.041f*drive+.109f*plant+.02f*carry));
+            }
+            float first=Vector3.Distance(upper.position,fore.position);
+            float second=Vector3.Distance(fore.position,hand.position);
+            Vector3 offset=target-upper.position;
+            Vector3 ray=offset.normalized;
+            float limit=first+second-.009f*unit;
+            float soft=.055f*unit;
+            float d=offset.magnitude;
+            if(side<0)soft=.022f*unit;
+            if(d>limit-soft)d=limit-soft*Mathf.Exp((limit-soft-d)/soft);
+            d=Mathf.Max(d,Mathf.Abs(first-second)+.012f*unit);
+            // Keep the back elbow outside the ribs and biased toward the
+            // palm's natural line. The pole follows the weapon through the turn.
+            Vector3 hint=side<0 ? palm*Vector3.right*.66f-right*.54f-up*.55f-forward*(.18f-.17f*plant)
+                                : right-up*.44f-forward*.60f;
+            if(side<0)hint=Vector3.Lerp(hint,-right*.44f-up-forward*.96f,carry);
+            Vector3 pole=Vector3.ProjectOnPlane(hint,ray).normalized;
+            float along=(first*first+d*d-second*second)/(2*d);
+            var elbow=upper.position+ray*along+pole*Mathf.Sqrt(Mathf.Max(0,first*first-along*along));
+            var wrist=upper.position+ray*d;
+            void Turn(Transform joint,Transform end,Vector3 p){
+                var axis=transform.rotation*end.localPosition;
+                var q=Quaternion.FromToRotation(axis,p-joint.position)*transform.rotation;
+                joint.rotation=Quaternion.Slerp(joint.rotation,q,blend);
+            }
+            Turn(upper,fore,elbow);
+            var reach=Quaternion.FromToRotation(palm*hand.localPosition,wrist-fore.position)*palm;
+            // Carry pronation along the forearm instead of corkscrewing the elbow.
+            // Rotate about the solved wrist line to keep the palm on the shaft.
+            var relative=Quaternion.Inverse(upper.rotation)*reach;
+            float roll=Mathf.DeltaAngle(0,2*Mathf.Rad2Deg*Mathf.Atan2(relative.x,relative.w));
+            // Rear palm rolls through 180 degrees on a running stride.
+            // Select its continuous range before splitting twist across bones.
+            if(side<0)roll=90f+Mathf.DeltaAngle(90f,roll);
+            reach=Quaternion.AngleAxis(-side*.66f*roll,wrist-fore.position)*reach;
+            fore.rotation=Quaternion.Slerp(fore.rotation,reach,blend);
+            bones[side<0?60:61].localRotation=Quaternion.Slerp(Quaternion.identity,
+                Quaternion.Inverse(fore.rotation)*palm,.5f*blend);
+            hand.rotation=Quaternion.Slerp(hand.rotation,palm,blend);
+            if(side==1)lead=hand.position+socket;
+            ScoutFingers(side,blend);
+        }
+        // Lift the drooping ear away from the rising elbow.
+        bones[20].localRotation*=Quaternion.Euler(0,0,-21*drive);
+        pike.position=lead;
+        pike.rotation=aim*Quaternion.Euler(90,0,0);
+    }
+
+    void SpearGrip()
+    {
+        float drive=Attacking && CurrentAttack==Attack.Rake ? weight : 0;
+        float plant=drive*thrust;
+        float load=drive*gather;
+        float free=Attacking && Low ? weight : 0;
+        float unit=height/1.61f*transform.lossyScale.y;
+        Vector3 forward=transform.forward, right=transform.right;
+        Vector3 middle=(bones[5].position+bones[10].position)*.5f;
+        var aim=transform.rotation*Quaternion.Euler(-24+24*drive-7*load-25*free,17-5*drive,0);
+        var dir=aim*Vector3.forward;
+        Vector3 goal=middle+unit*(forward*(.346f+.082f*plant-.10f*load)+
+            right*(-.105f-.055f*plant+.115f*free)-Vector3.up*(.206f-.135f*plant+.052f*load));
+        Vector3 Grip(int a,int side,Vector3 target,float blend)
+        {
+            var upper=bones[a];var fore=bones[a+1];var hand=bones[a+2];var fingers=bones[a+3];
+            float first=Vector3.Distance(upper.position,fore.position);
+            float second=Vector3.Distance(fore.position,hand.position);
+            Vector3 offset=target-upper.position;
+            Vector3 ray=offset.normalized;
+            float d=Mathf.Clamp(offset.magnitude-.074f*unit,Mathf.Abs(first-second)+.005f,first+second-.002f);
+            Vector3 pole=Vector3.ProjectOnPlane(right*side*.85f-Vector3.up-forward*.35f,ray).normalized;
+            float along=(first*first+d*d-second*second)/(2*d);
+            var elbow=upper.position+ray*along+pole*Mathf.Sqrt(Mathf.Max(0,first*first-along*along));
+            var wrist=upper.position+ray*d;
+            void Turn(Transform joint,Transform end,Vector3 p){
+                var delta=Quaternion.FromToRotation(end.position-joint.position,p-joint.position);
+                joint.rotation=Quaternion.Slerp(joint.rotation,delta*joint.rotation,blend);
+            }
+            Turn(upper,fore,elbow);
+            Turn(fore,hand,wrist);
+            Turn(hand,fingers,target);
+            fingers.localRotation=Quaternion.Slerp(fingers.localRotation,Quaternion.Euler(0,side*16,-side*87),blend);
+            return hand.position+ray*(.074f*unit);
+        }
+        var lead=Grip(10,1,goal,1);
+        var rear=Grip(5,-1,lead-dir*(unit*(.32f+.066f*plant)),1-free);
+        var shaft=Vector3.Slerp((lead-rear).normalized,dir,free);
+        pike.position=lead;
+        pike.rotation=Quaternion.LookRotation(shaft,Vector3.up)*Quaternion.Euler(90,0,0);
+    }
+
     void AttackArm(int a, int s)
     {
         bool lead = !Bite && (Low ? s < 0 : s > 0);
         float reach = lead ? thrust : 0;
         Pose(s < 0 ? 20 : 21, 0, s * (22 + 24 * thrust), s * (15 * feint - 20 * gather - 14 * thrust + 14 * recoil));
         Pose(a, 0, -s * (7 + 18 * reach), s * (8 * gather - 5 * follow));
+        if (lead && pike && s>0)
+        {
+            Aim(a+1,s,28-64*gather+49*thrust,-48+32*thrust,17);
+            Aim(a+2,s,85+24*gather+6*thrust,7+12*gather,36);
+            return;
+        }
         if (lead)
         {
             float sweep = Beat(age - ContactTime, -.17f, .025f, .16f, .505f);
@@ -228,6 +438,15 @@ public sealed partial class KoboldBodyLanguage
     {
         if (!Attacking) return Vector3.zero;
         bool lead = Low ? i == 0 : i == 1;
+        if(pike && !Low && bones.Length>=62)
+        {
+            float brace=Beat(age,0,.25f,1.35f,1.65f);
+            float lunge=Beat(age,.48f,.74f,.96f,1.34f);
+            float rise=Beat(age,0,.11f,.13f,.25f)+Beat(age,1.35f,1.48f,1.51f,1.65f);
+            if(lead)rise+=Beat(age,.48f,.59f,.61f,.74f)+Beat(age,.96f,1.13f,1.16f,1.34f);
+            return height*weight*new Vector3((lead?.047f:.021f)*brace,.048f*rise,
+                lead?.076f*brace+.119f*lunge:-.062f*brace);
+        }
         if (!lead && !Bite) return Vector3.zero;
         float t = age - ContactTime;
         float start = Bite ? lead ? .52f : .29f : .31f;

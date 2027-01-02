@@ -114,6 +114,12 @@ namespace DungeonGen
                 opening ? OgreBodyLanguage.Attack.Hook :
                 distance<1.15f && previous!=OgreBodyLanguage.Attack.Stomp ? OgreBodyLanguage.Attack.Stomp :
                 previous==OgreBodyLanguage.Attack.Hook ? OgreBodyLanguage.Attack.Slam : OgreBodyLanguage.Attack.Hook;
+            // Punish circling with a stomp, then leave room for a counter.
+            if(!guarded && previous==OgreBodyLanguage.Attack.Hook && distance<1.36f &&
+                TryGetComponent<DepthCombat>(out var veteran) && veteran.rules.d>=7 &&
+                target.TryGetComponent<CharacterController>(out var runner) &&
+                Mathf.Abs(Vector3.Dot(runner.velocity,transform.right))>1.3f)
+                move=OgreBodyLanguage.Attack.Stomp;
             if(rig.cavernTroll)
             {
                 if(previous==OgreBodyLanguage.Attack.None || previous==OgreBodyLanguage.Attack.Stomp)
@@ -131,6 +137,8 @@ namespace DungeonGen
             melee.damage=slam ? slamDamage : stomp ? stompDamage : hookDamage;
             melee.windup=rig.ContactTime;
             melee.recovery=rig.AttackDuration-rig.ContactTime+.24f;
+            if(stomp && TryGetComponent<DepthCombat>(out var veteran) && veteran.rules.d>=7)
+                melee.recovery+=.18f;
             // Leave a counterattack window while the player regains footing.
             if(brain.cavern)melee.recovery+=slam ? .62f : .32f;
             melee.poiseDamage=slam ? 45 : stomp ? 34 : 22;

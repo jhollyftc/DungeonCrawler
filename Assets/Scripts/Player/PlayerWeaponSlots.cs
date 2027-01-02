@@ -167,6 +167,7 @@ namespace DungeonGen
 
         bool borrowed;
         WeaponDefinition spirit;
+        internal WeaponDefinition FieldBow=>spirit;
         internal GameObject BowModel {get;private set;}
         bool usingSpirit;
 
@@ -197,10 +198,20 @@ namespace DungeonGen
             chosen.ApplyTo(meleeAttack);
             melee.Arm(chosen,model);
         }
+        internal Smithwork fieldMark,fieldBow;
+        internal void EquipFind(WeaponPickup pickup)
+        {
+            Equip(pickup.weapon);
+            var mark=new Smithwork{make=pickup.make,roll=pickup.roll};
+            if(pickup.weapon.BowSlot)fieldBow=mark;
+            else fieldMark=mark;
+        }
+
         public void Equip(WeaponDefinition next)
         {
-            if(TakeBow(next))return;
+            if(TakeBow(next)){fieldBow=default;return;}
             Equip(next, dropCurrent: !borrowed);
+            fieldMark=default;
             borrowed = false;
         }
 
@@ -247,6 +258,7 @@ namespace DungeonGen
             var pickup=go.GetComponent<WeaponPickup>();
             pickup.weapon=w;
             pickup.identity=item.id;
+            pickup.roll=item.roll;
             pickup.Dress(item.make);
             if(go.TryGetComponent<Rigidbody>(out var rb) && !rb.isKinematic)
                 rb.linearVelocity=flat*.76f;
@@ -257,8 +269,9 @@ namespace DungeonGen
 
         internal void DrawFromBook(WeaponDefinition next)
         {
-            if(TakeBow(next))return;
+            if(TakeBow(next)){fieldBow=default;return;}
             Equip(next, dropCurrent: !borrowed);
+            fieldMark=default;
             borrowed = true;
             loadout?.TryEquip(PlayerLoadout.Slot.Melee);
         }
@@ -446,6 +459,7 @@ namespace DungeonGen
             var pickup = dropped.GetComponent<WeaponPickup>();
             if (pickup == null) pickup = dropped.AddComponent<WeaponPickup>();
             pickup.weapon = CurrentMelee;
+            if(!Campaign.Active){pickup.roll=fieldMark.roll;pickup.Dress(fieldMark.make);}
             CoopSession.Drop(pickup);
 
             var body = dropped.GetComponent<Rigidbody>();

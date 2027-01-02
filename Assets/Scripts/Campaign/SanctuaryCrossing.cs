@@ -48,6 +48,11 @@ namespace DungeonGen
             return act;
         }
 
+        internal void RecallWard(bool locked)
+        {
+            if(bars && Connected)bars.SetActive(locked);
+        }
+
         void Unseal()
         {
             if(barrier)barrier.SetActive(false);

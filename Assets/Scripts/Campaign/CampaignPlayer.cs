@@ -29,6 +29,7 @@ namespace DungeonGen
             if (!TryGetComponent(out belt)) belt = gameObject.AddComponent<PotionBelt>();
             hp.OnDied += OnDeath;
             inventory = gameObject.AddComponent<CampaignInventory>();
+            ApplySoul();
             hp.SetVitality(Campaign.Run.tonic==Tonic.Vitality);
             var run = Campaign.Run;
             gameObject.AddComponent<SoulTravel>().Setup(wing,landing);
@@ -77,7 +78,8 @@ namespace DungeonGen
 
         internal bool Walkable => wing && wing.Connected;
         internal bool HandsFree => !DepthCrossing.Streaming && !busy && !hp.IsDead && !FloorTransition.Active;
-        internal bool InSanctuary => wing && wing.gameObject.activeInHierarchy && wing.Inside(transform.position);
+        FirstFuneral funeral;
+        internal bool InSanctuary => Campaign.Active && Campaign.Run.Bound && wing && wing.gameObject.activeInHierarchy && wing.Inside(transform.position);
         internal bool Sheltered => FloorTransition.Active || InSanctuary;
 
         void OnDestroy() { if (hp) hp.OnDied -= OnDeath; }
@@ -94,7 +96,7 @@ namespace DungeonGen
 
         IEnumerator Return(int depth)
         {
-            PlayerMessage.Show(Campaign.Run.Bound ? "Unsecured finds lost   ·   Returning to Sanctuary" : "The cell calls you back");
+            PlayerMessage.Show(Campaign.Run.Bound ? "Unsecured finds lost   ·   Returning to Sanctuary" : Campaign.Run.arrived ? "Returning to the Chapel" : "The cell calls you back");
             yield return new WaitForSecondsRealtime(1.25f);
             while (FloorTransition.Active) yield return null;
             FloorTransition.Begin(depth,1,Campaign.Run.seed,.7f);
@@ -104,6 +106,12 @@ namespace DungeonGen
         {
             if (!Campaign.Active || hp.IsDead || FloorTransition.Active || Time.timeScale <= 0) return;
             var brew=Campaign.Run;
+            if(brew.Bound && !brew.trial && FieldMaterials.Outside && !DepthCrossing.Streaming &&
+                SoulProgress.Live is {} soul)
+            {
+                int grant=soul.Enter(brew.MapDepth);
+                if(grant>0)PlayerMessage.Show($"New depth   ·   +{grant} secured soul fragments");
+            }
             if(brew.tonicSeconds>0 && brew.stage==Campaign.Stage.Expedition && !InSanctuary &&
                 !DepthCrossing.Streaming && !Hitstop.Paused && !inventory.Open)
             {
@@ -123,6 +131,9 @@ namespace DungeonGen
             if(run.trial && wing.destination)
             {
                 var hall=wing.destination;
+                // Dress the far end before the ward or the approach is visible.
+                // Arrival still banks the kit and starts combat at the usual threshold.
+                if(!funeral && !CoopSession.Live)funeral=FirstFuneral.Prepare(hall,gameObject);
                 var approach=hall.transform.InverseTransformPoint(transform.position);
                 if(Mathf.Abs(approach.x-3)<1.72f && Mathf.Abs(approach.y)<3 && Mathf.Abs(approach.z-46.5f)<5)
                 {
@@ -150,6 +161,8 @@ namespace DungeonGen
                 if(!wing.Connected)wing.Transfer(body,landing);
                 return;
             }
+            if(run.arrived && !funeral && !CoopSession.Live)
+                funeral=FirstFuneral.Prepare(wing,gameObject);
             if(run.arrived && !run.collapsed && local.z>48 && local.z<70 && local.x<10)
                 wing.Collapse(motor);
             if(run.Bound && !run.linked && run.MapDepth<=2 && wing.Connected)
@@ -230,8 +243,10 @@ namespace DungeonGen
                     PlayerMessage.Show("Prison dagger acquired");
                     break;
                 case CampaignAction.Kind.Bind:
-                    if (run.Bound) { Explain(); return; }
+                    if (run.Bound) { if(!inventory.Show(shrine:true))Explain(); return; }
                     if (!run.arrived || run.stage != Campaign.Stage.Escape || !wing.Inside(transform.position)) return;
+                    if(!run.brothersDefeated && !CoopSession.Live){PlayerMessage.Show(FirstFuneral.Hint);return;}
+                    if(funeral)funeral.Cleanse();
                     guide?.LearnedNow(Lesson.Bind);
                     Campaign.Bind(gameObject);
                     wing.Ignite();
@@ -257,7 +272,7 @@ namespace DungeonGen
         {
             busy = true;
             var gem = RecallJewel.Form(wing.Altar);
-            PlayerMessage.Show("Bound to Sanctuary");
+            PlayerMessage.Show("Bound to Sanctuary   ·   Offer 8 soul fragments at the altar");
             for (float t=0; t<3; t+=Time.deltaTime)
             {
                 wing.Shine(Mathf.SmoothStep(0,1,t/1.35f));

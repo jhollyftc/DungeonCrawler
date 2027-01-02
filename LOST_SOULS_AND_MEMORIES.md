@@ -20,7 +20,7 @@ The people, relationships, betrayals, awakening and ending below are the approve
 
 Long before the prison, an order built a chapel over a fissure where the dead could be heard. The brothers called the presence beneath it **the Listener**. They buried strangers under their own names whenever they could recover them. At a burial, a second person would answer for the dead. The living spoke for those who could no longer speak.
 
-The order warned against answering the voices from below. The last king heard his dead daughter through a chapel pipe. She had once been reluctant to go home. *“One more minute, Father?”* He answered. He stayed for years.
+The order warned against answering the voices from below. When his little girl was alive, she wanted a little longer to play before bedtime. “One more minute, Father?” Years after she died, the last king heard that request through a chapel pipe. He answered. He stayed for years.
 
 To hear her again, the court reversed the burial rite. Guards opened iron speaking pipes, called prisoners by their full names and made them answer for themselves. Each stolen voice bought the king a little more time with hers.
 
@@ -165,6 +165,7 @@ Years pass. A tremor opens a blocked conduit. Ada is still looking for Tom when 
 The player’s first relationship is with a boy trying to find his little sister. Let the player care about finding her before they know what Elias did. Hold the children’s reunion for the Gate of Dawn.
 
 - **Depth 1 · The Lower Cells.** Play the two knocks over black before the cell comes into focus. Leave the finger, lock and tutorial intact. Later, away from the starting corpse, a boy’s hand taps the bars of an empty cell. Tom asks if the player has seen Ada. He tries to sound braver than he feels.
+- **First arrival between 1 and 2.** After the spiders, ring the bell for the original funeral. Return to the ruined Chapel. A fourth voice answers beneath the floor. The skeletal Brothers rise. Defeat them, bind and cleanse. This is the only full telling of the old rite.
 - **Depth 2 · The Gaolers’ Walk.** Let Tom teach the game at his cell. A challenge makes two worn marks catch the light. Three marks wait directly below them on the same arch. Use one **Tap three times** action. Let him explain how he used to let Ada win. Save the exact final joke for the end.
 - **Depth 3 · The High Gallery.** Find where the guards moved Tom. He asks the player to look for Ada in the Warden’s register. The player can promise to keep looking or move on. Tom’s voice at the desk is an echo. Save the answering knock that brings the children together for the threshold.
 - **Depths 4–6.** Hear Ada keep playing against an empty wall after Tom was taken. A kitchen hatch or burial record shows both names erased. The children’s last questions, Elias’s identity and the source of the opening sound remain hidden.
@@ -209,16 +210,16 @@ Each memory begins with a familiar action. Make the player recognise the desk, t
 | --- | --- | --- |
 | 3 · Wet Ink | Tom asks the player to find Ada in the Warden’s book. Defeat Warden Rusk and search the prison register. An ink stain over Ada’s status leads back to Rusk dictating an entry for Matthias Grey, the prisoner in Cell XVII. | Matthias asks for water. Rusk orders the clerk to mark him dead anyway. Matthias coughs. “Bring me the Moss children.” Keep the signature, motive and answer to that last order for later. |
 | 4–6 · A second place | Match two names to a kitchen list. Hear a small hand tapping at a wall with no answer. | Both children were taken off the roll. The prison separated them deliberately. Tovin’s bowl gives the player one more way to see what that cost. |
-| 7–9 · What the water keeps | At an old channel beneath the well, listen to the same sentence twice, including the breath. Turn a wheel to follow the sound to the chapel. | The pipes can repeat a person. A woman at a burial insists that every person deserves a name. No signet required. |
-| 10–12 · Chapel of the Unnamed | Stand in the restored chapel. Listen to the old burial rite, then hear the king’s little girl. See Eleanor looking for her younger brother. | The court reversed the rite. Eleanor raised the clerk. Let the player suspect whose handwriting they recognise. |
+| 7–19 · The Stolen Voices | Follow Matthias’s voice to a brass pipe. It repeats the same breath. Close the cover or walk on. Other stolen voices surface deeper down. | A pipe can replay a person. A soul can answer something new. No signet required. |
+| 10–12 · Chapel of the Unnamed | Rock the horse in the Princess’s Playroom. Hear her living request before the King hears it again. Inspect the order in the private oratory. Trace the pipes beneath the Chapel. | The court reversed the rite learned before the Brothers fight. Eleanor is tracing a missing name. Let the player suspect whose handwriting they recognise. |
 | 13–14 · The first promise | Approach Ada’s cell from the guard’s side. Hear your two knocks. Wait for her three. Look down when the quill stops. | Play the whole scene. Ada answers **“Yes.”** The signature reads **Elias Venn, Keeper of the Prison Roll**. You were the man outside the door. |
-| 15–16 · My Little Brother | Turn the page Eleanor has laid on the desk to begin the cinematic. Follow the confrontation, the escape, her arrest and Elias going to Rusk. | She helped people escape. He went looking for her as soon as she was taken. He never changed sides in life. |
+| 15–16 · My Little Brother | Turn the page Eleanor has laid on the desk to begin the cinematic. Follow the confrontation, the escape, her arrest and Elias going to Rusk. | She raised Elias and helped people escape. He went looking for her as soon as she was taken. He never changed sides in life. |
 | 17 · The second promise | Approach the iron door from the other side. Hear **“Eli? I’m here.”** Let the exact breath repeat. | Rusk uses the same promise. Elias answers **“Yes.”** He knew how the trick worked. He needed to believe it anyway. |
 | 18 · The lowest cell | After the Last Sentinel falls, return in memory to the opening cell. Try to reach the cup. Take a last breath and stand up. Look back. | Your body stayed seated. See the gap in the hand where you took the bone. **“That was my hand.”** Match the writing hand to the one that picked the lock. Let the player make the connection. |
 | 19 · Someone on the other side | Hear the game’s opening from Ada’s side of the wall. Let the player hear the man crying before she decides to knock. | Ada knew who he was. Use the original two knocks, down to the room sound. She had every reason to leave him there. |
 | 20 · The last audience | Descend into the court. Listen to the king. Fight for the people still caught below. | Elias can finally do something for the people he left behind. If a line is needed, try **“I left them once. I won’t leave them again.”** |
 
-Keep the girl at the chapel entirely in sound. Use the empty chair, an exact repeated question and the cup to establish what the Listener can do. Let the siblings’ last exchange demonstrate what it cannot do.
+Keep the daughter offscreen in the playable exchange and the Chapel film. Her portrait is a family keepsake. The chair links the playroom to the film. The throne repeats the recorded pipe question and cup. The siblings’ last exchange demonstrates what the Listener cannot do.
 
 ### The route if a player skips every optional scene
 

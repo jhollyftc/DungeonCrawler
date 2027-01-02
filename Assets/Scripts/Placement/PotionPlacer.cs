@@ -72,7 +72,8 @@ namespace DungeonGen
             if(!prefab)return;
             var random=new System.Random(gen.DecorSalt(13809));
             var tables=new List<TableContents>(dungeon.GetComponentsInChildren<TableContents>());
-            int budget=dungeon.GetComponent<DungeonVisualizer>().testTreasure?tables.Count:Mathf.CeilToInt(tables.Count*.64f);
+            int budget=dungeon.GetComponent<DungeonVisualizer>().testTreasure?tables.Count:Mathf.CeilToInt(tables.Count*(DepthBalance.Enabled?.32f:.64f));
+            if(DepthBalance.Enabled && !dungeon.GetComponent<DungeonVisualizer>().testTreasure)budget=Mathf.Min(2,budget);
             while(tables.Count>0 && budget>0){
                 int k=random.Next(tables.Count);
                 var table=tables[k];
@@ -119,6 +120,8 @@ namespace DungeonGen
             var first = gen.Rooms.Find(r => r.Type == type) ?? gen.Rooms.Find(r => r.Type == RoomType.Start);
             var rooms = new List<Room>(gen.Rooms);
             int target = pick ? Mathf.Clamp(Mathf.CeilToInt(rooms.Count/5f),2,6) : Mathf.CeilToInt(rooms.Count / (mana ? 4f : 3f));
+            if(DepthBalance.Enabled && gen.Config.depth>=2)
+                target=pick?Mathf.Clamp(target,2,4):Mathf.Clamp(Mathf.CeilToInt(target*.62f),2,8);
             if(pick && dungeon.GetComponent<DungeonVisualizer>().testTreasure)target=rooms.Count;
             var points = new List<Vector3>();
             Physics.SyncTransforms();

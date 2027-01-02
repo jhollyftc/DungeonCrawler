@@ -19,7 +19,7 @@ namespace DungeonGen
             Kind.Ruin or Kind.Seal or Kind.Passage or Kind.Story or Kind.WardenLoot => label,
             Kind.Bone => "Take finger bone",
             Kind.Arm => "Pull the dagger free",
-            Kind.Bind => Campaign.Run.Bound ? "Sanctuary   ·   Bound" : "Bind at the shrine",
+            Kind.Bind => Campaign.Run.Bound ? "Offer soul fragments   ·   "+Campaign.Run.gear.soul.fragments : Campaign.Run.arrived && !Campaign.Run.brothersDefeated ? FirstFuneral.Hint : "Bind at the shrine",
             _ => Campaign.Run.linked ? "Abandon expedition…" : Campaign.Run.Bound ? "Dungeon routes" : "Bind at the shrine to open the way"
         };
 

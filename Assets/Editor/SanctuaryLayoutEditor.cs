@@ -21,6 +21,8 @@ internal static class SanctuaryLayoutEditor
         ("Entrance",new Bounds(new Vector3(3,1,47.1f),new Vector3(1.7f,2,1.6f))),
         ("Arrival",new Bounds(new Vector3(3,1,61.2f),new Vector3(1.25f,2,1.25f))),
         ("Recall portal",new Bounds(new Vector3(5.24f,1.2f,61.15f),new Vector3(2.55f,2.4f,2.02f))),
+        ("Smithy",new Bounds(new Vector3(-4.5f,1,54),new Vector3(2,2,1.6f))),
+        ("Scriptorium",new Bounds(new Vector3(-4.5f,1,63),new Vector3(2,2,1.6f))),
         ("East passage",new Bounds(new Vector3(9.95f,1,63),new Vector3(1.65f,2,1.6f)))
     };
 
@@ -74,17 +76,30 @@ internal static class SanctuaryLayoutEditor
         if(replace)Selection.objects=selection.Distinct().ToArray();
     }
 
+    static void WorkshopCeiling(bool visible)
+    {
+        var architecture=Section("Architecture");
+        var rooms=architecture?architecture.transform.Find("Chapel rooms"):null;
+        if(!rooms)return;
+        foreach(Transform child in rooms){
+            if(child.localPosition.y<4)continue;
+            if(visible)SceneVisibilityManager.instance.Show(child.gameObject,true);
+            else SceneVisibilityManager.instance.Hide(child.gameObject,true);
+        }
+    }
+
     [MenuItem(Menu+"Top View",false,12)]
     static void Top()
     {
         var roof=Section("Vault");
         if(roof)SceneVisibilityManager.instance.Hide(roof,true);
+        WorkshopCeiling(false);
         var view=SceneView.lastActiveSceneView??EditorWindow.GetWindow<SceneView>();
         view.in2DMode=false;
         float aspect=Mathf.Max(.25f,view.camera.aspect);
         bool wide=aspect>1.15f;
-        float halfHeight=wide?Mathf.Max(8.6f,13.1f/aspect):Mathf.Max(13.1f,8.6f/aspect);
-        view.LookAt(new Vector3(3,0,58.5f),Quaternion.Euler(90,wide?-90:0,0),
+        float halfHeight=wide?Mathf.Max(11.6f,13.1f/aspect):Mathf.Max(13.1f,11.6f/aspect);
+        view.LookAt(new Vector3(0,0,58.5f),Quaternion.Euler(90,wide?-90:0,0),
             halfHeight*Mathf.Sqrt(1+aspect*aspect),true,true);
         view.Focus();
     }
@@ -94,6 +109,7 @@ internal static class SanctuaryLayoutEditor
     {
         var roof=Section("Vault");
         if(roof)SceneVisibilityManager.instance.Show(roof,true);
+        WorkshopCeiling(true);
         var view=SceneView.lastActiveSceneView??EditorWindow.GetWindow<SceneView>();
         view.in2DMode=false;
         var dir=Quaternion.Euler(-4,0,0);
@@ -241,8 +257,8 @@ internal static class SanctuaryLayoutEditor
             }
             if(hidden)continue;
             var pos=t.position;
-            if(pos.x< -4.5f || pos.x>10.5f || pos.z<46.5f || pos.z>70.5f || pos.y<-.2f || pos.y>12)
-                warnings.Add(t.name+" is outside the nave.");
+            if((pos.x< -4.5f && (pos.x< -10.5f || pos.z<49.5f || pos.z>67.5f)) || pos.x>10.5f || pos.z<46.5f || pos.z>70.5f || pos.y<-.2f || pos.y>12)
+                warnings.Add(t.name+" is outside the Chapel.");
             var art=t.GetComponentsInChildren<MeshRenderer>();
             foreach(var (label,box) in clearances)
                 if(art.Any(r=>box.Intersects(r.bounds)))warnings.Add(t.name+" may block "+label+".");

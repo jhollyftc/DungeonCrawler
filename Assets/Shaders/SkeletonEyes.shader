@@ -14,7 +14,7 @@ Shader "Dungeon/Skeleton Eyes"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
-            float4 _Pulse;
+            float4 _Pulse, _EmberHue;
             CBUFFER_END
             struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float fog : TEXCOORD1; };
             V Vert(float3 pos:POSITION, float2 uv:TEXCOORD0)
@@ -33,6 +33,7 @@ Shader "Dungeon/Skeleton Eyes"
                 float core=1-smoothstep(.08,.235,r/max(.63,_Pulse.w));
                 float halo=pow(saturate(1-length(p)),3.5);
                 half3 color=half3(.48,.91,1)*core+half3(.028,.63,1.25)*halo*1.55;
+                color=lerp(color,lerp(_EmberHue.rgb,1,.28)*core+_EmberHue.rgb*halo*1.65,_EmberHue.a);
                 color*= _Pulse.z * smoothstep(.05,.35,dot(normalize(GetWorldSpaceViewDir(TransformObjectToWorld(float3(0,0,0)))),TransformObjectToWorldDir(float3(0,0,1))));
                 return half4(MixFogColor(color,half3(0,0,0),i.fog),0);
             }

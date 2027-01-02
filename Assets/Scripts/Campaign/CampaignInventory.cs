@@ -46,6 +46,9 @@ namespace DungeonGen
         internal static bool Has(Component owner,string relic) =>
             Campaign.Active && owner.TryGetComponent<CampaignInventory>(out var bag) && bag.Items!=null && bag.Items.Wears(relic);
 
+        // Banking empties the pouch and repair parts. Keep the live weapon and its animation.
+        internal void AfterRecallBank()=>Items=Ledger.home.Copy();
+
         internal void Restore()
         {
             Items=(Home ? Ledger.home : Ledger.landing).Copy();
@@ -69,7 +72,7 @@ namespace DungeonGen
             }
         }
 
-        internal bool Show(ChestHinge chest=null,bool retire=false,bool bench=false,bool routes=false,ForgeStation station=null,EnchantingAltar altar=null,WorkshopFitting apothecary=null)
+        internal bool Show(ChestHinge chest=null,bool retire=false,bool bench=false,bool routes=false,ForgeStation station=null,EnchantingAltar altar=null,WorkshopFitting apothecary=null,bool shrine=false)
         {
             if(!Ready || Open || Hitstop.Paused || Time.timeScale<=0)
             {
@@ -82,9 +85,11 @@ namespace DungeonGen
             if(routes && (!Home || !player.Sheltered || Campaign.Run.linked))return false;
             if(bench && (!Home || !player.Sheltered || routes || chest || retire))return false;
             if(chest && (!Home || !player.Sheltered))return false;
+            if(shrine && (!Home || !player.Sheltered))return false;
             if(!TryGetComponent(out pause) || !pause.OpenBag(this))return false;
             if(!apothecary && !altar && !station && !routes && !retire && !bench && !chest)
                 GetComponentInChildren<PlayerInteractor>()?.LearnedNow(Lesson.Pack);
+            Shrine=shrine;
             Apothecary=apothecary;
             Altar=altar;
             Station=station;
@@ -100,7 +105,7 @@ namespace DungeonGen
         internal void Dismiss()
         {
             if(strongbox)strongbox.SetStashOpen(false);
-            Routes=Retiring=AtBench=false;
+            Shrine=Routes=Retiring=AtBench=false;
             if(Station && Station.Sequence)Station.Sequence.Finish(false);
             if(BowSequence)BowSequence.Finish(false);
             if(Ritual)Ritual.Finish(false);
@@ -157,6 +162,7 @@ namespace DungeonGen
             var item=string.IsNullOrEmpty(pickup.identity) ? Possession.New(weapon.name) :
                 new Possession {key=weapon.name,id=pickup.identity};
             item.make=pickup.make;
+            item.roll=pickup.roll;
             bool bow=weapon.BowSlot;
             string message;
             if(bow && Items.bow.Empty)

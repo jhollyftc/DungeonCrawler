@@ -23,7 +23,7 @@ namespace DungeonGen
             sheet.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
             sheet.gameObject.AddComponent<MeshRenderer>().sharedMaterial=parchment;
             var stamp=New("Office stamp",binding);
-            Type("XVII",new(.208f,.016f,.034f),.142f,Russet,stamp);
+            Type(chapter==4?"Eleanor Venn":"XVII",new(.208f,.016f,.034f),chapter==4?.294f:.142f,Russet,stamp);
             for(int i=-1;i<=1;i+=2)
                 Box(wine,new(.209f,.015f,.034f+.049f*i),new(.224f,.001f,.002f),stamp);
             const int slices=28;
@@ -119,11 +119,17 @@ namespace DungeonGen
             Box(wine,new(0,.0005f,-.026f),new(.016f,.002f,.565f),book);
             Disc(red,new(-.222f,.005f,-.133f),.047f,.009f,book);
             Disc(brass,new(-.222f,.01f,-.133f),.032f,.002f,book);
-            Type("XVII",new(-.222f,.012f,-.133f),.051f,Sepia,book);
-            Type("THE  HIGH  GALLERY",new(-.218f,.004f,.166f),.302f,Russet,book);
-            Type("Prison Roll",new(-.218f,.004f,.055f),.282f,Sepia,book,true,FontStyle.Italic);
-            Type("Office of the Keeper",new(-.218f,.004f,-.008f),.241f,Sepia,book);
-            Names(book,.217f,"BURIAL  REGISTER");
+            Type(chapter==4?"EV":"XVII",new(-.222f,.012f,-.133f),.051f,Sepia,book);
+            Type(chapter==4?"CHAPEL  RECORDS":"THE  HIGH  GALLERY",new(-.218f,.004f,.166f),.302f,Russet,book);
+            Type(chapter==4?"Service Roll":"Prison Roll",new(-.218f,.004f,.055f),.282f,Sepia,book,true,FontStyle.Italic);
+            Type(chapter==4?"The service stair":"Office of the Keeper",new(-.218f,.004f,-.008f),.241f,Sepia,book);
+            if(chapter==4)
+            {
+                Type("Eleanor Venn",new(.217f,.004f,.112f),.298f,Sepia,book,true,FontStyle.Italic);
+                Type("Taken into custody",new(.217f,.004f,.013f),.29f,Russet,book);
+                Type("Aiding the escape of prisoners",new(.217f,.004f,-.067f),.331f,Sepia,book);
+            }
+            else Names(book,.217f,"BURIAL  REGISTER");
             Leaf(book);
             atmosphere+=_=>parchment.SetFloat("_Age",1-SmoothStep(0,1,phase));
         }

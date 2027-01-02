@@ -35,6 +35,22 @@ namespace DungeonGen
             Scene(2.72f,"A cup, just out of reach.",()=>Sound("Inhale",.54f,0,.73f));
             Say("Merrit, the turnkey","He asked me for water. I was told to leave it there.",4.2f);
             Say("Elias","I’ve forgotten my name.",3.14f);
+            var years=New("Dust of years");
+            years.gameObject.SetActive(false);
+            Detail(years,"Rubble",.53f,0,-1.35f,34,.68f);
+            Detail(years,"Rubble",-.75f,0,.46f,-29,.6f);
+            Detail(years,"CornerWeb",.55f,.04f,1.18f,180,.52f);
+            Scene(6.4f,"His last breath.",()=>Sound("Inhale",.37f,0,.7f),t=>{
+                threshold.SetFloat("_Black",SmoothStep(0,1,InverseLerp(.6f,2.5f,t))*(1-SmoothStep(0,1,InverseLerp(3.9f,6.4f,t))));
+                if(t>=3 && !years.gameObject.activeSelf){
+                    years.gameObject.SetActive(true);
+                    foreach(var glow in stage.GetComponentsInChildren<Light>()){
+                        glow.color=Ice;glow.intensity*=.44f;
+                    }
+                    wick=0;
+                    caption.text="Years later   ·   The Lower Cells";
+                }
+            });
             Act("Stand",cup.localPosition);
             Scene(2.27f,null,()=>Sound("Moss/VeilGather",.41f),t=>{
                 float u=SmoothStep(0,1,t/2.27f);
@@ -60,10 +76,12 @@ namespace DungeonGen
             var girl=Child(new(.64f,0,.71f),mark);
             Taper(new(-1.78f,0,.67f),1.25f,true);
             Act("Listen through the stone",mark);
+            Scene(2.7f,"A tremor opens a passage through the stone.",()=>Sound("WorldFoley/LooseBolt2",.65f,-.4f,.54f),
+                t=>lens.transform.localRotation=Quaternion.Euler(pitch+.52f*Sin(32*t)*Exp(-t),yaw,.36f*Sin(44*t)*Exp(-t)));
             Scene(2.56f,"A man is crying on the other side.",()=>{Sound("Inhale",.42f,-.52f,.76f);childVisible=true;});
-            Say("Elias","I’ve forgotten my name.",2.77f);
+
             Scene(1.15f,null,()=>Sound("WorldFoley/LooseBolt2",.23f,-.36f));
-            Scene(3.16f,"From the open pipe   ·   Ada Moss?",()=>Sound("Inhale",.27f,-.32f));
+            Scene(3.16f,"Ada remembers the clerk’s voice   ·   Ada Moss?",()=>Sound("Inhale",.27f,-.32f));
             Scene(2.15f,"The same voice. Ada waits.");
             Act("Wait with Ada",new(.64f,1,.71f));
             Scene(1.92f,null,()=>{muted=true;wick=0;});
@@ -88,7 +106,14 @@ namespace DungeonGen
             var crown=At("Crown",0,1.20f,2.13f,180,.89f);
             crown.Find("RoyalRegalia/Crate").gameObject.SetActive(false);
             crown.Find("RoyalRegalia/RelicCushion").gameObject.SetActive(false);
-            var cup=Relic("Moss/TinCup",new(-.88f,.68f,1.37f),.206f);
+            var cup=New("The King’s chased goblet");
+            Disc(gold,new(0,-.104f,0),.061f,.014f,cup);
+            Disc(brass,new(0,-.055f,0),.017f,.098f,cup);
+            Orb(gold,new(0,-.051f,0),Vector3.one*.052f,cup);
+            Orb(brass,new(0,.048f,0),new(.172f,.138f,.172f),cup);
+            Disc(gold,new(0,.092f,0),.084f,.019f,cup);
+            Disc(black,new(0,.102f,0),.074f,.003f,cup);
+            for(int i=0;i<12;i++)Orb(gold,Quaternion.Euler(0,i*30,0)*new Vector3(.085f,.05f,0),new(.014f,.036f,.014f),cup);
             var light=Lamp(new(.24f,1.52f,1.05f),Honey,2,3.15f);
             float since=0;
             bool heardCup=false,repeat=true;
@@ -96,7 +121,7 @@ namespace DungeonGen
             {
                 since=0;heardCup=false;
                 caption.text="A girl   ·   One more minute, Father?";
-                Sound("Inhale",.23f,.57f);
+                Sound("RoyalCall",.82f,.57f);
                 listening.gameObject.SetActive(true);
             }
             Scene(4.52f,null,Request);
@@ -176,16 +201,11 @@ namespace DungeonGen
             Scene(.68f);
             Say("Ada","You took too long.",3.21f,"Dawn",.24f);
             Say("Tom laughs","You counted too fast.",3.33f,"Ending",-.27f);
-            for(int j=0;j<8;j++)
-            {
-                int n=j;
-                Scene(.21f,j<4?"Two sets of footsteps.":null,()=>Sound("Boot"+(1+n%4),.81f*Pow(.73f,n),-.27f,1.07f));
-                Scene(.24f,j<4?"Two sets of footsteps.":null,()=>Sound("Boot"+(1+(n+2)%4),.74f*Pow(.72f,n),.31f,1.22f));
-            }
             Scene(2.88f);
             Scene(.1f,null,()=>walk=new Rect(-.63f,-2.76f,1.26f,5.93f));
             Act("Cross",new(0,1.61f,4.27f),null,1,true);
             Scene(.73f,null,null,t=>threshold.SetFloat("_Flare",SmoothStep(0,1,t/.73f)));
+            Film("Meadow","");
         }
     }
 }

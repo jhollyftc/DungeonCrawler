@@ -8,6 +8,8 @@ public class RandomMeshSelector : MonoBehaviour
     [Tooltip("Randomize every time this object is enabled.")]
     public bool randomizeOnEnable = false;
 
+    internal int preferred = -1;
+
     private void Start()
     {
         RandomizeMesh();
@@ -33,7 +35,7 @@ public class RandomMeshSelector : MonoBehaviour
         }
 
         // Pick one
-        int index = Random.Range(0, meshObjects.Length);
+        int index = preferred >= 0 ? preferred : Random.Range(0, meshObjects.Length);
 
         if (meshObjects[index] != null)
             meshObjects[index].GetComponent<MeshRenderer>().enabled = true;

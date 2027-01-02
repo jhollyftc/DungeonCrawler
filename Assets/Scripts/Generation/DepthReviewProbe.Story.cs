@@ -54,7 +54,7 @@ namespace DungeonGen
             var path=Path.Combine(Root,Application.isEditor?"Logs/StoryReview":"Logs/PlayerStoryReview");
             Directory.CreateDirectory(path);
             var target=new RenderTexture(1200,720,24);
-            Check(Campaign.Begin(false) && Campaign.Summit==3,"story test uses isolated capped save");
+            Check(Campaign.Begin(false) && Campaign.Summit==DepthAtlas.Finale,"story test uses isolated campaign save");
             var r=Campaign.Run;
             bool stairs=Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-stairReview");
             bool artOnly=Application.isEditor && System.Environment.GetCommandLineArgs().Contains("-echoReview");

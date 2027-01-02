@@ -27,6 +27,11 @@ namespace DungeonGen
             var weapons = Resources.LoadAll<WeaponDefinition>("Arsenal")
                 .Where(w => w.worldPrefab && w.worldPrefab.GetComponent<WeaponPickup>())
                 .OrderBy(w => w.Label, System.StringComparer.Ordinal).ToList();
+            var curve=new DepthBalance(gen.Config.depth);
+            if(DepthBalance.Enabled && !Campaign.Active)
+                weapons=weapons.Concat(Resources.LoadAll<WeaponDefinition>("Armoury"))
+                    .Where(w=>w.worldPrefab && CampaignArsenal.Debut(w)>0 && CampaignArsenal.Debut(w)<=curve.d &&
+                        w.name!=Craftsmanship.LostBlade).Distinct().OrderBy(w=>w.name,System.StringComparer.Ordinal).ToList();
             var rewards=gen.Loot=CampaignArsenal.NewLoot ? new ExpeditionLoot(gen.Config.depth,weapons) : null;
             if (chests.Length == 0)
             {
@@ -90,7 +95,7 @@ namespace DungeonGen
                     continue;
                 }
                 WeaponDefinition prize = null;
-                if (weapons.Count > 0 && (secret || locked || rng.Next01() < .62f))
+                if (weapons.Count > 0 && (secret || locked || rng.Next01() < (DepthBalance.Enabled?curve.Chance(roomType is RoomType.Barracks or RoomType.Armory?FindSource.Armoury:FindSource.Chest):.62f)))
                 {
                     var pool = weapons.FindAll(w => roomType switch
                     {
@@ -105,7 +110,8 @@ namespace DungeonGen
                 }
                 bool mana = rng.Next01() < (roomType == RoomType.Reliquary ? .8f : .4f);
                 var loot = chest.gameObject.AddComponent<TreasureChest>();
-                loot.Fill(prize,mana,secret || locked || !prize);
+                loot.Fill(prize,mana,secret || !DepthBalance.Enabled && (locked || !prize));
+                if(DepthBalance.Enabled && prize)curve.Dress(loot.tray.GetComponentInChildren<WeaponPickup>(true),rng.Next());
                 if(Campaign.Active && (secret || roomType==RoomType.Reliquary || rng.Next01()<.22f))
                     RelicPickup.Place(loot.tray,GearBook.Charms[rng.Next()%GearBook.Charms.Length]);
                 if(Campaign.Active && (secret || locked || rng.Next01()<.54f))
@@ -126,16 +132,16 @@ namespace DungeonGen
         {
             bool rich=secret || locked || disguised;
             bool armory=room is RoomType.Armory or RoomType.Barracks;
-            bool gear=approach || rich || rng.Next01()<(armory?.65f:.25f);
+            bool gear=approach || rich || rng.Next01()<(DepthBalance.Enabled?new DepthBalance(depth).Chance(armory?FindSource.Armoury:FindSource.Chest):armory?.65f:.25f);
             int roll=gear?rng.Next():0;
             var weapon=gear ? rewards.Chest(roll,room,approach,secret,locked) : null;
-            bool pair=depth>=2 && (rich || !weapon || weapon.Casts);
+            bool pair=depth>=2 && (rich || !weapon || weapon.Casts) && (!DepthBalance.Enabled || secret || approach);
             Fill(weapon,!approach && depth>=2 && rng.Next01()<.38f,pair);
 
             // Leave a clear target for each pickup. A charm or supply bundle
             // uses the same space on the tray as a salvageable treasure.
             if(weapon)rewards.Finish(tray,roll,rich);
-            string extra=secret || disguised ? rewards.Charm(rng.Next(),secret) : null;
+            string extra=secret || disguised ? rewards.Charm(rng.Next(),secret) : rich && (uint)roll%4==0 ? rewards.Charm((int)((uint)roll>>2),false) : null;
             if(extra==null && !rich && (approach || armory || rng.Next01()<.52f))
                 extra=rng.Next()%2==0 ? FieldMaterials.Supplies : FieldMaterials.Fuel;
             if(extra!=null)
@@ -163,6 +169,8 @@ namespace DungeonGen
             var prizes=Resources.LoadAll<WeaponDefinition>("Arsenal")
                 .Where(w=>w.worldPrefab && w.worldPrefab.GetComponent<WeaponPickup>())
                 .OrderBy(w=>w.Label,System.StringComparer.Ordinal).ToArray();
+            var world=chest.GetComponentInParent<DungeonVisualizer>();
+            if(DepthBalance.Enabled && world)prizes=System.Array.FindAll(prizes,w=>CampaignArsenal.Debut(w)>0 && CampaignArsenal.Debut(w)<=world.config.depth);
             var themed=System.Array.FindAll(prizes,w=>layout switch {
                 LimestoneGrotto.CavernType.Flooded=>w.power is WeaponDefinition.Power.Storm or WeaponDefinition.Power.Frost,
                 LimestoneGrotto.CavernType.Cathedral=>w.power is WeaponDefinition.Power.Flame or WeaponDefinition.Power.Rupture,
@@ -174,6 +182,7 @@ namespace DungeonGen
             if(themed.Length>0)prizes=themed;
             var loot=chest.gameObject.AddComponent<TreasureChest>();
             loot.Fill(prizes.Length>0 ? prizes[rng.Next(prizes.Length)] : null,rng.Next(2)==0,true);
+            if(DepthBalance.Enabled && world)new DepthBalance(world.config.depth).Dress(loot.tray.GetComponentInChildren<WeaponPickup>(true),rng.Next());
             if(Campaign.Active)loot.Prize(layout==LimestoneGrotto.CavernType.Cathedral?TradeGoods.Cup:TradeGoods.Gem);
             chest.Stock(loot,false);
         }

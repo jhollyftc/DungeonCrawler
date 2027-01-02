@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace DungeonGen
@@ -13,9 +14,11 @@ namespace DungeonGen
         {
             internal readonly List<GlowcapPatch> clusters=new(2);
             internal readonly Portion[] reward;
+            internal readonly int potential;
             internal readonly string prompt;
             internal Bundle(int count)
             {
+                potential=count;count=2;
                 reward=new[]{new Portion(Ingredient.Glowcap,count)};
                 prompt="Gather "+count+" glowcaps   ·   Alchemy";
             }
@@ -24,13 +27,27 @@ namespace DungeonGen
         Bundle bundle;
         Mesh original;
         BoxCollider groupHit;
+        internal int Potential=>Grouped?(bundle.clusters[0]==this?bundle.potential:0):4;
         internal bool Grouped=>bundle!=null;
         const int Full=15;
         static readonly Mesh[] stages=new Mesh[16];
         static readonly Portion[] picked=new[]{new Portion(Ingredient.Glowcap)};
         static readonly Portion[] bloom={new(Ingredient.Glowcap),new(Ingredient.Essence)};
         bool amber;
-        bool LastBloom=>amber && Remaining!=0 && (Remaining&(Remaining-1))==0;
+        bool ripe;
+        internal int Available=>ripe && Remaining!=0 && Potential>0?(Grouped?2:1):0;
+        void SelectCrop(bool selected)
+        {
+            ripe=selected;
+            Restore(Remaining);
+            if(selected)return;
+            var renderer=GetComponent<MeshRenderer>();
+            var tint=new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(tint);
+            tint.SetColor("_EmissionColor",Color.black);
+            tint.SetColor("_BaseColor",new Color(.45f,.44f,.39f));
+            renderer.SetPropertyBlock(tint);
+        }
         static readonly Matrix4x4[] plants={
             Stalk(.01f,-.082f,.99f,30),Stalk(-.235f,.016f,.63f,133),
             Stalk(.232f,.058f,.71f,245),Stalk(-.04f,.185f,.49f,310)
@@ -40,8 +57,7 @@ namespace DungeonGen
         readonly SphereCollider[] caps=new SphereCollider[4];
         MeshFilter filter;
         internal int Remaining {get; private set;}
-        public string Prompt=>Grouped?bundle.prompt:LastBloom?"Pick amber glowcap   ·   +1 essence":
-            amber?"Pick amber glowcap   ·   Harvest all for essence":"Pick glowcap   ·   Alchemy";
+        public string Prompt=>Grouped?bundle.prompt:amber?"Gather amber glowcap   ·   +1 essence":"Gather glowcap   ·   Alchemy";
         internal static void Place(Transform parent,Matrix4x4 pose,Mesh mesh,Material material,bool shadows,Bundle bundle)
         {
             var patch=new GameObject("Glowcaps");
@@ -86,6 +102,22 @@ namespace DungeonGen
                 }
                 patch.Restore(Full);
             }
+            // Sample once per layout, without consuming the dungeon random stream.
+            uint Score(MonoBehaviour p)
+            {
+                uint x=unchecked((uint)(ExpeditionIndex.Key(p)^dungeon.seed));
+                unchecked{x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;return x^(x>>16);}
+            }
+            var patches=dungeon.GetComponentsInChildren<GlowcapPatch>(true)
+                .Where(p=>p.Potential>0).OrderBy(Score).ToList();
+            int budget=5+dungeon.config.depth/4;
+            var selected=new HashSet<GlowcapPatch>();
+            foreach(var p in patches.Where(p=>p.amber).Take(1))selected.Add(p);
+            foreach(var p in patches.Where(p=>p.Grouped).Take(1))selected.Add(p);
+            foreach(var p in patches)if(selected.Count<budget)selected.Add(p);
+            foreach(var p in patches)
+                if(p.Grouped){foreach(var member in p.bundle.clusters)member.SelectCrop(selected.Contains(p));}
+                else p.SelectCrop(selected.Contains(p));
         }
         internal void Restore(int mask)
         {
@@ -103,7 +135,7 @@ namespace DungeonGen
             }
             filter.sharedMesh=Grouped && Remaining==Full ? original : stages[Remaining];
             if(Grouped){
-                groupHit.enabled=Remaining!=0;
+                groupHit.enabled=ripe && Remaining!=0;
                 if(groupHit.enabled){
                     var bounds=filter.sharedMesh.bounds;
                     groupHit.center=bounds.center;
@@ -111,11 +143,11 @@ namespace DungeonGen
                 }
                 return;
             }
-            for(int i=0;i<4;i++)caps[i].enabled=(Remaining&(1<<i))!=0;
+            for(int i=0;i<4;i++)caps[i].enabled=ripe && (Remaining&(1<<i))!=0;
         }
         public void Interact(Transform interactor)
         {
-            if(!interactor || Remaining==0)return;
+            if(!ripe || !interactor || Remaining==0)return;
             var bag=interactor.GetComponentInParent<CampaignInventory>();
             var input=interactor.GetComponentInParent<PlayerInteractor>();
             if(Grouped){
@@ -124,20 +156,8 @@ namespace DungeonGen
                 if(gathered)foreach(var cluster in bundle.clusters)if(cluster)cluster.Restore(0);
                 return;
             }
-            if(!bag)return;
-            var eye=input && input.cam?input.cam:interactor;
-            var ray=new Ray(eye.position,eye.forward);
-            int pick=-1;
-            float best=float.MaxValue;
-            for(int i=0;i<4;i++){
-                if(!caps[i].enabled)continue;
-                var offset=caps[i].bounds.center-eye.position;
-                // Prefer the foremost exact hit, then the closest cap to the reticle.
-                float score=caps[i].Raycast(ray,out var hit,5)?hit.distance:
-                    10+Vector3.Cross(offset.normalized,ray.direction).sqrMagnitude;
-                if(score<best){pick=i;best=score;}
-            }
-            if(pick>=0 && bag.Gather(LastBloom?bloom:picked))Restore(Remaining&~(1<<pick));
+            var yieldParts=amber?bloom:picked;
+            if(bag?bag.Gather(yieldParts):input && input.GatherTestGlowcaps(yieldParts))Restore(0);
         }
     }
 }
